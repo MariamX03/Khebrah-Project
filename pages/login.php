@@ -27,7 +27,8 @@ if (isset($_SESSION['graduate_email'])) {
       content="تسجيل دخول, منصة خبرة, تعلم, تدريب مهني, تطوير وظيفي, دورات عربية"
     />
 
-    <link rel="stylesheet" href="..\assets\css\login_signin.css" />
+    <link rel="stylesheet" href="../assets/css/main.css" />
+    <link rel="stylesheet" href="../assets/css/login_signin.css" />
   </head>
 
   <body>
@@ -99,12 +100,12 @@ if (isset($_SESSION['graduate_email'])) {
     <script>
       // 1. رابط الشعار → الصفحة الرئيسية
       document.querySelector(".logo-link").addEventListener("click", function () {
-          window.location.href = "KhebrahPlatformLandingPage.html";
+          window.location.href = "LandingPage.php";
       });
 
       // 2. رابط إنشاء حساب → صفحة اختيار نوع الحساب
       document.querySelector(".signup-link").addEventListener("click", function () {
-          window.location.href = "KhebrahAccountSelection.html";
+          window.location.href = "account_selection.php";
       });
     </script>
 

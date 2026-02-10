@@ -12,8 +12,8 @@
       name="keywords"
       content="خبرة، منصة توظيف، شركات، خريجين، وظائف، مواهب، توظيف عربي"
     />
-
-    <link rel="stylesheet" href="..\assets\css\account_selection.css" />
+    <link rel="stylesheet" href="../assets/css/main.css" />
+    <link rel="stylesheet" href="../assets/css/account_selection.css" />
   </head>
 
   <body>
@@ -66,14 +66,14 @@
       document
         .querySelector(".company-card")
         .addEventListener("click", function () {
-          window.location.href = "KhebrahPlatformRegistration.html";
+          window.location.href = "company_register.php";
         });
 
       // انتقال زر الخريج → صفحة تسجيل الخريج
       document
         .querySelector(".graduate-card")
         .addEventListener("click", function () {
-          window.location.href = "KhebrahPlatformRegistration1.html";
+          window.location.href = "graduate_register.php";
         });
 
       // 3. عبارة تسجيل الدخول → صفحة تسجيل الدخول
@@ -81,14 +81,14 @@
         .querySelector(".login-link")
         .addEventListener("click", function (e) {
           e.preventDefault();
-          window.location.href = "KhebrahPlatformLogin.php";
+          window.location.href = "login.php";
         });
 
       // 4. شعار خبرة → يرجع لصفحة الهبوط
       document
         .querySelector(".logo-link")
         .addEventListener("click", function () {
-          window.location.href = "KhebrahPlatformLandingPage.html";
+          window.location.href = "LandingPage.php";
         });
 
       // دعم الإدخال من الكيبورد

@@ -13,18 +13,8 @@
       content="خبرة, تدريب مهني, خريجين, شركات, مهام واقعية, ملف مهني, تطوير مهارات"
     />
 
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website" />
-    <meta
-      property="og:title"
-      content="خبرة - اكتسب الخبرة قبل الوظيفة | منصة التدريب المهني"
-    />
-    <meta
-      property="og:description"
-      content="منصة خبرة تربط الخريجين بالشركات من خلال مهام واقعية تحاكي بيئة العمل وتبني ملفك المهني خطوة بخطوة."
-    />
-
-    <link rel="stylesheet" href="..\assets\css\index.css" />
+    <link rel="stylesheet" href="../assets/css/main.css" />
+    <link rel="stylesheet" href="../assets/css/LandingPage.css" />
   </head>
 
 
@@ -243,14 +233,14 @@
       document
           .querySelector(".btn-landing.signup")
           .addEventListener("click", function () {
-              window.location.href = "KhebrahAccountSelection.html";
+              window.location.href = "account_selection.php";
           });
 
       // 2. زر تسجيل الدخول 
       document
           .querySelector(".btn-landing.login")
           .addEventListener("click", function () {
-              window.location.href = "KhebrahPlatformLogin.php";
+              window.location.href = "login.php";
           });
       
 

@@ -6,7 +6,7 @@
 
 .top-green {
   height: 50%;
-  background: var(--bg-gradient-primary);
+  background: linear-gradient(298deg, #008037 100%, #2eaa5e 0%);
   position: relative;
 }
 
@@ -74,18 +74,18 @@
   transition: 0.3s;
   background-color: #fff;
   border: none;
-  border-right: 8px solid var(--color-primary-light);
-  border-left: 8px solid var(--color-primary-light);
+  border-right: 8px solid  #2eaa5e;
+  border-left: 8px solid  #2eaa5e;
   z-index: 2;
 }
 
 .selection-button:hover {
   transform: scale(1.05);
-  box-shadow: var(--shadow-hover);
+  box-shadow: 0px 8px 24px rgba(46, 170, 94, 0.3);
 }
 
 .selection-button:focus {
-  outline: 2px solid var(--color-primary-light);
+  outline: 2px solid #2eaa5e;
   outline-offset: 2px;
 }
 
@@ -98,7 +98,7 @@
   font-weight: 600;
   line-height: 29px;
   text-align: center;
-  color: var(--color-primary-light);
+  color: #2eaa5e;
 }
 
 .selection-image {

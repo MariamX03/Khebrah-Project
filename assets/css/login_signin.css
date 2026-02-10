@@ -10,7 +10,7 @@
 
 .green-side {
   width: 60%;
-  background: var(--bg-gradient-primary);
+  background: linear-gradient(298deg, #2eaa5e 0%, #008037 100%);
   position: relative;
 }
 
@@ -115,9 +115,9 @@
   font-weight: 500;
   line-height: 27px;
   text-align: right;
-  color: var(--color-gray-light);
-  background-color: var(--color-white);
-  border: 1px solid var(--color-gray-light);
+  color: var#bebebe;
+  background-color: #ffffff;
+  border: 1px solid #bebebe;
   border-radius: 14px;
   padding: 18px 32px 18px 12px;
   background-repeat: no-repeat;
@@ -127,9 +127,9 @@
 }
 
 .input-lg:focus {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid #008037;
   outline-offset: 2px;
-  border-color: var(--color-primary);
+  border-color: #008037;
 }
 
 .login-button {
@@ -150,14 +150,14 @@
 }
 
 .login-button:hover {
-  background-color: var(--color-primary-hover);
+  background-color: #006b2f;
   transform: translateY(-1px);
-  box-shadow: var(--shadow-medium);
+  box-shadow:  0px 5px 8px #0000004f;
 }
 
 .login-button:active {
   transform: translateY(0);
-  box-shadow: var(--shadow-light);
+  box-shadow: 0px 3px 3px #0000003f;
 }
 
 .signup-row {
@@ -175,14 +175,14 @@
   font-weight: 400;
   line-height: 23px;
   text-align: right;
-  color: var(--color-primary-light);
+  color:  #2eaa5e;
   width: auto;
   text-decoration: none;
   transition: color 0.3s ease;
 }
 
 .signup-link:hover {
-  color: var(--color-primary);
+  color: #008037;
   text-decoration: underline;
 }
 
@@ -192,7 +192,7 @@
   font-weight: 400;
   line-height: 23px;
   text-align: right;
-  color: var(--color-black);
+  color: #000000;
   width: auto;
 }
 

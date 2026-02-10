@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>إنشاء حساب جديد | منصة خبرة للتطوير المهني</title>
 
-    <link rel="stylesheet" href="..\assets\css\login_signin.css" />
+    <link rel="stylesheet" href="../assets/css/main.css" />
+    <link rel="stylesheet" href="../assets/css/login_signin.css" />
 
     <!-- إضافات الخطأ -->
     <style>
@@ -122,7 +123,7 @@
     <script>
       // زر تسجيل الدخول
       document.querySelector(".login-link").addEventListener("click", function () {
-        window.location.href = "KhebrahPlatformLogin.php";
+        window.location.href = "login.php";
       });
 
       // ===== منطق تلوين الإيميل =====
