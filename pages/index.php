@@ -24,7 +24,7 @@
       content="منصة خبرة تربط الخريجين بالشركات من خلال مهام واقعية تحاكي بيئة العمل وتبني ملفك المهني خطوة بخطوة."
     />
 
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="..\assets\css\index.css" />
   </head>
 
 

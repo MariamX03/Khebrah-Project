@@ -13,7 +13,7 @@
       content="خبرة، منصة توظيف، شركات، خريجين، وظائف، مواهب، توظيف عربي"
     />
 
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="..\assets\css\account_selection.css" />
   </head>
 
   <body>

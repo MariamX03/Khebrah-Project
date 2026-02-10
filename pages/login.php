@@ -27,7 +27,7 @@ if (isset($_SESSION['graduate_email'])) {
       content="تسجيل دخول, منصة خبرة, تعلم, تدريب مهني, تطوير وظيفي, دورات عربية"
     />
 
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="..\assets\css\login_signin.css" />
   </head>
 
   <body>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>إنشاء حساب جديد | منصة خبرة للتطوير المهني</title>
 
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="..\assets\css\login_signin.css" />
 
     <!-- إضافات الخطأ -->
     <style>
@@ -29,7 +29,7 @@
       <div class="auth-layout">
         <div class="green-side">
           <div>
-            <a href="KhebrahPlatformLandingPage.html">
+            <a href="index.php">
               <img
                 src="../assets/images/img_khebrah_logo_light.png"
                 alt="شعار منصة خبرة"

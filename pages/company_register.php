@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>إنشاء حساب جديد | منصة خبرة | Khebrah Platform</title>
 
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="..\assets\css\login_signin.css" />
 
     <!-- إضافات الخطأ -->
     <style>
