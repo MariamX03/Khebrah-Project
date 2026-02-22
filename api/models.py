@@ -1,0 +1,72 @@
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+from django.conf import settings
+
+# 1. جدول المستخدمين المخصص
+class User(AbstractUser):
+    ROLE_CHOICES = [
+        ('graduate', 'Graduate'),
+        ('company', 'Company'),
+        ('admin', 'Admin'),
+    ]
+    
+    company_name = models.CharField(max_length=150, null=True, blank=True)
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='graduate')
+
+    def __str__(self):
+        return self.username
+
+# 2. جدول المهام
+class Task(models.Model):
+    STATUS_CHOICES = [
+        ('opened', 'Opened'),
+        ('closed', 'Closed'),
+    ]
+    
+    title = models.CharField(max_length=150)
+    description = models.TextField(null=True, blank=True)
+    task_type = models.CharField(max_length=50, null=True, blank=True)
+    time_limit = models.IntegerField(null=True, blank=True) 
+    # استخدمنا settings.AUTH_USER_MODEL لضمان الربط الصحيح مع نموذج المستخدم المخصص
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tasks')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='opened')
+    is_deleted = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.title
+
+# 3. جدول التسليمات (Submissions)
+class Submission(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='submissions')
+    text_answer = models.TextField(null=True, blank=True)
+    file_path = models.CharField(max_length=255, null=True, blank=True) 
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'task')
+
+    def __str__(self):
+        return f"{self.user.username} - {self.task.title}"
+
+# 4. جدول التقييمات
+class Evaluation(models.Model):
+    submission = models.OneToOneField(Submission, on_delete=models.CASCADE, related_name='evaluation')
+    technical_score = models.IntegerField(default=0)
+    soft_score = models.IntegerField(default=0)
+    confidence = models.IntegerField(default=0)
+    feedback = models.TextField(null=True, blank=True)
+    evaluated_at = models.DateTimeField(auto_now_add=True)
+
+# 5. جدول معرض الأعمال (Portfolio)
+class PortfolioEntry(models.Model):
+    VISIBILITY_CHOICES = [
+        ('public', 'Public'),
+        ('private', 'Private'),
+    ]
+    
+    submission = models.OneToOneField(Submission, on_delete=models.CASCADE, related_name='portfolio_entry')
+    summary = models.TextField(null=True, blank=True)
+    visibility = models.CharField(max_length=10, choices=VISIBILITY_CHOICES, default='public')
+    created_at = models.DateTimeField(auto_now_add=True)

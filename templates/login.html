@@ -1,0 +1,74 @@
+{% load static %} {% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE }}" dir="{% if request.LANGUAGE_CODE == 'ar' %}rtl{% else %}ltr{% endif %}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% trans "تسجيل الدخول | منصة خبرة" %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/main.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/login_signin.css' %}" />
+  </head>
+
+  <body>
+    <main>
+      <div class="auth-layout">
+        <div class="green-side">
+          <div>
+            <a href="{% url 'landing_page' %}" class="logo-link">
+              <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="Logo" class="logo-image" />
+            </a>
+          </div>
+          <div class="login-welcome-content">
+            <h2 class="welcome-title">{% trans "مرحبًا بعودتك إلى منصة خبرة" %}</h2>
+          </div>
+        </div>
+
+        <div class="white-side">
+          <div class="form-header">
+            <div class="title-box">
+              <h1 class="login-title">{% trans "تسجيل الدخول" %}</h1>
+              <div class="title-underline"></div>
+            </div>
+            {% if error %}
+            <p id="error-message" style="color: #e63946; text-align: center; margin-top: 1rem;">
+              {% trans "البريد الإلكتروني أو كلمة المرور غير صحيحة." %}
+            </p>
+            {% endif %}
+          </div>
+
+          <form class="form-inputs" id="LoginForm" action="{% url 'login' %}" method="POST">
+            {% csrf_token %}
+            
+            <input
+              type="email"
+              name="email"
+              class="input-lg"
+              placeholder="{% trans 'البريد الإلكتروني' %}"
+              required
+              aria-label="{% trans 'البريد الإلكتروني' %}"
+            />
+
+            <input
+              type="password"
+              name="password"
+              class="input-lg"
+              placeholder="{% trans 'كلمة المرور' %}"
+              required
+              aria-label="{% trans 'كلمة المرور' %}"
+            />
+
+            <button type="submit" class="login-button">{% trans "تسجيل الدخول" %}</button>
+
+            <div class="signup-row">
+              <span class="signup-text">{% trans "ليس لديك حساب؟" %}</span>
+              <a href="{% url 'account_selection' %}" class="signup-link">
+                {% trans "أنشئ حسابًا جديدًا" %}
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

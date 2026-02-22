@@ -1,0 +1,168 @@
+:root {
+  --primary-green: #008037;
+  --secondary-green: #109e54;
+  --bg-light: #F7FFF7;
+  --text-gray: #696983;
+  --white: #ffffff;
+  /* تعريف وحدة قياس أساسية للهوامش */
+  --spacing-unit: 1rem;
+}
+
+html {
+  font-size: 16px; /* 1rem = 16px */
+  scroll-behavior: smooth;
+}
+
+/* تنسيق الصور العالمي */
+img {
+  max-width: 100%;
+  height: auto !important;
+  display: block;
+}
+
+body {
+  font-family: 'Poppins', 'Nunito Sans', sans-serif;
+  line-height: 1.6;
+  color: #333;
+  overflow-x: hidden;
+  text-align: center; /* الافتراضي للجوال يكون في المنتصف */
+}
+
+/* Container مرن بنسبة مئوية */
+.container {
+  width: 90%;
+  max-width: 75rem; /* 1200px / 16 */
+  margin: 0 auto;
+}
+
+/* --- التنسيقات الأساسية (للجوال Mobile) --- */
+
+.header {
+  display: flex;
+  flex-direction: column; /* عمودي في الجوال */
+  align-items: center;
+  padding: var(--spacing-unit) 0;
+  gap: 1.25rem;
+}
+
+.nav-menu {
+  display: none; /* مخفي في الجوال، يمكن تفعيله بـ Hamburger menu */
+}
+
+.hero-section {
+  background-color: var(--primary-green);
+  border-radius: 0 0 2rem 2rem; 
+  padding-bottom: 3rem;
+}
+
+.hero-content {
+  display: flex;
+  flex-direction: column; /* عمودي */
+  gap: 2rem;
+  padding: 2.5rem 0;
+}
+
+.hero-text {
+  width: 100%;
+}
+
+.hero-title {
+  font-size: 2.25rem; /* حجم خط مناسب للجوال */
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--white);
+  margin-bottom: 1.5rem;
+}
+
+.hero-description {
+  font-size: 1.125rem;
+  color: var(--white);
+  opacity: 0.9;
+}
+
+.hero-image {
+  width: 85%;
+  margin: 0 auto;
+}
+
+.steps-container {
+  display: grid;
+  grid-template-columns: 1fr; /* عمود واحد في الجوال */
+  gap: 2rem;
+  margin-top: 3rem;
+}
+
+.benefit-row {
+  display: flex;
+  flex-direction: column; /* عمودي */
+  gap: 2rem;
+  background: white;
+  padding: 1.5rem;
+  border-radius: 1.25rem;
+  box-shadow: 0 0.3rem 1rem rgba(0,0,0,0.05);
+}
+
+.benefit-image {
+  width: 90%;
+  margin: 0 auto;
+}
+
+/* --- التحسين التدريجي للشاشات الأكبر (Tablets & Desktops) --- */
+
+/* شاشات التابلت فما فوق */
+@media (min-width: 48rem) { /* 768px */
+  .header {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  
+  .nav-menu {
+    display: flex; /* إظهار القائمة */
+    gap: 1.5rem;
+  }
+
+  .hero-title {
+    font-size: 3rem;
+  }
+  
+  .steps-container {
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  }
+}
+
+/* الشاشات الكبيرة جداً (Desktop) */
+@media (min-width: 64rem) { /* 1024px */
+  body {
+    text-align: start; /* العودة للمحاذاة الجانبية */
+  }
+
+  .hero-content {
+    flex-direction: row; /* أفقي */
+    justify-content: space-between;
+    text-align: start;
+  }
+
+  .hero-text {
+    flex: 0 0 50%;
+  }
+
+  .hero-image {
+    width: 100%;
+    max-width: 31rem;
+    margin: 0;
+  }
+
+  .benefit-row {
+    flex-direction: row; /* أفقي */
+    padding: 2rem;
+    text-align: start;
+  }
+
+  .benefit-row:nth-child(even) {
+    flex-direction: row-reverse;
+  }
+  
+  .benefit-image {
+    max-width: 22rem;
+  }
+}
