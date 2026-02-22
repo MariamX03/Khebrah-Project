@@ -1,91 +1,143 @@
+{% load static %}
+{% load i18n %}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>قائمة المهام - منصة خبرة</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <title>خبرة - قائمة المهام</title>
+    <link rel="stylesheet" href="{% static 'css/task_list.css' %}">
+    <style>
+        /* إضافة بسيطة لإظهار القائمة المنسدلة */
+        .user-dropdown.show {
+            display: block;
+        }
+    </style>
 </head>
 <body>
+    <header class="header-top">
+        <div class="logo">خبرة</div>
 
-    <header class="main-header">
-        <div class="logo">
-            <img src="logo.png" alt="شعار خبرة">
-            <span>KHEBRAH</span>
-        </div>
+        <div class="header-actions">
+            <select class="lang-select">
+                <option value="ar">AR</option>
+                <option value="en">EN</option>
+            </select>
 
-        <nav class="nav-links">
-            <a href="task_list.html" class="active">المهام</a>
-            <a href="assessment_results.html">النتائج</a>
-            <a href="task_session.html">الجلسات</a>
-        </nav>
-
-        <div class="header-left">
-            <button class="lang-btn">EN</button>
-            <div class="user-dropdown">
-                <button class="dropbtn">أهلاً، محمد <i class="fas fa-chevron-down"></i></button>
-                <div class="dropdown-content">
-                    <a href="profile.html"><i class="fas fa-user-circle"></i> الملف الشخصي</a>
-                    <a href="portfolio.html"><i class="fas fa-briefcase"></i> البورتفوليو</a>
-                    <hr>
-                    <a href="#"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</a>
+            <div class="user-menu">
+                <button class="user-btn" id="userBtn">
+                    {% if request.user.is_authenticated %}
+                        أهلاً، {{ request.user.first_name|default:request.user.username }} ▼
+                    {% else %}
+                        أهلاً، زائر ▼
+                    {% endif %}
+                </button>
+                <div class="user-dropdown" id="userDropdown">
+                    <a href="{% url 'profile' %}">👤 الملف الشخصي</a>
+                    <a href="{% url 'logout' %}">🚪 تسجيل الخروج</a>
                 </div>
             </div>
         </div>
     </header>
 
-    <main class="container">
-        <section class="filter-section">
-            <div class="search-box">
-                <i class="fas fa-search"></i>
-                <input type="text" placeholder="ابحث عن مهمة محددة...">
-            </div>
-            <div class="filter-box">
-                <select id="difficulty">
-                    <option value="">كل مستويات الصعوبة</option>
-                    <option value="easy">مبتدئ</option>
-                    <option value="medium">متوسط</option>
-                    <option value="hard">متقدم</option>
-                </select>
-            </div>
-        </section>
+    <section class="search-filter">
+        <input type="text" id="searchInput" placeholder="ابحث عن مهمة أو شركة..." class="search-box">
 
-        <section class="task-grid">
-            <div class="task-card">
-                <div class="task-badge easy">مبتدئ</div>
-                <h3>تطوير واجهة مستخدم بسيطة</h3>
-                <p>قم ببناء واجهة مستخدم متجاوبة باستخدام HTML/CSS لتحسين تجربة العميل.</p>
-                <div class="task-info">
-                    <span><i class="far fa-clock"></i> 3 ساعات</span>
-                    <span><i class="far fa-star"></i> 50 نقطة</span>
-                </div>
-                <button onclick="location.href='solve_task.html'" class="btn-primary">بدء المهمة</button>
-            </div>
+        <div class="difficulty-filter">
+            <button class="diff-btn easy" data-difficulty="easy">سهل</button>
+            <button class="diff-btn medium" data-difficulty="medium">متوسط</button>
+            <button class="diff-btn hard" data-difficulty="hard">صعب</button>
+            <button class="diff-btn all active" data-difficulty="all">الكل</button>
+        </div>
+    </section>
 
-            <div class="task-card">
-                <div class="task-badge medium">متوسط</div>
-                <h3>تحليل بيانات المبيعات</h3>
-                <p>استخدم جداول البيانات لتحليل اتجاهات المبيعات الشهرية واستخراج النتائج.</p>
-                <div class="task-info">
-                    <span><i class="far fa-clock"></i> 5 ساعات</span>
-                    <span><i class="far fa-star"></i> 120 نقطة</span>
+    <main class="task-container" id="taskContainer">
+        {% if tasks %}
+            {% for task in tasks %}
+                <div class="task-card" data-difficulty="{{ task.difficulty }}">
+                    <h3 class="task-title">{{ task.title }}</h3>
+                    <p class="company-name">{{ task.company.first_name }}</p>
+                    <p class="task-skills">{{ task.required_skills }}</p>
+                    <p class="task-duration">المدة: {{ task.duration }} أيام</p>
+                    <span class="task-difficulty {{ task.difficulty }}">
+                        {{ task.get_difficulty_display }}
+                    </span>
+                    <button class="start-btn">ابدأ المهمة</button>
                 </div>
-                <button onclick="location.href='solve_task.html'" class="btn-primary">بدء المهمة</button>
+            {% endfor %}
+        {% else %}
+            <div class="task-card" data-difficulty="easy">
+                <h3 class="task-title">تطوير واجهة مستخدم (تجريبي)</h3>
+                <p class="company-name">شركة التقنية الحديثة</p>
+                <p class="task-skills">HTML, CSS, JavaScript</p>
+                <p class="task-duration">المدة: 3 أيام</p>
+                <span class="task-difficulty easy">سهل</span>
+                <button class="start-btn">ابدأ المهمة</button>
             </div>
-
-            <div class="task-card">
-                <div class="task-badge hard">متقدم</div>
-                <h3>هيكلة قواعد البيانات</h3>
-                <p>تصميم مخطط ERD متكامل لنظام إدارة مستودعات ضخم.</p>
-                <div class="task-info">
-                    <span><i class="far fa-clock"></i> 8 ساعات</span>
-                    <span><i class="far fa-star"></i> 250 نقطة</span>
-                </div>
-                <button onclick="location.href='solve_task.html'" class="btn-primary">بدء المهمة</button>
+            
+            <div class="task-card" data-difficulty="medium">
+                <h3 class="task-title">إنشاء قاعدة بيانات (تجريبي)</h3>
+                <p class="company-name">شركة الحلول الذكية</p>
+                <p class="task-skills">SQL, PHP</p>
+                <p class="task-duration">المدة: 5 أيام</p>
+                <span class="task-difficulty medium">متوسط</span>
+                <button class="start-btn">ابدأ المهمة</button>
             </div>
-        </section>
+        {% endif %}
     </main>
 
+    <footer class="footer">
+        <p>&copy; 2026 خبرة. جميع الحقوق محفوظة.</p>
+    </footer>
+
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const diffButtons = document.querySelectorAll('.diff-btn');
+        const taskCards = document.querySelectorAll('.task-card');
+        const userBtn = document.getElementById('userBtn');
+        const userDropdown = document.getElementById('userDropdown');
+
+        // تصفية حسب الصعوبة
+        diffButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                diffButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const diff = btn.getAttribute('data-difficulty');
+                
+                taskCards.forEach(card => {
+                    const cardDiff = card.getAttribute('data-difficulty');
+                    if (diff === 'all' || cardDiff === diff) {
+                        card.style.display = 'flex';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // البحث بالنص
+        searchInput.addEventListener('input', () => {
+            const query = searchInput.value.toLowerCase();
+            taskCards.forEach(card => {
+                const title = card.querySelector('.task-title').textContent.toLowerCase();
+                const company = card.querySelector('.company-name').textContent.toLowerCase();
+                if (title.includes(query) || company.includes(query)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+
+        // فتح وإغلاق قائمة المستخدم
+        userBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            userDropdown.classList.toggle('show');
+        });
+
+        window.addEventListener('click', () => {
+            userDropdown.classList.remove('show');
+        });
+    </script>
 </body>
 </html>

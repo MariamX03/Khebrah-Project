@@ -2,29 +2,145 @@ from rest_framework import viewsets
 from .models import User, Task, Submission
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.hashers import make_password
+from django.contrib.auth import authenticate, login, logout
 from django.shortcuts import redirect, render
+from django.contrib import messages 
 
+# 1. الصفحة الرئيسية (تحويل المستخدم بناءً على دوره)
 @login_required
 def home_view(request):
-    if request.user.role == 'company':
-        return render(request, 'dashboard.html')
-    return render(request, 'task_list.html')
+# طباعة الدور في الـ Terminal تساعدك جداً في التتبع (Debugging)
+    print(f"Logged in user: {request.user.email}, Role: {request.user.role}")
 
+    if request.user.is_superuser or request.user.role == 'admin':
+        return redirect('/admin/') # توجيه الآدمن للوحة التحكم الرسمية
+        
+    elif request.user.role == 'company':
+        return render(request, 'dashboard.html')
+        
+    elif request.user.role == 'graduate':
+        return render(request, 'task_list.html')
+    
+    # في حال وجود مستخدم بدون دور واضح (حماية إضافية)
+    return redirect('landing_page')
+
+# 2. صفحة تسجيل الدخول (عرض + معالجة البيانات)
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('home') # إذا كان مسجل دخول أصلاً يروح للرئيسية
+
+    if request.method == 'POST':
+        email = request.POST.get('email') # افترضنا تسجيل الدخول بالإيميل
+        password = request.POST.get('password')
+        
+        # ديجانجو يحتاج username للتحقق، إذا استخدمتِ الإيميل كـ username
+        user = authenticate(request, username=email, password=password)
+        
+        if user is not None:
+            login(request, user) # هنا تبدأ الـ Session وتخزن في الـ Cookie
+            return redirect('home')
+        else:
+            messages.error(request, "خطأ في الإيميل أو كلمة المرور")
+            
+    return render(request, 'login.html')
+
+# 3. تسجيل الخروج
+def logout_view(request):
+    logout(request) # حذف الجلسة (Session)
+    return redirect('landing_page')
+
+# --- صفحات العرض الثابتة ---
 def landing_page(request):
     return render(request, 'LandingPage.html')
 
 def account_selection(request):
     return render(request, 'account_selection.html')
 
+# --- صفحات التسجيل (ستحتاج لاحقاً لـ Logic لإنشاء مستخدم) ---
 def graduate_register(request):
+    if request.method == 'POST':
+        # 1. سحب البيانات بنفس الأسماء الموجودة في الـ HTML
+        first_name = request.POST.get('first_name')
+        last_name = request.POST.get('last_name')
+        email = request.POST.get('email')
+        password = request.POST.get('password')
+        confirm_password = request.POST.get('confirm_password')
+
+        # 2. التحقق من تطابق كلمات المرور
+        if password != confirm_password:
+            messages.error(request, "كلمات المرور غير متطابقة")
+            return render(request, 'graduate_register.html')
+
+        # 3. التحقق من وجود الإيميل مسبقاً
+        if User.objects.filter(email=email).exists():
+            messages.error(request, "هذا البريد الإلكتروني مسجل مسبقاً")
+            return render(request, 'graduate_register.html')
+
+        # 4. إنشاء المستخدم وحفظه
+        try:
+            user = User.objects.create_user(
+                username=email, # نستخدم الإيميل كـ username فريد للنظام
+                email=email,
+                password=password, # دالة create_user تتكفل بتشفير الباسورد تلقائياً
+                first_name=first_name,
+                last_name=last_name,
+                role='graduate'
+            )
+            messages.success(request, "تم إنشاء حسابك بنجاح! يمكنك الآن تسجيل الدخول.")
+            return redirect('login')
+        except Exception as e:
+            messages.error(request, f"حدث خطأ أثناء التسجيل: {e}")
+
     return render(request, 'graduate_register.html')
 
 def company_register(request):
+    if request.method == 'POST':
+        # 1. استقبال البيانات
+        company_name = request.POST.get('company_name')
+        email = request.POST.get('email')
+        password = request.POST.get('password')
+        confirm_password = request.POST.get('confirm_password')
+
+        # 2. التحقق من تطابق كلمات المرور
+        if password != confirm_password:
+            messages.error(request, "كلمات المرور غير متطابقة")
+            return render(request, 'company_register.html')
+
+        # 3. التحقق من وجود الإيميل مسبقاً
+        if User.objects.filter(email=email).exists():
+            messages.error(request, "هذا البريد الإلكتروني مسجل مسبقاً")
+            return render(request, 'company_register.html')
+
+        # 4. إنشاء مستخدم الشركة
+        try:
+            user = User.objects.create_user(
+                username=email, 
+                email=email,
+                password=password,
+                first_name=company_name, # نضع اسم الشركة في خانة الاسم الأول مؤقتاً
+                role='company' # أهم نقطة للتوجيه الصحيح
+            )
+            messages.success(request, "تم تسجيل شركتكم بنجاح! يمكنكم الآن تسجيل الدخول.")
+            return redirect('login')
+        except Exception as e:
+            messages.error(request, f"حدث خطأ: {e}")
+
     return render(request, 'company_register.html')
 
-def login_view(request):
-    return render(request, 'login.html')
+# --- API ViewSets (للمستقبل أو للربط مع تطبيقات الجوال) ---
+class UserViewSet(viewsets.ModelViewSet):
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
 
+class TaskViewSet(viewsets.ModelViewSet):
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
+    # حماية الـ API لضمان أن المسجلين فقط من يصلون للبيانات
+    # permission_classes = [IsAuthenticated]
+
+
+    # أضيفي هذه الكلاسات في نهاية ملف views.py لتطابق الـ URLs
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = UserSerializer

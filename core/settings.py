@@ -149,3 +149,5 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 SESSION_COOKIE_HTTPONLY = True  # يمنع الوصول للكوكيز عبر جافاسكريبت (حماية من XSS)
 SESSION_COOKIE_SECURE = False   
 CSRF_COOKIE_HTTPONLY = True
+
+LOGIN_URL = 'login'

@@ -47,10 +47,19 @@
                     </div>
 
                     <input type="email" name="email" id="emailInput" class="input-su" placeholder="{% trans 'البريد الإلكتروني' %}" required />
-                    <p id="emailError" class="error-message">{% trans "هذا البريد الإلكتروني مسجل مسبقًا" %}</p>
-
+                    {% if messages %}
+                        {% for message in messages %}
+                            <p id="emailError" class="error-message">{% trans "هذا البريد الإلكتروني مسجل مسبقًا" %}</p>
+                        {% endfor %}
+                    {% endif %}
                     <input type="password" name="password" class="input-su" placeholder="{% trans 'كلمة المرور' %}" required minlength="8" />
                     <input type="password" name="confirm_password" class="input-su" placeholder="{% trans 'تأكيد كلمة المرور' %}" required />
+
+                    {% if messages %}
+                        {% for message in messages %}
+                            <p style="color: red;">{{ message }}</p>
+                        {% endfor %}
+                    {% endif %}
 
                     <button type="submit" class="submit-button">{% trans "إنشاء حساب" %}</button>
 

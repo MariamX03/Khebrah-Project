@@ -1,0 +1,82 @@
+{% load static %}
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خبرة - تنفيذ المهمة</title>
+    <link rel="stylesheet" href="{% static 'css/task_session.css' %}">
+    <style>
+        .profile-menu.show { display: block; }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="logo">خبرة</div>
+        <div class="topbar-actions">
+            <div class="greeting" onclick="toggleProfileMenu()">
+                👤 أهلاً، {{ request.user.first_name|default:request.user.username }} ▼
+                <ul class="profile-menu" id="profileMenu">
+                    <li><a href="{% url 'profile' %}">الملف الشخصي</a></li>
+                    <li><a href="{% url 'logout' %}">تسجيل الخروج</a></li>
+                </ul>
+            </div>
+            <div class="lang-switch">EN</div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <form method="POST" enctype="multipart/form-data" action="">
+            {% csrf_token %}
+            
+            <div class="task-header">
+                <h1 class="task-title">المهمة: {{ task.title|default:"تصميم واجهة مستخدم" }}</h1>
+                <div class="task-timer">الوقت المتبقي: <span id="timer">60:00</span></div>
+            </div>
+
+            <section class="task-content">
+                <div class="instructions">
+                    <h2>تعليمات المهمة</h2>
+                    <p>{{ task.instructions|default:"اقرأ التعليمات بعناية قبل البدء بالمهمة. يمكنك رفع ملفاتك أو كتابة الإجابات في الخانة المخصصة أدناه." }}</p>
+                </div>
+
+                <div class="submission">
+                    <h2>التسليم</h2>
+                    <textarea name="answer_text" placeholder="اكتب إجابتك هنا..." class="submission-text" required></textarea>
+                    
+                    <input type="file" name="submission_file" class="file-upload">
+                    
+                    <button type="submit" class="btn-submit">تسليم المهمة</button>
+                </div>
+            </section>
+        </form>
+    </main>
+
+    <script>
+        function toggleProfileMenu() {
+            const menu = document.getElementById('profileMenu');
+            menu.classList.toggle('show');
+        }
+
+        // مؤقت عد تنازلي ديناميكي
+        // يمكننا لاحقاً جلب الوقت من قاعدة البيانات {{ task.duration_minutes }}
+        let timeLeft = 60 * 60; 
+        const timerDisplay = document.getElementById('timer');
+        
+        const countdown = setInterval(() => {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerDisplay.textContent = `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+            
+            if(timeLeft <= 0) {
+                clearInterval(countdown);
+                alert("انتهى الوقت! سيتم تسليم إجابتك الحالية.");
+                // يمكننا إضافة كود هنا لإرسال الفورم تلقائياً عند انتهاء الوقت
+            } else {
+                timeLeft--;
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
