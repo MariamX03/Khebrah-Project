@@ -130,4 +130,22 @@ REST_FRAMEWORK = {
         'api.renderers.CustomRenderer', # المسار للملف اللي أنشأناه
         'rest_framework.renderers.BrowsableAPIRenderer', # عشان تقدرين تشوفين الواجهة في المتصفح
     ],
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication', # دعم الجلسات
+        'rest_framework.authentication.BasicAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated', # حماية الـ APIs بشكل افتراضي
+    ],
 }
+
+AUTH_USER_MODEL = 'api.User'
+
+# إعدادات ملفات الوسائط (المرفوعات)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# إعدادات أمان الجلسات والكوكيز
+SESSION_COOKIE_HTTPONLY = True  # يمنع الوصول للكوكيز عبر جافاسكريبت (حماية من XSS)
+SESSION_COOKIE_SECURE = False   
+CSRF_COOKIE_HTTPONLY = True

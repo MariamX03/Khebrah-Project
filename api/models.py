@@ -1,23 +1,20 @@
+from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.conf import settings
 
-# 1. جدول المستخدمين
-class User(models.Model):
+# 1. جدول المستخدمين المخصص
+class User(AbstractUser):
     ROLE_CHOICES = [
         ('graduate', 'Graduate'),
         ('company', 'Company'),
         ('admin', 'Admin'),
     ]
     
-    first_name = models.CharField(max_length=100, null=True, blank=True)
-    last_name = models.CharField(max_length=100, null=True, blank=True)
     company_name = models.CharField(max_length=150, null=True, blank=True)
-    email = models.EmailField(unique=True)
-    password_hash = models.CharField(max_length=255) # في Django الحقيقي نستخدم نظام الحماية المدمج، لكن سنلتزم بتصميمك حالياً
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES)
-    created_at = models.DateTimeField(auto_now_add=True)
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='graduate')
 
     def __str__(self):
-        return self.email
+        return self.username
 
 # 2. جدول المهام
 class Task(models.Model):
@@ -29,8 +26,9 @@ class Task(models.Model):
     title = models.CharField(max_length=150)
     description = models.TextField(null=True, blank=True)
     task_type = models.CharField(max_length=50, null=True, blank=True)
-    time_limit = models.IntegerField(null=True, blank=True) # بالدقائق مثلاً
-    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tasks')
+    time_limit = models.IntegerField(null=True, blank=True) 
+    # استخدمنا settings.AUTH_USER_MODEL لضمان الربط الصحيح مع نموذج المستخدم المخصص
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tasks')
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='opened')
     is_deleted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -41,14 +39,16 @@ class Task(models.Model):
 # 3. جدول التسليمات (Submissions)
 class Submission(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='submissions')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='submissions')
     text_answer = models.TextField(null=True, blank=True)
-    file_path = models.CharField(max_length=255, null=True, blank=True) # أو FileField لاحقاً
+    file_path = models.CharField(max_length=255, null=True, blank=True) 
     submitted_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        # منع المستخدم من تسليم نفس المهمة مرتين (Unique Key)
         unique_together = ('user', 'task')
+
+    def __str__(self):
+        return f"{self.user.username} - {self.task.title}"
 
 # 4. جدول التقييمات
 class Evaluation(models.Model):
