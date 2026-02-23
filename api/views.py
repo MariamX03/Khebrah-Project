@@ -17,10 +17,10 @@ def home_view(request):
         return redirect('/admin/') # توجيه الآدمن للوحة التحكم الرسمية
         
     elif request.user.role == 'company':
-        return render(request, 'dashboard.html')
+        return render(request, 'company/dashboard.html')
         
     elif request.user.role == 'graduate':
-        return render(request, 'task_list.html')
+        return render(request, 'graduate/task_list.html')
     
     # في حال وجود مستخدم بدون دور واضح (حماية إضافية)
     return redirect('landing_page')
@@ -57,7 +57,7 @@ def landing_page(request):
 def account_selection(request):
     return render(request, 'account_selection.html')
 
-# --- صفحات التسجيل (ستحتاج لاحقاً لـ Logic لإنشاء مستخدم) ---
+# --- صفحات التسجيل  ---
 def graduate_register(request):
     if request.method == 'POST':
         # 1. سحب البيانات بنفس الأسماء الموجودة في الـ HTML
@@ -140,7 +140,7 @@ class TaskViewSet(viewsets.ModelViewSet):
     # permission_classes = [IsAuthenticated]
 
 
-    # أضيفي هذه الكلاسات في نهاية ملف views.py لتطابق الـ URLs
+    
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = UserSerializer
@@ -152,3 +152,67 @@ class TaskViewSet(viewsets.ModelViewSet):
 class SubmissionViewSet(viewsets.ModelViewSet):
     queryset = Submission.objects.all()
     serializer_class = SubmissionSerializer
+
+    # --- روابط الخريج (Graduate) ---
+
+@login_required
+def task_list_view(request):
+    # جلب المهام النشطة فقط لعرضها للخريج
+    tasks = Task.objects.filter(status='opened', is_deleted=False).order_by('-created_at')
+    return render(request, 'graduate/task_list.html', {'tasks': tasks})
+
+@login_required
+def task_session_view(request, task_id):
+    # جلب مهمة محددة بناءً على الرقم التعريفي
+    task = get_object_or_404(Task, id=task_id)
+    return render(request, 'graduate/task_session.html', {'task': task})
+
+# --- روابط الشركة (Company) ---
+
+@login_required
+def dashboard_view(request):
+    # جلب إحصائيات سريعة للوحة التحكم
+    active_tasks_count = Task.objects.filter(created_by=request.user, status='opened').count()
+    return render(request, 'company/dashboard.html', {
+        'active_tasks_count': active_tasks_count
+    })
+
+@login_required
+def manage_tasks_view(request):
+    # عرض المهام الخاصة بهذه الشركة فقط
+    tasks = Task.objects.filter(created_by=request.user, is_deleted=False).order_by('-created_at')
+    return render(request, 'company/manage_tasks.html', {'tasks': tasks})
+
+@login_required
+def create_task_view(request):
+    return render(request, 'company/create_task.html')
+
+@login_required
+def save_task_view(request):
+    if request.method == 'POST':
+        title = request.POST.get('title')
+        description = request.POST.get('description')
+        task_type = request.POST.get('task_type')
+        deadline = request.POST.get('deadline')
+        task_file = request.FILES.get('task_file') # للملفات نستخدم FILES وليس POST
+
+        # إنشاء المهمة في قاعدة البيانات
+        Task.objects.create(
+            title=title,
+            description=description,
+            task_type=task_type,
+            deadline=deadline,
+            task_file=task_file,
+            created_by=request.user,
+            status='opened'
+        )
+        messages.success(request, "تم نشر المهمة بنجاح!")
+        return redirect('manage_tasks')
+    
+    return redirect('create_task')
+
+# --- الملف الشخصي ---
+
+@login_required
+def profile_view(request):
+    return render(request, 'profile.html')

@@ -26,8 +26,13 @@ class Task(models.Model):
     title = models.CharField(max_length=150)
     description = models.TextField(null=True, blank=True)
     task_type = models.CharField(max_length=50, null=True, blank=True)
-    time_limit = models.IntegerField(null=True, blank=True) 
-    # استخدمنا settings.AUTH_USER_MODEL لضمان الربط الصحيح مع نموذج المستخدم المخصص
+    # تعديل: أضفنا التاريخ الموعد النهائي ليتناسب مع واجهة "إنشاء مهمة"
+    deadline = models.DateField(null=True, blank=True) 
+    time_limit = models.IntegerField(null=True, blank=True, help_text="المدة بالدقائق") 
+    
+    # حقل لملفات شرح المهمة التي ترفعها الشركة
+    task_file = models.FileField(upload_to='tasks_files/', null=True, blank=True)
+    
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tasks')
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='opened')
     is_deleted = models.BooleanField(default=False)
@@ -41,7 +46,9 @@ class Submission(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='submissions')
     text_answer = models.TextField(null=True, blank=True)
-    file_path = models.CharField(max_length=255, null=True, blank=True) 
+    
+    # تعديل: استخدمنا FileField بدلاً من CharField لتمكين الرفع الفعلي للملفات
+    file_submission = models.FileField(upload_to='submissions/', null=True, blank=True) 
     submitted_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

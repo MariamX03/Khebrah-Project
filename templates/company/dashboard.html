@@ -1,3 +1,5 @@
+{% load static %}
+{% load i18n %}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -5,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>لوحة التحكم - منصة خبرة</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../../assets/css/company/dashboard.css">
+    <link rel="stylesheet" href="{% static 'css/company/dashboard.css' %}">
 </head>
 <body>
 
@@ -13,17 +15,17 @@
         <div class="header-container">
             <div class="header-right">
                 <div class="logo-area">
-                    <img src="../../assets/images/img_khebrah_logo_light.png" alt="خبرة" class="main-logo">
+                    <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="خبرة" class="main-logo">
                 </div>
                 <div class="header-divider"></div>
                 <div class="system-date">
-                    <span class="date-value"><?php echo date('Y/m/d'); ?></span>
+                    <span class="date-value">{% now "Y/m/d" %}</span>
                 </div>
             </div>
 
             <nav class="main-nav">
-                <a href="dashboard.php" class="nav-item active">نظرة عامة</a>
-                <a href="candidate_review.php" class="nav-item">استكشاف الكوادر</a>
+                <a href="{% url 'home' %}" class="nav-item active">نظرة عامة</a>
+                <a href="#" class="nav-item">استكشاف الكوادر</a>
             </nav>
 
             <div class="header-left">
@@ -31,20 +33,19 @@
                     <div class="dropdown-trigger" onclick="toggleDropdown()">
                         <span class="arrow-icon">▼</span>
                         <div class="user-details">
-                            <span class="u-name">اسم المنشأة</span>
+                            <span class="u-name">{{ request.user.first_name|default:"اسم المنشأة" }}</span>
                             <span class="u-role">مسؤول التوظيف</span>
                         </div>
-                        <div class="u-avatar">C</div>
+                        <div class="u-avatar">{{ request.user.first_name|slice:":1"|upper }}</div>
                     </div>
                     
                     <div class="dropdown-menu" id="userMenu">
                         <div class="menu-items-wrapper">
-                            <a href="dashboard.php" class="menu-item">الصفحة الرئيسية</a>
-                            <a href="manage_tasks.php" class="menu-item">إدارة المهام</a>
-                            <a href="candidate_review.php" class="menu-item">سجل الترشيحات</a>
-                            <a href="#" class="menu-item">التقارير المتقدمة</a>
-                            <a href="company_profile.php" class="menu-item">بيانات المنشأة</a>
-                            <a href="#" class="menu-item logout-link">تسجيل الخروج</a>
+                            <a href="{% url 'home' %}" class="menu-item">الصفحة الرئيسية</a>
+                            <a href="{% url 'manage_tasks' %}" class="menu-item">إدارة المهام</a>
+                            <a href="#" class="menu-item">سجل الترشيحات</a>
+                            <a href="{% url 'profile' %}" class="menu-item">بيانات المنشأة</a>
+                            <a href="{% url 'logout' %}" class="menu-item logout-link">تسجيل الخروج</a>
                         </div>
                     </div>
                 </div>
@@ -59,7 +60,7 @@
                     <h1>لوحة التحكم والتقارير</h1>
                     <p>متابعة مؤشرات أداء المهام وتحليل الكفاءات المهنية وفق معايير التقييم الآلي.</p>
                 </div>
-                <button class="btn-create-elevated" onclick="location.href='create_task.php'">
+                <button class="btn-create-elevated" onclick="location.href='#'">
                     <span>+</span> إنشاء مهمة جديدة
                 </button>
             </div>
@@ -77,23 +78,23 @@
 
         <section class="stats-container">
             <div class="stats-grid">
-                <div class="stat-box clickable" onclick="location.href='manage_tasks.php'">
+                <a href="{% url 'manage_tasks' %}" class="stat-box clickable" style="display: block; text-decoration: none; color: inherit;">
                     <span class="s-label">المهام النشطة</span>
-                    <span class="s-value">0</span>
+                    <span class="s-value">{{ active_tasks_count|default:"0" }}</span>
                     <span class="s-link">عرض المهام ←</span>
-                </div>
-                <div class="stat-box clickable" onclick="location.href='candidate_review.php'">
+                </a>
+                <div class="stat-box clickable">
                     <span class="s-label">إجمالي المتقدمين</span>
-                    <span class="s-value">0</span>
+                    <span class="s-value">{{ applicants_count|default:"0" }}</span>
                     <span class="s-link">عرض الترشيحات ←</span>
                 </div>
                 <div class="stat-box">
                     <span class="s-label">طلبات مكتملة</span>
-                    <span class="s-value">0</span>
+                    <span class="s-value">{{ completed_tasks|default:"0" }}</span>
                 </div>
                 <div class="stat-box highlight">
                     <span class="s-label">متوسط جودة الأداء</span>
-                    <span class="s-value">--</span>
+                    <span class="s-value">{{ avg_performance|default:"--" }}</span>
                 </div>
             </div>
         </section>
@@ -102,14 +103,20 @@
             <section class="data-card">
                 <div class="card-head"><h4>توصيات الذكاء الاصطناعي</h4></div>
                 <div class="card-body">
-                    <p class="empty-msg">لا توجد بيانات متاحة للعرض حالياً.</p>
+                    {% if recommendations %}
+                        {% else %}
+                        <p class="empty-msg">لا توجد بيانات متاحة للعرض حالياً.</p>
+                    {% endif %}
                 </div>
             </section>
             
             <section class="data-card">
                 <div class="card-head"><h4>أحدث العمليات</h4></div>
                 <div class="card-body">
-                    <p class="empty-msg">لا توجد عمليات مسجلة حالياً.</p>
+                    {% if activities %}
+                        {% else %}
+                        <p class="empty-msg">لا توجد عمليات مسجلة حالياً.</p>
+                    {% endif %}
                 </div>
             </section>
         </div>
@@ -121,7 +128,10 @@
         }
         window.onclick = function(event) {
             if (!event.target.closest('.user-dropdown-container')) {
-                document.getElementById("userMenu").classList.remove('show');
+                const menu = document.getElementById("userMenu");
+                if (menu.classList.contains('show')) {
+                    menu.classList.remove('show');
+                }
             }
         }
     </script>

@@ -1,3 +1,5 @@
+{% load static %}
+{% load i18n %}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -5,22 +7,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>إدارة المهام - منصة خبرة</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../../assets/css/company/dashboard.css">
-    <link rel="stylesheet" href="../../assets/css/company/manage_tasks.css">
+    <link rel="stylesheet" href="{% static 'css/company/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'css/company/manage_tasks.css' %}">
 </head>
 <body>
 
     <header class="main-header">
         <div class="header-container">
             <div class="header-right">
-                <img src="../../assets/images/img_khebrah_logo_light.png" alt="خبرة" class="main-logo" style="height: 45px;">
+                <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="خبرة" class="main-logo" style="height: 45px;">
                 <div class="header-divider"></div>
-                <div class="system-date"><?php echo date('Y/m/d'); ?></div>
+                <div class="system-date">{% now "Y/m/d" %}</div>
             </div>
             
             <nav class="main-nav">
-                <a href="dashboard.php" class="nav-item">نظرة عامة</a>
-                <a href="candidate_review.php" class="nav-item">استكشاف الكوادر</a>
+                <a href="{% url 'home' %}" class="nav-item">نظرة عامة</a>
+                <a href="#" class="nav-item">استكشاف الكوادر</a>
             </nav>
 
             <div class="header-left">
@@ -28,18 +30,18 @@
                     <div class="dropdown-trigger" onclick="toggleDropdown()">
                         <span class="arrow-icon">▼</span>
                         <div class="user-details">
-                            <span class="u-name">اسم المنشأة</span>
+                            <span class="u-name">{{ request.user.first_name|default:"اسم المنشأة" }}</span>
                             <span class="u-role">مسؤول التوظيف</span>
                         </div>
-                        <div class="u-avatar">C</div>
+                        <div class="u-avatar">{{ request.user.first_name|slice:":1"|upper }}</div>
                     </div>
                     <div class="dropdown-menu" id="userMenu">
                         <div class="menu-items-wrapper">
-                            <a href="dashboard.php" class="menu-item">الصفحة الرئيسية</a>
-                            <a href="manage_tasks.php" class="menu-item">إدارة المهام</a>
-                            <a href="candidate_review.php" class="menu-item">سجل الترشيحات</a>
-                            <a href="company_profile.php" class="menu-item">بيانات المنشأة</a>
-                            <a href="../../api/logout.php" class="menu-item logout-link">تسجيل الخروج</a>
+                            <a href="{% url 'home' %}" class="menu-item">الصفحة الرئيسية</a>
+                            <a href="{% url 'manage_tasks' %}" class="menu-item">إدارة المهام</a>
+                            <a href="#" class="menu-item">سجل الترشيحات</a>
+                            <a href="{% url 'profile' %}" class="menu-item">بيانات المنشأة</a>
+                            <a href="{% url 'logout' %}" class="menu-item logout-link">تسجيل الخروج</a>
                         </div>
                     </div>
                 </div>
@@ -50,7 +52,9 @@
     <main class="manage-tasks-wrapper">
         <div class="page-header-flex">
             <h2 class="page-title">إدارة المهام المنشورة</h2>
-            <button class="btn-white-action" onclick="location.href='create_task.php'">+ إضافة مهمة جديدة</button>
+            <a href="{% url 'create_task' %}" class="btn-white-action" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                + إضافة مهمة جديدة
+            </a>
         </div>
 
         <section class="tasks-table-container">
@@ -66,17 +70,33 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td class="task-title">-</td>
-                        <td>-</td>
-                        <td>-</td>
-                        <td><span class="count-badge">0 مرشح</span></td>
-                        <td><span class="status-tag waiting">في الانتظار</span></td>
-                        <td class="actions-cell">
-                             <button class="action-icon-btn" title="تعديل">📝</button>
-                             <button class="action-icon-btn btn-delete" title="حذف">🗑️</button>
-                        </td>
-                    </tr>
+                    {% if tasks %}
+                        {% for task in tasks %}
+                        <tr>
+                            <td class="task-title">{{ task.title }}</td>
+                            <td>{{ task.created_at|date:"Y/m/d" }}</td>
+                            <td>{{ task.deadline|date:"Y/m/d"|default:"-" }}</td>
+                            <td><span class="count-badge">{{ task.applicants.count }} مرشح</span></td>
+                            <td>
+                                {% if task.is_active %}
+                                    <span class="status-tag active">نشطة</span>
+                                {% else %}
+                                    <span class="status-tag waiting">في الانتظار</span>
+                                {% endif %}
+                            </td>
+                            <td class="actions-cell">
+                                 <a href="{% url 'edit_task' task.id %}" class="action-icon-btn" title="تعديل">📝</a>
+                                 <a href="{% url 'delete_task' task.id %}" class="action-icon-btn btn-delete" title="حذف" onclick="return confirm('هل أنت متأكد من الحذف؟')">🗑️</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 20px;">
+                                لا توجد مهام منشورة حالياً. <a href="{% url 'create_task' %}">أنشئ مهمتك الأولى!</a>
+                            </td>
+                        </tr>
+                    {% endif %}
                 </tbody>
             </table>
         </section>
@@ -88,11 +108,9 @@
         }
         window.onclick = function(event) {
             if (!event.target.closest('.user-dropdown-container')) {
-                var dropdowns = document.getElementsByClassName("dropdown-menu");
-                for (var i = 0; i < dropdowns.length; i++) {
-                    if (dropdowns[i].classList.contains('show')) {
-                        dropdowns[i].classList.remove('show');
-                    }
+                var menu = document.getElementById("userMenu");
+                if (menu.classList.contains('show')) {
+                    menu.classList.remove('show');
                 }
             }
         }

@@ -17,6 +17,17 @@ urlpatterns = [
     path('account-selection/', views.account_selection, name='account_selection'),
     path('register/graduate/', views.graduate_register, name='graduate_register'),
     path('register/company/', views.company_register, name='company_register'),
+
+    # روابط الخريج (Graduate)
+    path('tasks/', views.task_list_view, name='task_list'),  # صفحة قائمة المهام
+    path('task/session/<int:task_id>/', views.task_session_view, name='task_session'), # صفحة حل المهمة
+    path('profile/', views.profile_view, name='profile'),
+
+    # روابط الشركة (Company)
+    path('dashboard/', views.dashboard_view, name='dashboard'), # لوحة التحكم
+    path('tasks/manage/', views.manage_tasks_view, name='manage_tasks'), # إدارة المهام
+    path('tasks/create/', views.create_task_view, name='create_task'), # صفحة نموذج إنشاء مهمة
+    path('tasks/save/', views.save_task_view, name='save_task'), # الدالة التي تعالج حفظ المهمة
 ]
 
 # ربط ملفات الميديا والملفات الساكنة (ضروري في مرحلة التطوير)

@@ -1,3 +1,5 @@
+{% load static %}
+{% load i18n %}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -5,23 +7,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>إنشاء مهمة جديدة - منصة خبرة</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../../assets/css/company/dashboard.css">
-    <link rel="stylesheet" href="../../assets/css/company/create_task.css?v=<?php echo time(); ?>">
+    <link rel="stylesheet" href="{% static 'css/company/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'css/company/create_task.css' %}">
 </head>
 <body class="page-bg-custom">
 
     <header class="main-header">
         <div class="header-container">
             <div class="header-right">
-                <img src="../../assets/images/img_khebrah_logo_light.png" alt="Logo" class="main-logo" style="height: 45px;">
+                <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="Logo" class="main-logo" style="height: 45px;">
                 <div class="header-divider"></div>
-                <div class="system-date"><?php echo date('Y/m/d'); ?></div>
+                <div class="system-date">{% now "Y/m/d" %}</div>
             </div>
             
             <nav class="main-nav">
-                <a href="dashboard.php" class="nav-item">نظرة عامة</a>
-                <a href="manage_tasks.php" class="nav-item">إدارة المهام</a>
-                <a href="candidate_review.php" class="nav-item">استكشاف الكوادر</a>
+                <a href="{% url 'home' %}" class="nav-item">نظرة عامة</a>
+                <a href="{% url 'manage_tasks' %}" class="nav-item">إدارة المهام</a>
+                <a href="#" class="nav-item">استكشاف الكوادر</a>
             </nav>
 
             <div class="header-left">
@@ -29,18 +31,18 @@
                     <div class="dropdown-trigger" onclick="toggleDropdown()">
                         <span class="arrow-icon">▼</span>
                         <div class="user-details">
-                            <span class="u-name">اسم المنشأة</span>
+                            <span class="u-name">{{ request.user.first_name|default:"اسم المنشأة" }}</span>
                             <span class="u-role">مسؤول التوظيف</span>
                         </div>
-                        <div class="u-avatar">C</div>
+                        <div class="u-avatar">{{ request.user.first_name|slice:":1"|upper }}</div>
                     </div>
                     <div class="dropdown-menu" id="userMenu">
                         <div class="menu-items-wrapper">
-                            <a href="dashboard.php" class="menu-item">الصفحة الرئيسية</a>
-                            <a href="manage_tasks.php" class="menu-item">إدارة المهام</a>
-                            <a href="candidate_review.php" class="menu-item">سجل الترشيحات</a>
-                            <a href="company_profile.php" class="menu-item">بيانات المنشأة</a>
-                            <a href="../../api/logout.php" class="menu-item logout-link">تسجيل الخروج</a>
+                            <a href="{% url 'home' %}" class="menu-item">الصفحة الرئيسية</a>
+                            <a href="{% url 'manage_tasks' %}" class="menu-item">إدارة المهام</a>
+                            <a href="#" class="menu-item">سجل الترشيحات</a>
+                            <a href="{% url 'profile' %}" class="menu-item">بيانات المنشأة</a>
+                            <a href="{% url 'logout' %}" class="menu-item logout-link">تسجيل الخروج</a>
                         </div>
                     </div>
                 </div>
@@ -54,7 +56,9 @@
                 <h1 class="main-title-simple">إنشاء مهمة جديدة</h1>
             </div>
 
-            <form action="../../api/save_task.php" method="POST" enctype="multipart/form-data">
+            <form action="{% url 'save_task' %}" method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                
                 <div class="form-group-custom">
                     <label class="label-official">عنوان المهمة</label>
                     <input type="text" name="title" class="input-su-large" required>
@@ -76,7 +80,7 @@
                     </div>
                     <div class="input-half">
                         <label class="label-official">تاريخ الانتهاء</label>
-                        <input type="date" name="time_limit" class="input-su-large date-fix" lang="ar-SA" required>
+                        <input type="date" name="deadline" class="input-su-large date-fix" lang="ar-SA" required>
                     </div>
                 </div>
 
@@ -92,7 +96,7 @@
             </form>
 
             <div class="cancel-container">
-                <a href="manage_tasks.php" class="cancel-btn-grey">إلغاء</a>
+                <a href="{% url 'manage_tasks' %}" class="cancel-btn-grey">إلغاء</a>
             </div>
         </div>
     </main>
