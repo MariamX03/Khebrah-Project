@@ -4,7 +4,7 @@ from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth import authenticate, login, logout
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib import messages 
 
 # 1. الصفحة الرئيسية (تحويل المستخدم بناءً على دوره)
@@ -164,7 +164,15 @@ def task_list_view(request):
 @login_required
 def task_session_view(request, task_id):
     # جلب مهمة محددة بناءً على الرقم التعريفي
-    task = get_object_or_404(Task, id=task_id)
+    #task = get_object_or_404(Task, id=task_id)
+
+    task = {
+            'id': task_id,
+            'title': 'إنشاء قاعدة بيانات (تجريبي)',
+            'company': 'شركة الحلول الذكية',
+            'description': 'وصف المهمة هنا...',
+        }
+
     return render(request, 'graduate/task_session.html', {'task': task})
 
 # --- روابط الشركة (Company) ---

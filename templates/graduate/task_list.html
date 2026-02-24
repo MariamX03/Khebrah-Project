@@ -72,7 +72,9 @@
                 <p class="task-skills">HTML, CSS, JavaScript</p>
                 <p class="task-duration">المدة: 3 أيام</p>
                 <span class="task-difficulty easy">سهل</span>
-                <button class="start-btn">ابدأ المهمة</button>
+                <a href="{% url 'task_session' 1 %}" class="start-btn" style="text-decoration: none; text-align: center; display: block;">
+                    ابدأ المهمة
+                </a>
             </div>
             
             <div class="task-card" data-difficulty="medium">
@@ -81,7 +83,9 @@
                 <p class="task-skills">SQL, PHP</p>
                 <p class="task-duration">المدة: 5 أيام</p>
                 <span class="task-difficulty medium">متوسط</span>
-                <button class="start-btn">ابدأ المهمة</button>
+                <a href="{% url 'task_session' 1 %}" class="start-btn" style="text-decoration: none; text-align: center; display: block;">
+                    ابدأ المهمة
+                </a>
             </div>
         {% endif %}
     </main>
