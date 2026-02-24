@@ -6,6 +6,7 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.auth import authenticate, login, logout
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib import messages 
+from django.shortcuts import get_object_or_404
 
 # 1. الصفحة الرئيسية (تحويل المستخدم بناءً على دوره)
 @login_required
@@ -158,7 +159,8 @@ class SubmissionViewSet(viewsets.ModelViewSet):
 @login_required
 def task_list_view(request):
     # جلب المهام النشطة فقط لعرضها للخريج
-    tasks = Task.objects.filter(status='opened', is_deleted=False).order_by('-created_at')
+    # تعديل: إضافة is_archived=False
+    tasks = Task.objects.filter(status='opened', is_deleted=False, is_archived=False).order_back('-created_at')
     return render(request, 'graduate/task_list.html', {'tasks': tasks})
 
 @login_required
@@ -188,8 +190,11 @@ def dashboard_view(request):
 @login_required
 def manage_tasks_view(request):
     # عرض المهام الخاصة بهذه الشركة فقط
-    tasks = Task.objects.filter(created_by=request.user, is_deleted=False).order_by('-created_at')
-    return render(request, 'company/manage_tasks.html', {'tasks': tasks})
+    # تعديل: إضافة is_archived=False لعرض المهام النشطة فقط
+    tasks = Task.objects.filter(created_by=request.user, is_deleted=False, is_archived=False).order_by('-created_at')
+    # يمكنك إضافة استعلام آخر لجلب الأرشيف إذا أردت صفحة منفصلة
+    archived_tasks = Task.objects.filter(created_by=request.user, is_archived=True)
+    return render(request, 'company/manage_tasks.html', {'tasks': tasks, 'archived_tasks': archived_tasks})
 
 @login_required
 def create_task_view(request):
@@ -218,6 +223,16 @@ def save_task_view(request):
         return redirect('manage_tasks')
     
     return redirect('create_task')
+
+
+@login_required
+def archive_task_view(request, task_id):
+    # التأكد أن الشركة هي من تملك المهمة قبل أرشفتها
+    task = get_object_or_404(Task, id=task_id, created_by=request.user)
+    task.is_archived = True
+    task.save()
+    messages.success(request, "تم نقل المهمة إلى الأرشيف بنجاح.")
+    return redirect('manage_tasks')
 
 # --- الملف الشخصي ---
 

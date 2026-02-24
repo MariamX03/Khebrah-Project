@@ -86,7 +86,12 @@
                             </td>
                             <td class="actions-cell">
                                  <a href="{% url 'edit_task' task.id %}" class="action-icon-btn" title="تعديل">📝</a>
-                                 <a href="{% url 'delete_task' task.id %}" class="action-icon-btn btn-delete" title="حذف" onclick="return confirm('هل أنت متأكد من الحذف؟')">🗑️</a>
+                                 
+                                 <a href="{% url 'archive_task' task.id %}" class="action-icon-btn" title="أرشفة" 
+                                    onclick="return confirm('هل أنت متأكد من نقل هذه المهمة للأرشيف؟ سيؤدي ذلك لإخفائها من قائمة المهام المتاحة.');">📦</a>
+
+                                 <a href="{% url 'delete_task' task.id %}" class="action-icon-btn btn-delete" title="حذف" 
+                                    onclick="return confirm('هل أنت متأكد من الحذف؟')">🗑️</a>
                             </td>
                         </tr>
                         {% endfor %}
