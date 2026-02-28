@@ -1,0 +1,45 @@
+{% load static %} {% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE }}" dir="{% if request.LANGUAGE_CODE == 'ar' %}rtl{% else %}ltr{% endif %}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>اختر نوع حسابك | خبرة</title>
+    <link rel="stylesheet" href="{% static 'css/main.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/account_selection.css' %}" />
+  </head>
+
+  <body>
+    <main>
+      <section class="layout">
+        <header class="top-green">
+          <a href="{% url 'landing_page' %}" class="logo-link">
+            <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="Logo" class="logo-image" />
+          </a>
+          <h1 class="main-heading">{% trans "اختر نوع حسابك لبدء رحلتك" %}</h1>
+        </header>
+
+        <section class="bottom-white">
+          <div class="selection-cards-row">
+            
+            <a href="{% url 'company_register' %}" class="selection-button account-card" aria-label="التسجيل كشركة">
+              <img src="{% static 'images/img_ic_outline_maps_home_work.svg' %}" alt="Company" class="selection-image" />
+              <h2 class="selection-title">{% trans "شركة" %}</h2>
+            </a>
+
+            <a href="{% url 'graduate_register' %}" class="selection-button account-card" aria-label="التسجيل كخريج">
+              <img src="{% static 'images/img_game_icons_graduate_cap.svg' %}" alt="Graduate" class="selection-image" />
+              <h2 class="selection-title">{% trans "خريج" %}</h2>
+            </a>
+
+          </div>
+
+          <div class="login-link-section">
+            <span class="login-text">{% trans "لديك حساب بالفعل؟" %}</span>
+            <a href="{% url 'login' %}" class="login-link">{% trans "تسجيل الدخول" %}</a>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

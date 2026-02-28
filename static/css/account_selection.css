@@ -1,0 +1,151 @@
+:root {
+  --primary-green: #008037;
+  --accent-green: #2eaa5e;
+  --bg-light: #F7FFF7;
+  --white: #ffffff;
+}
+
+/* الإعدادات العامة */
+.layout {
+  width: 100%;
+  min-height: 100vh; /* استخدام min-height بدلاً من height ثابت لتجنب قص المحتوى */
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-light);
+}
+
+/* القسم العلوي الأخضر */
+.top-green {
+  height: 45vh; /* نسبة مرنة من طول الشاشة */
+  background: linear-gradient(298deg, var(--primary-green) 100%, var(--accent-green) 0%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  padding: 1rem;
+}
+
+.logo-image {
+  width: 8rem; /* استخدام rem بدلاً من px */
+  height: auto;
+  margin-bottom: 1.5rem;
+}
+
+.main-heading {
+  font-size: 2rem; /* تصغير الخط للجوال */
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--white);
+  max-width: 90%;
+}
+
+/* القسم السفلي الأبيض مع الانحناء */
+.bottom-white {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1rem;
+  background: var(--bg-light);
+  position: relative;
+}
+
+/* تأثير المنحنى - جعلته يتناسب مع عرض الشاشة */
+.bottom-white::after {
+  content: "";
+  position: absolute;
+  top: -4rem; /* استخدام rem ليكون متناسقاً */
+  left: 50%;
+  transform: translateX(-50%);
+  width: 150%;
+  height: 10rem;
+  background: var(--bg-light);
+  border-radius: 50%;
+  z-index: 0;
+}
+
+/* حاوية الكروت - عمودية في الجوال */
+.selection-cards-row {
+  display: flex;
+  flex-direction: column; 
+  justify-content: center;
+  align-items: center;
+  gap: 2rem;
+  margin-top: -2rem; /* لرفع الكروت قليلاً فوق المنحنى */
+  padding-bottom: 2.5rem;
+  z-index: 1;
+  width: 100%;
+}
+
+/* زر الاختيار (الكارت) */
+.selection-button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+  width: 85%; /* يأخذ معظم عرض الشاشة في الجوال */
+  max-width: 18rem;
+  min-height: 15rem;
+  border-radius: 2rem; /* تقليل الانحناء الحاد */
+  padding: 1.5rem;
+  background-color: var(--white);
+  border: none;
+  border-right: 0.5rem solid var(--accent-green);
+  border-left: 0.5rem solid var(--accent-green);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  cursor: pointer;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.selection-button:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(46, 170, 94, 0.2);
+}
+
+.selection-image {
+  width: 7rem;
+  height: auto;
+}
+
+.selection-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--accent-green);
+}
+
+/* قسم رابط تسجيل الدخول */
+.login-link-section {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+  z-index: 2;
+  padding-bottom: 2rem;
+}
+
+.login-text, .login-link {
+  font-size: 1rem;
+}
+
+.login-link {
+  color: var(--accent-green);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* --- التحسين للشاشات الكبيرة (Desktop) --- */
+@media (min-width: 64rem) { /* 1024px فما فوق */
+  .main-heading {
+    font-size: 3.5rem;
+  }
+
+  .selection-cards-row {
+    flex-direction: row; /* العودة للوضع الأفقي */
+    gap: 5rem;
+  }
+
+  .selection-button {
+    width: 20rem;
+  }
+}

@@ -1,0 +1,104 @@
+.btn-white-action {
+    background: white;
+    color: #008037; /* يعادل var(--primary-green) */
+    border: none;
+    padding: 12px 25px;
+    border-radius: 12px;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.3s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.btn-white-action:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+    background-color: #ffffff; /* يبقى أبيض ناصع */
+}
+
+/* حالة "في الانتظار" */
+.status-tag.waiting {
+    color: #718096;
+    background: #edf2f7;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.manage-tasks-wrapper {
+    padding: 40px 60px;
+    max-width: 1300px;
+    margin: 0 auto;
+}
+
+.page-header-flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.page-title {
+    color: #008037;
+    font-weight: 800;
+    margin: 0;
+}
+
+.tasks-table-container {
+    background: white;
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    border: 1px solid #f0f0f0;
+}
+
+.khebrah-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: right;
+}
+
+.khebrah-table th {
+    padding: 15px;
+    color: #008037;
+    border-bottom: 2px solid #f2f9f2;
+}
+
+.khebrah-table td {
+    padding: 18px 15px;
+    border-bottom: 1px solid #f9f9f9;
+}
+
+.task-title {
+    font-weight: 700;
+    color: #333;
+}
+
+.status-tag.active {
+    color: #2f855a;
+    background: #f0fff4;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+.action-icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    margin-left: 10px;
+}
+
+.btn-create-elevated {
+    background-color: #008037;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 12px;
+    font-family: 'Cairo';
+    font-weight: 700;
+    cursor: pointer;
+}

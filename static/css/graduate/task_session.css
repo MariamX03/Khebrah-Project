@@ -1,0 +1,177 @@
+/*  VARIABLES */
+:root {
+    --primary-green: #008037;
+    --secondary-green: #109e54;
+    --bg-light: #F7FFF7;
+    --text-gray: #696983;
+    --white: #ffffff;
+}
+
+/* ========================================================================== */
+/*  RESET */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Poppins", Arial, sans-serif;
+    background-color: var(--bg-light);
+    color: var(--text-gray);
+    line-height: 1.6;
+    direction: rtl;
+}
+
+/* ========================================================================== */
+/*  TOPBAR */
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 2rem;
+    background-color: var(--primary-green);
+    color: var(--white);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.topbar-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.greeting {
+    cursor: pointer;
+    position: relative;
+}
+
+.profile-menu {
+    list-style: none;
+    position: absolute;
+    top: 120%;
+    right: 0;
+    background-color: var(--white);
+    color: var(--text-gray);
+    border-radius: 6px;
+    overflow: hidden;
+    display: none;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.15);
+}
+
+.profile-menu.show {
+    display: block;
+}
+
+.profile-menu li a {
+    display: block;
+    padding: 0.5rem 1rem;
+    text-decoration: none;
+    color: var(--text-gray);
+}
+
+.profile-menu li a:hover {
+    background-color: var(--bg-light);
+}
+
+.lang-switch {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--white);
+    border-radius: 5px;
+}
+
+/* ========================================================================== */
+/*  MAIN CONTENT */
+.main-container {
+    max-width: 1000px;
+    margin: 2rem auto;
+    padding: 1rem;
+    background-color: var(--white);
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+
+.task-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+}
+
+.task-title {
+    font-size: 1.5rem;
+    color: var(--primary-green);
+}
+
+.task-timer {
+    font-weight: 600;
+    font-size: 1.2rem;
+    color: var(--secondary-green);
+}
+
+/* ========================================================================== */
+/*  TASK CONTENT */
+.task-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.instructions, .submission {
+    background-color: var(--bg-light);
+    padding: 1rem;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+.instructions h2, .submission h2 {
+    color: var(--primary-green);
+    margin-bottom: 0.5rem;
+}
+
+.submission-text {
+    width: 100%;
+    min-height: 120px;
+    padding: 0.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.file-upload {
+    display: block;
+    margin-bottom: 1rem;
+}
+
+.btn-submit {
+    background-color: var(--primary-green);
+    color: var(--white);
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.btn-submit:hover {
+    background-color: var(--secondary-green);
+}
+
+/* ========================================================================== */
+/*  RESPONSIVE */
+@media (max-width: 768px) {
+    .task-header {
+        flex-direction: column;
+        gap: 1rem;
+    }
+}

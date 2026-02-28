@@ -1,0 +1,178 @@
+/* ======= الألوان الأساسية ======= */
+:root {
+    --primary-green: #008037;
+    --secondary-green: #109e54;
+    --bg-light: #F7FFF7;
+    --text-gray: #696983;
+    --white: #ffffff;
+    --easy-color: #2ecc71;
+    --medium-color: #f1c40f;
+    --hard-color: #e74c3c;
+}
+
+/* إعادة تهيئة */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family:"Poppins", Arial, sans-serif; background-color: var(--bg-light); color: var(--text-gray); direction: rtl; }
+
+/* ======= الهيدر العلوي ======= */
+.header-top {
+    background-color: var(--primary-green);
+    color: var(--white);
+    padding: 0.8rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.logo { font-size: 1.5rem; font-weight: bold; }
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+/* قائمة المستخدم */
+.user-menu { position: relative; }
+.user-btn {
+    background: var(--white);
+    color: var(--primary-green);
+    border: none;
+    border-radius: 22px;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    font-weight: bold;
+}
+.user-dropdown {
+    position: absolute;
+    right: 0;
+    top: 110%;
+    background: var(--white);
+    border-radius: 10px;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+    display: none;
+    flex-direction: column;
+    min-width: 150px;
+    z-index: 10;
+}
+.user-dropdown.show { display: flex; }
+.user-dropdown a {
+    padding: 0.6rem 1rem;
+    text-decoration: none;
+    color: var(--text-gray);
+    transition: background 0.2s;
+}
+.user-dropdown a:hover { background-color: var(--bg-light); }
+
+/* تغيير اللغة */
+
+.lang-select {
+    border-radius: 8px;
+    padding: 0.4rem 0.6rem;
+    border: none;
+    font-weight: bold;
+    font-size: 0.9rem; /* أصغر */
+    cursor: pointer;
+}
+
+/* إضافة إيموجي في قائمة المستخدم (موجود بالفعل في HTML) */
+/* لا تحتاج CSS إضافية لأن الإيموجي جزء من النص */
+/* ======= شريط البحث والتصفية ======= */
+.search-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: flex-start;
+    padding: 1rem 2rem;
+    background-color: var(--white);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.search-box {
+    flex: 1;
+    padding: 0.6rem 1rem;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 1rem;
+}
+
+.difficulty-filter {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.diff-btn {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    color: var(--white);
+    transition: transform 0.2s ease;
+}
+.diff-btn:hover { transform: translateY(-2px); }
+.diff-btn.easy { background-color: var(--easy-color); }
+.diff-btn.medium { background-color: var(--medium-color); color:#333; }
+.diff-btn.hard { background-color: var(--hard-color); }
+.diff-btn.all { background-color: var(--primary-green); }
+.diff-btn.active { box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+
+/* ======= قائمة المهام ======= */
+.task-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    padding: 2rem;
+}
+
+.task-card {
+    background-color: var(--white);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.task-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+
+.task-title { font-size: 1.2rem; font-weight: 600; }
+.company-name { font-size: 1rem; color: var(--primary-green); font-weight: 500; }
+.task-skills, .task-duration { font-size: 0.9rem; color: var(--text-gray); }
+.task-difficulty {
+    padding: 0.2rem 0.6rem; border-radius: 6px; font-weight: bold; width: fit-content; color: #fff;
+}
+.task-difficulty.easy { background-color: var(--easy-color); }
+.task-difficulty.medium { background-color: var(--medium-color); color:#333; }
+.task-difficulty.hard { background-color: var(--hard-color); }
+
+/* زر البدء */
+.start-btn {
+    margin-top: 0.8rem;
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--primary-green);
+    color: var(--white);
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.start-btn:hover { background-color: var(--secondary-green); transform: translateY(-2px); }
+
+/* ======= Footer ======= */
+.footer {
+    background-color: var(--primary-green);
+    color: var(--white);
+    text-align: center;
+    padding: 1rem 2rem;
+    margin-top: 2rem;
+}
+
+/* ======= متجاوب ======= */
+@media (max-width: 768px) {
+    .search-filter { flex-direction: column; gap: 0.8rem; }
+    .header-actions { flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+}

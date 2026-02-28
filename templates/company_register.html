@@ -1,0 +1,90 @@
+{% load static %} {% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE }}" dir="{% if request.LANGUAGE_CODE == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% trans "إنشاء حساب جديد | منصة خبرة" %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/main.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/login_signin.css' %}" />
+
+    <style>
+        .input-error { border: 2px solid #e63946 !important; background-color: #fff5f5; }
+        .error-message { color: #e63946; font-size: 0.875rem; margin-top: 0.4rem; display: none; }
+    </style>
+</head>
+
+<body>
+    <main>
+        <div class="auth-layout">
+            <div class="green-side">
+                <a href="{% url 'landing_page' %}" class="logo-link">
+                    <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="Logo" class="logo-image" />
+                </a>
+                <div class="welcome-content">
+                    <h2 class="welcome-title">{% trans "أهلًا بك في منصة خبرة" %}</h2>
+                    <p class="welcome-description">
+                        {% trans "اكتشفوا الكفاءات الشابة من خلال مهام واقعية تساعدكم على اختيار الأفضل." %}
+                    </p>
+                </div>
+            </div>
+
+            <div class="white-side">
+                <div class="form-header">
+                    <div class="title-box">
+                        <h1 class="form-title">{% trans "إنشاء حساب جديد" %}</h1>
+                        <div class="title-underline"></div>
+                    </div>
+                </div>
+
+                <form class="form-fields" id="companyRegistrationForm" action="{% url 'company_register' %}" method="POST">
+                    {% csrf_token %}
+                    
+                    <input type="text" name="company_name" class="input-su" placeholder="{% trans 'اسم الشركة' %}" required />
+
+                    <input type="email" name="email" id="emailInput" class="input-su" placeholder="{% trans 'البريد الإلكتروني الرسمي' %}" required />
+                    {% if messages %}
+                        {% for message in messages %}
+                            <p id="emailError" class="error-message">{% trans "هذا البريد الإلكتروني مسجل مسبقًا" %}</p>
+                        {% endfor %}
+                    {% endif %}
+                    <input type="password" name="password" class="input-su" placeholder="{% trans 'كلمة المرور' %}" required minlength="8" />
+
+                    <input type="password" name="confirm_password" class="input-su" placeholder="{% trans 'تأكيد كلمة المرور' %}" required />
+                    
+                    {% if messages %}
+                        {% for message in messages %}
+                            <p style="color: red;">{{ message }}</p>
+                        {% endfor %}
+                    {% endif %}
+
+                    <button type="submit" class="submit-button">{% trans "إنشاء حساب" %}</button>
+
+                    <div class="login-link-section">
+                        <span class="login-text">{% trans "لديك حساب بالفعل؟" %}</span>
+                        <a href="{% url 'login' %}" class="login-link">{% trans "تسجيل الدخول" %}</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // التعامل مع رسائل الخطأ القادمة من Django URL
+        const params = new URLSearchParams(window.location.search);
+        const emailInput = document.getElementById("emailInput");
+        const emailError = document.getElementById("emailError");
+
+        if (params.get("error") === "email_exists") {
+            emailInput.classList.add("input-error");
+            emailError.style.display = "block";
+        }
+
+        emailInput.addEventListener("input", () => {
+            emailInput.classList.remove("input-error");
+            emailError.style.display = "none";
+        });
+    </script>
+</body>
+</html>
