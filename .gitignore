@@ -1,0 +1,10 @@
+.DS_Store
+node_modules
+.idea
+package-lock.json
+venv/
+*.pyc
+__pycache__/
+db.sqlite3
+media/
+.env

@@ -1,0 +1,198 @@
+{% load static %} {% load i18n %}
+<!doctype html>
+<html
+  lang="{{ request.LANGUAGE_CODE }}"
+  dir="{% if request.LANGUAGE_CODE == 'ar' %}rtl{% else %}ltr{% endif %}"
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>خبرة - اكتسب الخبرة قبل الوظيفة | منصة التدريب المهني</title>
+
+    <link rel="stylesheet" href="{% static 'css/main.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/LandingPage.css' %}" />
+  </head>
+
+  <body>
+    <main>
+      <!-- Hero Section -->
+      <section class="hero-section">
+        <div class="container">
+          <header class="header">
+            <img
+              src="{% static 'images/img_khebrah_logo_light.png' %}"
+              alt="شعار منصة خبرة"
+              class="logo"
+            />
+            <nav class="nav-menu" aria-label="Main navigation">
+              <a href="#home" class="nav-item">{% trans "الرئيسية" %}</a>
+              <a href="#how-it-works" class="nav-item">{% trans "كيف تعمل" %}</a>
+              <a href="#about" class="nav-item">{% trans "عن خبرة" %}</a>
+              <a href="#contact" class="nav-item">{% trans "تواصل معنا" %}</a>
+              <a href="{% url 'login' %}" class="btn-landing login">{% trans "تسجيل الدخول" %}</a>
+              <a href="{% url 'account_selection' %}" class="btn-landing signup">{% trans "إنشاء حساب" %}</a>
+            </nav>
+            <!--button class="hamburger" aria-label="Toggle menu">☰</button-->
+          </header>
+
+          <div class="hero-content">
+            <div class="hero-text">
+              <h1 class="hero-title">{% trans "اكتسب الخبرة قبل الوظيفة" %}</h1>
+              <p class="hero-description">
+                {% trans "منصة خبرة تربط الخريجين بالشركات من خلال مهام واقع تحاكي بيئة العمل وتبني ملفك المهني خطوة بخطوة." %}
+              </p>
+            </div>
+            <img
+              src="{% static 'images/img_live_collaboration_rafiki.svg' %}"
+              alt="رسم توضيحي للتعاون المباشر في العمل"
+              class="hero-image"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- How it works Section -->
+      <section class="how-it-works" id="how-it-works">
+        <div class="container">
+          <h2 class="section-title">{% trans "كيف تعمل منصة خبرة؟" %}</h2>
+          <p class="section-subtitle">
+            {% trans " خطوات بسيطة تساعدك على دخول سوق العمل بثقة." %}
+          </p>
+
+          <div class="steps-container">
+            <div class="step-card">
+              <div class="step-icon-container step-icon-1-3">
+                <img
+                  src="{% static 'images/img_choice_icon.png' %}"
+                  alt="أيقونة الاختيار"
+                  class="step-icon"
+                />
+              </div>
+              <h3 class="step-title">{% trans "اختر مجال اهتمامك" %}</h3>
+              <p class="step-description">
+                {% trans " حدّد تخصصك والمهارات التي ترغب بتطويرها." %}
+              </p>
+            </div>
+
+            <div class="step-card">
+              <div class="step-icon-container step-icon-2">
+                <img
+                  src="{% static 'images/img_carbon_task_complete.png' %}"
+                  alt="أيقونة إنجاز المهام"
+                  class="step-icon"
+                />
+              </div>
+              <h3 class="step-title">{% trans "أنجز مهام محاكاة حقيقية" %}</h3>
+              <p class="step-description">
+                {% trans " جرّب العمل كما لو كنت ضمن فريق في شركة." %}
+              </p>
+            </div>
+
+            <div class="step-card">
+              <div class="step-icon-container step-icon-1-3">
+                <img
+                  src="{% static 'images/img_vector_white_a700_01.svg' %}"
+                  alt="أيقونة التقييم"
+                  class="step-icon"
+                />
+              </div>
+              <h3 class="step-title">
+                {% trans "احصل على تقييم وملف مهني ذكي" %}
+              </h3>
+              <p class="step-description">
+                {% trans " يقيّم النظام أداءك ويضيف النتائج إلى محفظتك." %}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Why Choose Section -->
+      <section class="why-choose" id="about">
+        <div class="container">
+          <h2 class="section-title">{% trans "لماذا تختار خبرة؟" %}</h2>
+
+          <div class="benefits-container">
+            <div class="benefit-row">
+              <div class="benefit-content">
+                <h3 class="benefit-title">{% trans "مسارات تعلم مخصصة" %}</h3>
+                <p class="benefit-description">
+                  {% trans "بناءً على أدائك واهتماماتك، ينشئ النظام لك مسار تعلم شخصي يتناسب مع مستواك وأهدافك. لن تتعلم عشوائيًا بعد الآن، بل بخطة ذكية تقودك خطوة بخطوة نحو احتراف مجالك." %}
+                </p>
+              </div>
+              <img
+                src="{% static 'images/img_undraw_teaching_58yg.svg' %}"
+                alt="رسم توضيحي للتعليم المخصص"
+                class="benefit-image"
+              />
+            </div>
+
+            <div class="benefit-row">
+              <img
+                src="{% static 'images/img_undraw_programming_j1zw.svg' %}"
+                alt="رسم توضيحي للبرمجة والتطوير"
+                class="benefit-image"
+              />
+              <div class="benefit-content">
+                <h3 class="benefit-title">{% trans "تجربة عملية حقيقية" %}</h3>
+                <p class="benefit-description">
+                  {% trans "تعلّم من خلال أداء مهام تحاكي بيئة الشركات الواقعية. بدلاً من الدروس النظرية، ستتعامل مع مهام حقيقية تم إعدادها من قبل شركات فعلية في مجالك، مما يمنحك فهمًا أعمق لطبيعة العمل اليومي." %}
+                </p>
+              </div>
+            </div>
+
+            <div class="benefit-row">
+              <div class="benefit-content">
+                <h3 class="benefit-title">{% trans "تحليل أداء ذكي" %}</h3>
+                <p class="benefit-description">
+                  {% trans "بعد كل مهمة، يقوم النظام بتحليل نتائجك باستخدام الذكاء الاصطناعي لتحديد نقاط القوة والضعف في أدائك. ستحصل على تقييم دقيق وتوصيات مخصصة تساعدك على تحسين مهاراتك باستمرار." %}
+                </p>
+              </div>
+              <img
+                src="{% static 'images/img_undraw_data_at_work_3tbf.svg' %}"
+                alt="رسم توضيحي لتحليل البيانات"
+                class="benefit-image"
+              />
+            </div>
+
+            <div class="benefit-row">
+              <img
+                src="{% static 'images/img_undraw_portfolio_update_6bro.svg' %}"
+                alt="رسم توضيحي لتحديث المحفظة المهنية"
+                class="benefit-image"
+              />
+              <div class="benefit-content">
+                <h3 class="benefit-title">{% trans "محفظة مهنية جاهزة" %}</h3>
+                <p class="benefit-description">
+                  {% trans "كل مهمة تنجزها، وكل تقييم تحققه، يتم توثيقه تلقائيًا في محفظة مهنية رقمية. هذه المحفظة تعرض تطور مهاراتك بالأرقام والإنجازات، وتصبح بطاقة تعريفك المهنية أمام الشركات." %}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer" id="contact">
+      <div class="container">
+        <div class="footer-content">
+          <img
+            src="{% static 'images/img_khebrah_logo_2.png' %}"
+            alt="شعار خبرة"
+            class="footer-logo"
+          />
+          <div class="footer-contact">
+            <span class="contact-email">teamkhebrah@gmail.com</span>
+            <img
+              src="{% static 'images/img_email_icon.svg' %}"
+              alt="أيقونة البريد الإلكتروني"
+              class="contact-icon"
+            />
+          </div>
+        </div>
+      </div>
+    </footer>
+
+  </body>
+</html>

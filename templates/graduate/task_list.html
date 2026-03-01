@@ -1,0 +1,147 @@
+{% load static %}
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خبرة - قائمة المهام</title>
+    <link rel="stylesheet" href="{% static 'css/graduate/task_list.css' %}">
+    <style>
+        /* إضافة بسيطة لإظهار القائمة المنسدلة */
+        .user-dropdown.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header class="header-top">
+        <div class="logo">خبرة</div>
+
+        <div class="header-actions">
+            <select class="lang-select">
+                <option value="ar">AR</option>
+                <option value="en">EN</option>
+            </select>
+
+            <div class="user-menu">
+                <button class="user-btn" id="userBtn">
+                    {% if request.user.is_authenticated %}
+                        أهلاً، {{ request.user.first_name|default:request.user.username }} ▼
+                    {% else %}
+                        أهلاً، زائر ▼
+                    {% endif %}
+                </button>
+                <div class="user-dropdown" id="userDropdown">
+                    <a href="{% url 'profile' %}">👤 الملف الشخصي</a>
+                    <a href="{% url 'logout' %}">🚪 تسجيل الخروج</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section class="search-filter">
+        <input type="text" id="searchInput" placeholder="ابحث عن مهمة أو شركة..." class="search-box">
+
+        <div class="difficulty-filter">
+            <button class="diff-btn easy" data-difficulty="easy">سهل</button>
+            <button class="diff-btn medium" data-difficulty="medium">متوسط</button>
+            <button class="diff-btn hard" data-difficulty="hard">صعب</button>
+            <button class="diff-btn all active" data-difficulty="all">الكل</button>
+        </div>
+    </section>
+
+    <main class="task-container" id="taskContainer">
+        {% if tasks %}
+            {% for task in tasks %}
+                <div class="task-card" data-difficulty="{{ task.difficulty }}">
+                    <h3 class="task-title">{{ task.title }}</h3>
+                    <p class="company-name">{{ task.company.first_name }}</p>
+                    <p class="task-skills">{{ task.required_skills }}</p>
+                    <p class="task-duration">المدة: {{ task.duration }} أيام</p>
+                    <span class="task-difficulty {{ task.difficulty }}">
+                        {{ task.get_difficulty_display }}
+                    </span>
+                    <button class="start-btn">ابدأ المهمة</button>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="task-card" data-difficulty="easy">
+                <h3 class="task-title">تطوير واجهة مستخدم (تجريبي)</h3>
+                <p class="company-name">شركة التقنية الحديثة</p>
+                <p class="task-skills">HTML, CSS, JavaScript</p>
+                <p class="task-duration">المدة: 3 أيام</p>
+                <span class="task-difficulty easy">سهل</span>
+                <a href="{% url 'task_session' 1 %}" class="start-btn" style="text-decoration: none; text-align: center; display: block;">
+                    ابدأ المهمة
+                </a>
+            </div>
+            
+            <div class="task-card" data-difficulty="medium">
+                <h3 class="task-title">إنشاء قاعدة بيانات (تجريبي)</h3>
+                <p class="company-name">شركة الحلول الذكية</p>
+                <p class="task-skills">SQL, PHP</p>
+                <p class="task-duration">المدة: 5 أيام</p>
+                <span class="task-difficulty medium">متوسط</span>
+                <a href="{% url 'task_session' 1 %}" class="start-btn" style="text-decoration: none; text-align: center; display: block;">
+                    ابدأ المهمة
+                </a>
+            </div>
+        {% endif %}
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2026 خبرة. جميع الحقوق محفوظة.</p>
+    </footer>
+
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const diffButtons = document.querySelectorAll('.diff-btn');
+        const taskCards = document.querySelectorAll('.task-card');
+        const userBtn = document.getElementById('userBtn');
+        const userDropdown = document.getElementById('userDropdown');
+
+        // تصفية حسب الصعوبة
+        diffButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                diffButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const diff = btn.getAttribute('data-difficulty');
+                
+                taskCards.forEach(card => {
+                    const cardDiff = card.getAttribute('data-difficulty');
+                    if (diff === 'all' || cardDiff === diff) {
+                        card.style.display = 'flex';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // البحث بالنص
+        searchInput.addEventListener('input', () => {
+            const query = searchInput.value.toLowerCase();
+            taskCards.forEach(card => {
+                const title = card.querySelector('.task-title').textContent.toLowerCase();
+                const company = card.querySelector('.company-name').textContent.toLowerCase();
+                if (title.includes(query) || company.includes(query)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+
+        // فتح وإغلاق قائمة المستخدم
+        userBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            userDropdown.classList.toggle('show');
+        });
+
+        window.addEventListener('click', () => {
+            userDropdown.classList.remove('show');
+        });
+    </script>
+</body>
+</html>
