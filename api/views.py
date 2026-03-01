@@ -117,20 +117,17 @@ def manage_tasks_view(request):
 def create_task_view(request, task_id=None):
     task = None
     if task_id:
-        # حالة التعديل: نجلب المهمة الموجودة
         task = get_object_or_404(Task, id=task_id, created_by=request.user)
 
     if request.method == 'POST':
-        # استلام البيانات
         title = request.POST.get('title')
         description = request.POST.get('description')
         task_type = request.POST.get('task_type')
         deadline = request.POST.get('deadline') or None
-<<<<<<< HEAD
-        difficulty = request.POST.get('difficulty')   # 🔥 مستوى الصعوبة
+        difficulty = request.POST.get('difficulty')
         task_file = request.FILES.get('task_file')
 
-        # 🔥 منع اختيار تاريخ قديم (Backend)
+        # منع اختيار تاريخ قديم
         if deadline:
             from datetime import date
             try:
@@ -141,39 +138,25 @@ def create_task_view(request, task_id=None):
                 messages.error(request, "صيغة التاريخ غير صحيحة.")
                 return render(request, 'company/create_task.html', {'task': task})
 
-=======
-        task_file = request.FILES.get('task_file')
-
->>>>>>> 5d25364413bccf015c892f3ffdd3d05db886469d
         if task:
-            # تحديث البيانات للمهمة الموجودة
             task.title = title
             task.description = description
             task.task_type = task_type
             task.deadline = deadline
-<<<<<<< HEAD
-            task.difficulty = difficulty  # 🔥 تحديث مستوى الصعوبة
+            task.difficulty = difficulty
 
-            if task_file:  # نحدث الملف فقط إذا تم رفع ملف جديد
+            if task_file:
                 task.task_file = task_file
 
-=======
-            if task_file: # نحدث الملف فقط إذا تم رفع ملف جديد
-                task.task_file = task_file
->>>>>>> 5d25364413bccf015c892f3ffdd3d05db886469d
             task.save()
             messages.success(request, "تم تحديث المهمة بنجاح!")
         else:
-            # إنشاء مهمة جديدة بالكامل
             Task.objects.create(
                 title=title,
                 description=description,
                 task_type=task_type,
                 deadline=deadline,
-<<<<<<< HEAD
-                difficulty=difficulty,  # 🔥 حفظ مستوى الصعوبة
-=======
->>>>>>> 5d25364413bccf015c892f3ffdd3d05db886469d
+                difficulty=difficulty,
                 task_file=task_file,
                 created_by=request.user,
                 status='opened'
@@ -182,7 +165,6 @@ def create_task_view(request, task_id=None):
         
         return redirect('manage_tasks')
 
-    # إرسال كائن 'task' لصفحة الـ HTML (سيكون None في حالة الإنشاء)
     return render(request, 'company/create_task.html', {'task': task})
 
 @login_required
@@ -219,14 +201,10 @@ def archive_task_view(request, task_id):
     messages.success(request, "تم نقل المهمة إلى الأرشيف بنجاح.")
     return redirect('manage_tasks')
 
-
 @login_required
 def delete_task_view(request, task_id):
-    # نستخدم get_object_or_404 للأمان؛ لضمان أن الشركة تحذف مهامها فقط
     task = get_object_or_404(Task, id=task_id, created_by=request.user)
-    
     task.delete()
-    
     messages.success(request, "تم حذف المهمة بنجاح.")
     return redirect('manage_tasks')
 
@@ -254,14 +232,10 @@ def account_selection(request):
 def profile_view(request):
     return render(request, 'profile.html')
 
-<<<<<<< HEAD
-=======
-
-
->>>>>>> 5d25364413bccf015c892f3ffdd3d05db886469d
 # -----------------------------------------
 # 5. REST API
 # -----------------------------------------
+
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = UserSerializer
@@ -272,8 +246,4 @@ class TaskViewSet(viewsets.ModelViewSet):
 
 class SubmissionViewSet(viewsets.ModelViewSet):
     queryset = Submission.objects.all()
-<<<<<<< HEAD
     serializer_class = SubmissionSerializer
-=======
-    serializer_class = SubmissionSerializer
->>>>>>> 5d25364413bccf015c892f3ffdd3d05db886469d
