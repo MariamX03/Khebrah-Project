@@ -6,6 +6,7 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.auth import authenticate, login, logout
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib import messages
+from django.utils import timezone
 
 # -----------------------------------------
 # 1. نظام الهوية والتوجيه
@@ -214,12 +215,37 @@ def delete_task_view(request, task_id):
 
 @login_required
 def task_list_view(request):
-    tasks = Task.objects.filter(status='opened', is_deleted=False).order_by('-created_at')
+# التاريخ لم ينتهِ + المهمة غير مؤرشفة
+    current_time = timezone.now()
+    tasks = Task.objects.filter(
+        deadline__gte=current_time,
+        is_archived=False
+    ) 
+    
     return render(request, 'graduate/task_list.html', {'tasks': tasks})
 
 @login_required
 def task_session_view(request, task_id):
     task = get_object_or_404(Task, id=task_id)
+    
+    if request.method == 'POST':
+        # استقبال البيانات من الفورم
+        answer = request.POST.get('answer_text')
+        file = request.FILES.get('submission_file')
+        duration = request.POST.get('time_spent') # القيمة القادمة من العداد في HTML
+
+        # حفظ البيانات في قاعدة البيانات
+        Submission.objects.create(
+            user=request.user,
+            task=task,
+            answer_text=answer,
+            submission_file=file,
+            time_spent=int(duration) # تحويله لرقم صحيح قبل الحفظ
+        )
+        
+        # التوجيه لصفحة القائمة بعد النجاح
+        return redirect('task_list')
+
     return render(request, 'graduate/task_session.html', {'task': task})
 
 def landing_page(request):

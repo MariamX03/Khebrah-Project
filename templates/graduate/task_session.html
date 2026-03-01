@@ -9,36 +9,36 @@
     <link rel="stylesheet" href="{% static 'css/graduate/task_session.css' %}">
     <style>
         .profile-menu.show { display: block; }
+        /* تحسين مظهر العداد ليظهر كأنه ساعة إيقاف */
+        .task-timer { color: #2d5a27; font-weight: bold; }
     </style>
 </head>
 <body>
     <header class="topbar">
         <div class="logo">خبرة</div>
         <div class="topbar-actions">
-            <div class="greeting" onclick="toggleProfileMenu()">
-                👤 أهلاً، {{ request.user.first_name|default:request.user.username }} ▼
-                <ul class="profile-menu" id="profileMenu">
-                    <li><a href="{% url 'profile' %}">الملف الشخصي</a></li>
-                    <li><a href="{% url 'logout' %}">تسجيل الخروج</a></li>
-                </ul>
-            </div>
+            <div class="greeting">
+                👤 أهلاً، {{ request.user.first_name|default:request.user.username }}
+                </div>
             <div class="lang-switch">EN</div>
         </div>
     </header>
 
     <main class="main-container">
-        <form method="POST" enctype="multipart/form-data" action="">
+        <form id="taskForm" method="POST" enctype="multipart/form-data" action="">
             {% csrf_token %}
             
+            <input type="hidden" name="time_spent" id="time_spent_input" value="0">
+
             <div class="task-header">
                 <h1 class="task-title">المهمة: {{ task.title|default:"تصميم واجهة مستخدم" }}</h1>
-                <div class="task-timer">الوقت المتبقي: <span id="timer">60:00</span></div>
+                <div class="task-timer">الوقت المستغرق: <span id="timer">00:00</span></div>
             </div>
 
             <section class="task-content">
                 <div class="instructions">
                     <h2>تعليمات المهمة</h2>
-                    <p>{{ task.instructions|default:"اقرأ التعليمات بعناية قبل البدء بالمهمة. يمكنك رفع ملفاتك أو كتابة الإجابات في الخانة المخصصة أدناه." }}</p>
+                    <p>{{ task.description|default:"اقرأ التعليمات بعناية قبل البدء بالمهمة. يمكنك رفع ملفاتك أو كتابة الإجابات في الخانة المخصصة أدناه." }}</p>
                 </div>
 
                 <div class="submission">
@@ -47,36 +47,47 @@
                     
                     <input type="file" name="submission_file" class="file-upload">
                     
-                    <button type="submit" class="btn-submit">تسليم المهمة</button>
+                    <button type="submit" class="btn-submit" id="submitBtn">تسليم المهمة</button>
                 </div>
             </section>
         </form>
     </main>
 
     <script>
-        function toggleProfileMenu() {
-            const menu = document.getElementById('profileMenu');
-            menu.classList.toggle('show');
-        }
-
-        // مؤقت عد تنازلي ديناميكي
-        // يمكننا لاحقاً جلب الوقت من قاعدة البيانات {{ task.duration_minutes }}
-        let timeLeft = 60 * 60; 
+        // 1. إعداد العداد التصاعدي
+        let secondsElapsed = 0;
         const timerDisplay = document.getElementById('timer');
-        
-        const countdown = setInterval(() => {
-            const minutes = Math.floor(timeLeft / 60);
-            const seconds = timeLeft % 60;
-            timerDisplay.textContent = `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+        const timeInput = document.getElementById('time_spent_input');
+
+        const stopwatch = setInterval(() => {
+            secondsElapsed++;
             
-            if(timeLeft <= 0) {
-                clearInterval(countdown);
-                alert("انتهى الوقت! سيتم تسليم إجابتك الحالية.");
-                // يمكننا إضافة كود هنا لإرسال الفورم تلقائياً عند انتهاء الوقت
-            } else {
-                timeLeft--;
-            }
+            // تحويل الثواني إلى صيغة MM:SS
+            const mins = Math.floor(secondsElapsed / 60);
+            const secs = secondsElapsed % 60;
+            timerDisplay.textContent = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+            
+            // تحديث قيمة الحقل المخفي باستمرار
+            timeInput.value = secondsElapsed;
         }, 1000);
+
+        // 2. منع الخروج من الصفحة (تنبيه عند محاولة الإغلاق أو الرجوع)
+        window.addEventListener('beforeunload', (event) => {
+            // نمنع التنبيه فقط إذا ضغط المستخدم على زر "تسليم المهمة"
+            if (!submitting) {
+                event.preventDefault();
+                event.returnValue = 'هل أنت متأكد؟ سيتم فقدان تقدمك في المهمة.';
+            }
+        });
+
+        let submitting = false;
+        const taskForm = document.getElementById('taskForm');
+        
+        taskForm.onsubmit = function() {
+            submitting = true; // السماح بالخروج لأن المستخدم يسلم العمل
+            clearInterval(stopwatch); // إيقاف العداد
+        };
+
     </script>
 </body>
 </html>

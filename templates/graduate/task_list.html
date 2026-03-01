@@ -58,35 +58,16 @@
                     <h3 class="task-title">{{ task.title }}</h3>
                     <p class="company-name">{{ task.company.first_name }}</p>
                     <p class="task-skills">{{ task.required_skills }}</p>
-                    <p class="task-duration">المدة: {{ task.duration }} أيام</p>
+                    <p class="task-duration">متبقي: {{ task.days_left }} أيام</p>
                     <span class="task-difficulty {{ task.difficulty }}">
                         {{ task.get_difficulty_display }}
                     </span>
-                    <button class="start-btn">ابدأ المهمة</button>
+                    
+                    <a href="{% url 'task_session' task.id %}" class="start-btn" style="text-decoration: none; text-align: center; display: block;">
+                        ابدأ المهمة
+                    </a>
                 </div>
             {% endfor %}
-        {% else %}
-            <div class="task-card" data-difficulty="easy">
-                <h3 class="task-title">تطوير واجهة مستخدم (تجريبي)</h3>
-                <p class="company-name">شركة التقنية الحديثة</p>
-                <p class="task-skills">HTML, CSS, JavaScript</p>
-                <p class="task-duration">المدة: 3 أيام</p>
-                <span class="task-difficulty easy">سهل</span>
-                <a href="{% url 'task_session' 1 %}" class="start-btn" style="text-decoration: none; text-align: center; display: block;">
-                    ابدأ المهمة
-                </a>
-            </div>
-            
-            <div class="task-card" data-difficulty="medium">
-                <h3 class="task-title">إنشاء قاعدة بيانات (تجريبي)</h3>
-                <p class="company-name">شركة الحلول الذكية</p>
-                <p class="task-skills">SQL, PHP</p>
-                <p class="task-duration">المدة: 5 أيام</p>
-                <span class="task-difficulty medium">متوسط</span>
-                <a href="{% url 'task_session' 1 %}" class="start-btn" style="text-decoration: none; text-align: center; display: block;">
-                    ابدأ المهمة
-                </a>
-            </div>
         {% endif %}
     </main>
 

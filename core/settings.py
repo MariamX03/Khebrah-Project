@@ -151,3 +151,6 @@ SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_HTTPONLY = True
 
 LOGIN_URL = 'login'
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True # الجلسة تنتهي بمجرد إغلاق المتصفح
+SESSION_COOKIE_AGE = 3600  # يخرج المستخدم بعد ساعة
+SESSION_SAVE_EVERY_REQUEST = True # لتجديد الوقت مع كل حركة يقوم بها في الموقع

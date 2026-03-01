@@ -92,9 +92,9 @@
                         <label class="label-official">مستوى الصعوبة</label>
                         <select name="difficulty" class="input-su-large" required>
                             <option value="">اختر مستوى الصعوبة...</option>
-                            <option value="سهل" {% if task.difficulty == "سهل" %}selected{% endif %}>سهل</option>
-                            <option value="متوسط" {% if task.difficulty == "متوسط" %}selected{% endif %}>متوسط</option>
-                            <option value="صعب" {% if task.difficulty == "صعب" %}selected{% endif %}>صعب</option>
+                            <option value="easy" {% if task.difficulty == "easy" %}selected{% endif %}>سهل</option>
+                            <option value="medium" {% if task.difficulty == "medium" %}selected{% endif %}>متوسط</option>
+                            <option value="hard" {% if task.difficulty == "hard" %}selected{% endif %}>صعب</option>
                         </select>
                     </div>
                 </div>

@@ -31,17 +31,14 @@ class Task(models.Model):
     time_limit = models.IntegerField(null=True, blank=True, help_text="المدة بالدقائق") 
     task_file = models.FileField(upload_to='tasks_files/', null=True, blank=True)
 
-    # 🔥 الحقل الجديد: مستوى الصعوبة
-    difficulty = models.CharField(
-        max_length=20,
-        choices=[
-            ("سهل", "سهل"),
-            ("متوسط", "متوسط"),
-            ("صعب", "صعب"),
-        ],
-        default="متوسط"
-    )
-    
+    # الحقل الجديد: مستوى الصعوبة
+    DIFFICULTY_CHOICES = [
+        ('easy', 'سهل'),
+        ('medium', 'متوسط'),
+        ('hard', 'صعب'),
+    ]
+    difficulty = models.CharField(max_length=10, choices=DIFFICULTY_CHOICES)
+        
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tasks')
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='opened')
     is_deleted = models.BooleanField(default=False)
@@ -51,12 +48,12 @@ class Task(models.Model):
     def __str__(self):
         return self.title
 
-    # 🔥 1) عدد المتقدمين للمهمة
+    # عدد المتقدمين للمهمة
     @property
     def applicants_count(self):
         return self.submissions.count()
 
-    # 🔥 2) حالة المهمة حسب الوقت
+    # حالة المهمة حسب الوقت
     @property
     def real_time_status(self):
         if not self.deadline:
@@ -65,6 +62,17 @@ class Task(models.Model):
         if today <= self.deadline:
             return "Active"
         return "Closed"
+    
+    @property
+    # حساب "الأيام المتبقية"
+    def days_left(self):
+        today = timezone.now().date() 
+        
+        if self.deadline:
+            delta = self.deadline - today
+            days = delta.days
+            return days if days > 0 else 0
+        return 0
 
 # 3. جدول التسليمات
 class Submission(models.Model):
@@ -72,6 +80,7 @@ class Submission(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='submissions')
     text_answer = models.TextField(null=True, blank=True)
     file_submission = models.FileField(upload_to='submissions/', null=True, blank=True) 
+    time_spent = models.IntegerField(default=0, help_text="الوقت بالثواني")
     submitted_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
