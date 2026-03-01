@@ -51,12 +51,12 @@ class Task(models.Model):
     def __str__(self):
         return self.title
 
-    # 🔥 1) عدد المتقدمين للمهمة (يُحسب ديناميكياً)
+    # 🔥 1) عدد المتقدمين للمهمة
     @property
     def applicants_count(self):
         return self.submissions.count()
 
-    # 🔥 2) حالة المهمة حسب الوقت (مهم جداً لعرض الحالة الحقيقية)
+    # 🔥 2) حالة المهمة حسب الوقت
     @property
     def real_time_status(self):
         if not self.deadline:
@@ -66,7 +66,7 @@ class Task(models.Model):
             return "Active"
         return "Closed"
 
-# 3. جدول التسليمات (Submissions)
+# 3. جدول التسليمات
 class Submission(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='submissions')
@@ -89,7 +89,7 @@ class Evaluation(models.Model):
     feedback = models.TextField(null=True, blank=True)
     evaluated_at = models.DateTimeField(auto_now_add=True)
 
-# 5. جدول معرض الأعمال (Portfolio)
+# 5. جدول معرض الأعمال
 class PortfolioEntry(models.Model):
     VISIBILITY_CHOICES = [
         ('public', 'Public'),

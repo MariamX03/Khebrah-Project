@@ -126,6 +126,7 @@ def create_task_view(request, task_id=None):
         description = request.POST.get('description')
         task_type = request.POST.get('task_type')
         deadline = request.POST.get('deadline') or None
+<<<<<<< HEAD
         difficulty = request.POST.get('difficulty')   # 🔥 مستوى الصعوبة
         task_file = request.FILES.get('task_file')
 
@@ -140,17 +141,26 @@ def create_task_view(request, task_id=None):
                 messages.error(request, "صيغة التاريخ غير صحيحة.")
                 return render(request, 'company/create_task.html', {'task': task})
 
+=======
+        task_file = request.FILES.get('task_file')
+
+>>>>>>> 5d25364413bccf015c892f3ffdd3d05db886469d
         if task:
             # تحديث البيانات للمهمة الموجودة
             task.title = title
             task.description = description
             task.task_type = task_type
             task.deadline = deadline
+<<<<<<< HEAD
             task.difficulty = difficulty  # 🔥 تحديث مستوى الصعوبة
 
             if task_file:  # نحدث الملف فقط إذا تم رفع ملف جديد
                 task.task_file = task_file
 
+=======
+            if task_file: # نحدث الملف فقط إذا تم رفع ملف جديد
+                task.task_file = task_file
+>>>>>>> 5d25364413bccf015c892f3ffdd3d05db886469d
             task.save()
             messages.success(request, "تم تحديث المهمة بنجاح!")
         else:
@@ -160,7 +170,10 @@ def create_task_view(request, task_id=None):
                 description=description,
                 task_type=task_type,
                 deadline=deadline,
+<<<<<<< HEAD
                 difficulty=difficulty,  # 🔥 حفظ مستوى الصعوبة
+=======
+>>>>>>> 5d25364413bccf015c892f3ffdd3d05db886469d
                 task_file=task_file,
                 created_by=request.user,
                 status='opened'
@@ -241,6 +254,11 @@ def account_selection(request):
 def profile_view(request):
     return render(request, 'profile.html')
 
+<<<<<<< HEAD
+=======
+
+
+>>>>>>> 5d25364413bccf015c892f3ffdd3d05db886469d
 # -----------------------------------------
 # 5. REST API
 # -----------------------------------------
@@ -254,4 +272,8 @@ class TaskViewSet(viewsets.ModelViewSet):
 
 class SubmissionViewSet(viewsets.ModelViewSet):
     queryset = Submission.objects.all()
+<<<<<<< HEAD
     serializer_class = SubmissionSerializer
+=======
+    serializer_class = SubmissionSerializer
+>>>>>>> 5d25364413bccf015c892f3ffdd3d05db886469d
