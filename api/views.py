@@ -7,6 +7,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
+from django.core.paginator import Paginator
 
 # -----------------------------------------
 # 1. نظام الهوية والتوجيه
@@ -213,16 +214,28 @@ def delete_task_view(request, task_id):
 # 4. وظائف الخريج والصفحات العامة
 # -----------------------------------------
 
+# def task_list_view(request):
+# # التاريخ لم ينتهِ + المهمة غير مؤرشفة
+#     current_time = timezone.now()
+#     tasks = Task.objects.filter(
+#         deadline__gte=current_time,
+#         is_archived=False
+#     ) 
+    
+#     return render(request, 'graduate/task_list.html', {'tasks': tasks})
+
 @login_required
 def task_list_view(request):
-# التاريخ لم ينتهِ + المهمة غير مؤرشفة
-    current_time = timezone.now()
-    tasks = Task.objects.filter(
-        deadline__gte=current_time,
-        is_archived=False
-    ) 
-    
-    return render(request, 'graduate/task_list.html', {'tasks': tasks})
+    # 1. جلب المهام النشطة وغير المؤرشفة
+    all_tasks = Task.objects.filter(is_deleted=False, is_archived=False).order_by('-created_at')
+    # 2. تحديد عدد المهام في كل صفحة (مثلاً 6 أو 10)
+    paginator = Paginator(all_tasks, 6) 
+    # 3. الحصول على رقم الصفحة من الرابط (URL)
+    page_number = request.GET.get('page')
+    # 4. جلب مهام هذه الصفحة فقط
+    page_obj = paginator.get_page(page_number)
+
+    return render(request, 'graduate/task_list.html', {'page_obj': page_obj})
 
 @login_required
 def task_session_view(request, task_id):

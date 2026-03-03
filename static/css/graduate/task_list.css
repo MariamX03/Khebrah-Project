@@ -176,3 +176,24 @@ body { font-family:"Poppins", Arial, sans-serif; background-color: var(--bg-ligh
     .search-filter { flex-direction: column; gap: 0.8rem; }
     .header-actions { flex-direction: column; gap: 0.5rem; align-items: flex-start; }
 }
+
+/* تقسيم الصفحات (Pagination) */
+.pagination-container {
+    padding: 20px;
+}
+.btn-page {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    padding: 8px 12px;
+    text-decoration: none;
+    color: #007bff;
+    border-radius: 4px;
+    margin: 0 5px;
+}
+.btn-page:hover {
+    background-color: #e2e6ea;
+}
+.current-page {
+    font-weight: bold;
+    margin: 0 15px;
+}

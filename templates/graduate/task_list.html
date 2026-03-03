@@ -52,8 +52,8 @@
     </section>
 
     <main class="task-container" id="taskContainer">
-        {% if tasks %}
-            {% for task in tasks %}
+        {% if page_obj %}
+            {% for task in page_obj %}
                 <div class="task-card" data-difficulty="{{ task.difficulty }}">
                     <h3 class="task-title">{{ task.title }}</h3>
                     <p class="company-name">{{ task.company.first_name }}</p>
@@ -69,6 +69,25 @@
                 </div>
             {% endfor %}
         {% endif %}
+        <div class="pagination-container" style="text-align: center; margin-top: 30px;">
+            <div class="pagination">
+                <span class="step-links">
+                    {% if page_obj.has_previous %}
+                        <a href="?page=1" class="btn-page">&laquo; الأولى</a>
+                        <a href="?page={{ page_obj.previous_page_number }}" class="btn-page">السابق</a>
+                    {% endif %}
+
+                    <span class="current-page">
+                        صفحة {{ page_obj.number }} من {{ page_obj.paginator.num_pages }}
+                    </span>
+
+                    {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}" class="btn-page">التالي</a>
+                        <a href="?page={{ page_obj.paginator.num_pages }}" class="btn-page">الأخيرة &raquo;</a>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
     </main>
 
     <footer class="footer">
