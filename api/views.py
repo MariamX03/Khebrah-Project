@@ -214,16 +214,6 @@ def delete_task_view(request, task_id):
 # 4. وظائف الخريج والصفحات العامة
 # -----------------------------------------
 
-# def task_list_view(request):
-# # التاريخ لم ينتهِ + المهمة غير مؤرشفة
-#     current_time = timezone.now()
-#     tasks = Task.objects.filter(
-#         deadline__gte=current_time,
-#         is_archived=False
-#     ) 
-    
-#     return render(request, 'graduate/task_list.html', {'tasks': tasks})
-
 @login_required
 def task_list_view(request):
     # 1. جلب المهام النشطة وغير المؤرشفة
