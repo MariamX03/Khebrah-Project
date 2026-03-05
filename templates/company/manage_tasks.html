@@ -116,6 +116,27 @@
                 </tbody>
             </table>
         </section>
+        {% if tasks.paginator.num_pages > 1 %}
+            <div class="pagination-container">
+                <div class="pagination">
+                    <span class="step-links">
+                        {% if tasks.has_previous %}
+                            <a href="?page=1" class="btn-page">&laquo; الأولى</a>
+                            <a href="?page={{ tasks.previous_page_number }}" class="btn-page">السابق</a>
+                        {% endif %}
+
+                        <span class="current-page">
+                            صفحة {{ tasks.number }} من {{ tasks.paginator.num_pages }}
+                        </span>
+
+                        {% if tasks.has_next %}
+                            <a href="?page={{ tasks.next_page_number }}" class="btn-page">التالي</a>
+                            <a href="?page={{ tasks.paginator.num_pages }}" class="btn-page">الأخيرة &raquo;</a>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        {% endif %}
     </main>
 
     <script>

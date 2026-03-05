@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
+from django.db.models import Q
 
 # -----------------------------------------
 # 1. نظام الهوية والتوجيه
@@ -111,9 +112,19 @@ def dashboard_view(request):
 
 @login_required
 def manage_tasks_view(request):
-    if request.user.role != 'company': return redirect('home')
-    tasks = Task.objects.filter(created_by=request.user, is_deleted=False).order_by('-created_at')
-    return render(request, 'company/manage_tasks.html', {'tasks': tasks})
+    if request.user.role != 'company': 
+        return redirect('home')
+    
+    # 1. جلب المهام
+    tasks_list = Task.objects.filter(created_by=request.user, is_deleted=False).order_by('-created_at')
+    
+    # 2. إعداد الترقيم (5 مهام لكل صفحة)
+    paginator = Paginator(tasks_list, 10) 
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    # 3. نرسل page_obj بدلاً من tasks
+    return render(request, 'company/manage_tasks.html', {'tasks': page_obj})
 
 @login_required
 def create_task_view(request, task_id=None):
@@ -216,16 +227,33 @@ def delete_task_view(request, task_id):
 
 @login_required
 def task_list_view(request):
-    # 1. جلب المهام النشطة وغير المؤرشفة
+    # 1. جلب المهام الأساسية
     all_tasks = Task.objects.filter(is_deleted=False, is_archived=False).order_by('-created_at')
-    # 2. تحديد عدد المهام في كل صفحة (مثلاً 6 أو 10)
+
+    # 2. الحصول على قيم الفلترة من الرابط
+    query = request.GET.get('search', '')
+    difficulty = request.GET.get('difficulty', 'all')
+
+    # 3. تطبيق فلترة البحث النصي
+    if query:
+        all_tasks = all_tasks.filter(
+            Q(title__icontains=query) | Q(created_by__first_name__icontains=query)
+        )
+
+    # 4. تطبيق فلترة الصعوبة (الجديد)
+    if difficulty and difficulty != 'all':
+        all_tasks = all_tasks.filter(difficulty=difficulty)
+
+    # 5. الترقيم
     paginator = Paginator(all_tasks, 6) 
-    # 3. الحصول على رقم الصفحة من الرابط (URL)
     page_number = request.GET.get('page')
-    # 4. جلب مهام هذه الصفحة فقط
     page_obj = paginator.get_page(page_number)
 
-    return render(request, 'graduate/task_list.html', {'page_obj': page_obj})
+    return render(request, 'graduate/task_list.html', {
+        'page_obj': page_obj, 
+        'query': query,
+        'current_diff': difficulty  # نرسلها لنعرف أي زر نضيء (Active)
+    })
 
 @login_required
 def task_session_view(request, task_id):

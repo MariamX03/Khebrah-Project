@@ -102,3 +102,48 @@
     font-weight: 700;
     cursor: pointer;
 }
+
+/* تنسيقات الترقيم لصفحة إدارة المهام */
+.pagination-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 0;
+    margin-top: 20px;
+}
+
+.pagination {
+    background-color: #ffffff;
+    padding: 10px 20px;
+    border-radius: 50px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    border: 1px solid #eee;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-page {
+    background-color: #f8f9fa;
+    border: 1px solid #e2e6ea;
+    padding: 6px 14px;
+    text-decoration: none;
+    color: #008037; 
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.btn-page:hover {
+    background-color: #008037;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.current-page {
+    font-size: 0.9rem;
+    color: #666;
+    margin: 0 10px;
+}

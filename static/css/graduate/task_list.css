@@ -119,11 +119,13 @@ body { font-family:"Poppins", Arial, sans-serif; background-color: var(--bg-ligh
 .diff-btn.active { box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
 
 /* ======= قائمة المهام ======= */
+/* 1. الحاوية الرئيسية (الأم) */
 .task-container {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 1.5rem;
-    padding: 2rem;
+    display: flex;
+    flex-direction: column; /* تجعل العناصر تصطف عمودياً: البطاقات أولاً ثم الترقيم */
+    align-items: center;    /* تضمن توسيط الترقيم في الأسفل */
+    width: 100%;
+    gap: 30px;
 }
 
 .task-card {
@@ -178,22 +180,64 @@ body { font-family:"Poppins", Arial, sans-serif; background-color: var(--bg-ligh
 }
 
 /* تقسيم الصفحات (Pagination) */
-.pagination-container {
-    padding: 20px;
+
+/* 2. حاوية البطاقات (نظام الشبكة Grid) */
+/* هذا الجزء يضمن أن البطاقات متساوية الحجم ولا يتداخل معها الترقيم */
+.tasks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    width: 100%;
 }
+
+/* 3. حاوية الترقيم الكبرى (خارج الـ Grid) */
+.pagination-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 0;
+    margin-top: 20px;
+    flex-basis: 100%;
+    clear: both;
+}
+
+/* 4. صندوق الأزرار الاحترافي (الشكل البيضاوي) */
+.pagination {
+    background-color: #ffffff;
+    padding: 12px 25px;
+    border-radius: 50px; 
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    border: 1px solid #eee;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 5. تنسيق الأزرار (التفاعل والحركة) */
 .btn-page {
     background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
-    padding: 8px 12px;
+    border: 1px solid #e2e6ea;
+    padding: 8px 18px;
     text-decoration: none;
-    color: #007bff;
-    border-radius: 4px;
-    margin: 0 5px;
+    color: #109e54; 
+    border-radius: 25px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
 }
+
 .btn-page:hover {
-    background-color: #e2e6ea;
+    background-color: #109e54;
+    color: white;
+    border-color: #109e54;
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px rgba(16, 158, 84, 0.3);
 }
+
 .current-page {
-    font-weight: bold;
-    margin: 0 15px;
+    font-size: 0.95rem;
+    color: #666;
+    margin: 0 10px;
 }
+

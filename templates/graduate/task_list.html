@@ -41,54 +41,73 @@
     </header>
 
     <section class="search-filter">
-        <input type="text" id="searchInput" placeholder="ابحث عن مهمة أو شركة..." class="search-box">
-
+        <form method="GET" action="{% url 'task_list' %}" style="flex: 1;">
+           <input type="text" id="searchInput" placeholder="ابحث عن مهمة أو شركة..." class="search-box" name="search" value="{{ query|default:'' }}">
+        </form>
+        
         <div class="difficulty-filter">
-            <button class="diff-btn easy" data-difficulty="easy">سهل</button>
-            <button class="diff-btn medium" data-difficulty="medium">متوسط</button>
-            <button class="diff-btn hard" data-difficulty="hard">صعب</button>
-            <button class="diff-btn all active" data-difficulty="all">الكل</button>
+            <a href="?difficulty=easy{% if query %}&search={{ query }}{% endif %}" 
+            class="diff-btn easy {% if current_diff == 'easy' %}active{% endif %}" 
+            style="text-decoration: none; display: inline-block;">سهل</a>
+
+            <a href="?difficulty=medium{% if query %}&search={{ query }}{% endif %}" 
+            class="diff-btn medium {% if current_diff == 'medium' %}active{% endif %}" 
+            style="text-decoration: none; display: inline-block;">متوسط</a>
+
+            <a href="?difficulty=hard{% if query %}&search={{ query }}{% endif %}" 
+            class="diff-btn hard {% if current_diff == 'hard' %}active{% endif %}" 
+            style="text-decoration: none; display: inline-block;">صعب</a>
+
+            <a href="?difficulty=all{% if query %}&search={{ query }}{% endif %}" 
+            class="diff-btn all {% if current_diff == 'all' or not current_diff %}active{% endif %}" 
+            style="text-decoration: none; display: inline-block;">الكل</a>
         </div>
     </section>
 
     <main class="task-container" id="taskContainer">
         {% if page_obj %}
-            {% for task in page_obj %}
-                <div class="task-card" data-difficulty="{{ task.difficulty }}">
-                    <h3 class="task-title">{{ task.title }}</h3>
-                    <p class="company-name">{{ task.company.first_name }}</p>
-                    <p class="task-skills">{{ task.required_skills }}</p>
-                    <p class="task-duration">متبقي: {{ task.days_left }} أيام</p>
-                    <span class="task-difficulty {{ task.difficulty }}">
-                        {{ task.get_difficulty_display }}
-                    </span>
-                    
-                    <a href="{% url 'task_session' task.id %}" class="start-btn" style="text-decoration: none; text-align: center; display: block;">
-                        ابدأ المهمة
-                    </a>
+            <div class="tasks-grid">
+                {% for task in page_obj %}
+                    <div class="task-card" data-difficulty="{{ task.difficulty }}">
+                        <h3 class="task-title">{{ task.title }}</h3>
+                        <p class="company-name">{{ task.company.first_name }}</p>
+                        <p class="task-skills">{{ task.required_skills }}</p>
+                        <p class="task-duration">متبقي: {{ task.days_left }} أيام</p>
+                        <span class="task-difficulty {{ task.difficulty }}">
+                            {{ task.get_difficulty_display }}
+                        </span>
+                        <a href="{% url 'task_session' task.id %}" class="start-btn" style="text-decoration: none; text-align: center; display: block;">
+                            ابدأ المهمة
+                        </a>
+                    </div>
+                {% endfor %}
+            </div> 
+            {% if page_obj.paginator.num_pages > 1 %}
+                <div class="pagination-container">
+                    <div class="pagination">
+                        <span class="step-links">
+                            {% if page_obj.has_previous %}
+                                <a href="?page=1&difficulty={{ current_diff }}&search={{ query }}" class="btn-page">&laquo; الأولى</a>
+                                <a href="?page={{ page_obj.previous_page_number }}&difficulty={{ current_diff }}&search={{ query }}" class="btn-page">السابق</a>
+                            {% endif %}
+
+
+                            <span class="current-page">
+                                صفحة {{ page_obj.number }} من {{ page_obj.paginator.num_pages }}
+                            </span>
+
+                            {% if page_obj.has_next %}
+                                <a href="?page={{ page_obj.next_page_number }}&difficulty={{ current_diff }}&search={{ query }}" class="btn-page">التالي</a>
+                                <a href="?page={{ page_obj.paginator.num_pages }}&difficulty={{ current_diff }}&search={{ query }}" class="btn-page">الأخيرة &raquo;</a>
+                            {% endif %}
+
+                        </span>
+                    </div>
                 </div>
-            {% endfor %}
+            {% endif %}
         {% endif %}
-        <div class="pagination-container" style="text-align: center; margin-top: 30px;">
-            <div class="pagination">
-                <span class="step-links">
-                    {% if page_obj.has_previous %}
-                        <a href="?page=1" class="btn-page">&laquo; الأولى</a>
-                        <a href="?page={{ page_obj.previous_page_number }}" class="btn-page">السابق</a>
-                    {% endif %}
-
-                    <span class="current-page">
-                        صفحة {{ page_obj.number }} من {{ page_obj.paginator.num_pages }}
-                    </span>
-
-                    {% if page_obj.has_next %}
-                        <a href="?page={{ page_obj.next_page_number }}" class="btn-page">التالي</a>
-                        <a href="?page={{ page_obj.paginator.num_pages }}" class="btn-page">الأخيرة &raquo;</a>
-                    {% endif %}
-                </span>
-            </div>
-        </div>
     </main>
+
 
     <footer class="footer">
         <p>&copy; 2026 خبرة. جميع الحقوق محفوظة.</p>
@@ -116,20 +135,6 @@
                         card.style.display = 'none';
                     }
                 });
-            });
-        });
-
-        // البحث بالنص
-        searchInput.addEventListener('input', () => {
-            const query = searchInput.value.toLowerCase();
-            taskCards.forEach(card => {
-                const title = card.querySelector('.task-title').textContent.toLowerCase();
-                const company = card.querySelector('.company-name').textContent.toLowerCase();
-                if (title.includes(query) || company.includes(query)) {
-                    card.style.display = 'flex';
-                } else {
-                    card.style.display = 'none';
-                }
             });
         });
 
