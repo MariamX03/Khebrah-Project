@@ -1,5 +1,16 @@
 {% load static %}
 {% load i18n %}
+
+{% if messages %}
+    <div class="messages-wrapper">
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -75,19 +86,26 @@
                         <label class="label-official">نوع المهمة</label>
                         <select name="task_type" class="input-su-large" required>
                             <option value="">اختر النوع...</option>
-                            <option value="مهمة نصّية" {% if task.task_type == "مهمة نصّية" %}selected{% endif %}>مهمة نصّية</option>
-                            <option value="مهمة برمجية" {% if task.task_type == "مهمة برمجية" %}selected{% endif %}>مهمة برمجية</option>
-                            <option value="مهمة تصميم / تخطيط" {% if task.task_type == "مهمة تصميم / تخطيط" %}selected{% endif %}>مهمة تصميم / تخطيط</option>
+                            <option value="code" {% if task.task_type == "code" %}selected{% endif %}>مهمة برمجية</option>
+                            <option value="design" {% if task.task_type == "design" %}selected{% endif %}>مهمة تصميم / تخطيط</option>
+                            <option value="text" {% if task.task_type == "text" %}selected{% endif %}>مهمة نصّية</option>
                         </select>
                     </div>
 
                     <div class="input-half">
                         <label class="label-official">تاريخ الانتهاء</label>
                         <input type="date" name="deadline" class="input-su-large date-fix" 
-                               value="{{ task.deadline|date:'Y-m-d' }}" lang="ar-SA" required>
+                            value="{{ task.deadline|date:'Y-m-d' }}" required>
                     </div>
 
-                    <!-- مستوى الصعوبة -->
+                    <div class="input-half">
+                        <label class="label-official">الوقت المقدر للإنجاز (ساعات:دقائق)</label>
+                        <input type="text" name="estimated_time" class="input-su-large" 
+                            placeholder="مثلاً: 02:30" 
+                            value="{{ task.estimated_time|default:'' }}" required>
+                        <small style="color: #666;">صيغة الوقت: 02:00 لساعتين</small>
+                    </div>
+
                     <div class="input-half">
                         <label class="label-official">مستوى الصعوبة</label>
                         <select name="difficulty" class="input-su-large" required>
@@ -117,15 +135,7 @@
                     {% if task %}حفظ التعديلات{% else %}نشر المهمة{% endif %}
                 </button>
 
-                {% if messages %}
-                    <div class="messages-container" style="margin-top: 20px;">
-                        {% for message in messages %}
-                            <div class="alert alert-{{ message.tags }}" style="padding: 10px; border-radius: 5px; background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0;">
-                                {{ message }}
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
+                {% include 'includes/_messages.html' %}
             </form>
 
             <div class="cancel-container">

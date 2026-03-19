@@ -49,17 +49,9 @@
         </div>
     </header>
 
-    <main class="manage-tasks-wrapper">
-        {% if messages %}
-            <div class="messages-container" style="margin-bottom: 20px;">
-                {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }}" style="padding: 15px; border-radius: 8px; background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; margin-bottom: 10px;">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
+    {% include 'includes/_messages.html' %}
 
+    <main class="manage-tasks-wrapper">
         <div class="page-header-flex">
             <h2 class="page-title">إدارة المهام المنشورة</h2>
             <a href="{% url 'create_task' %}" class="btn-white-action" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">

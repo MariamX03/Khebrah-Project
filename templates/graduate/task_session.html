@@ -24,68 +24,151 @@
         </div>
     </header>
 
+    {% include 'includes/_messages.html' %}
+
     <main class="main-container">
-        <form id="taskForm" method="POST" enctype="multipart/form-data" action="">
+        <form id="taskForm" method="POST" enctype="multipart/form-data" action="{% url 'task_session' task.id %}">
             {% csrf_token %}
-            
             <input type="hidden" name="time_spent" id="time_spent_input" value="0">
 
             <div class="task-header">
-                <h1 class="task-title">المهمة: {{ task.title|default:"تصميم واجهة مستخدم" }}</h1>
-                <div class="task-timer">الوقت المستغرق: <span id="timer">00:00</span></div>
+                <h1 class="task-title">المهمة: {{ task.title }}</h1>
+                <div class="task-timer-container">
+                    <div class="task-timer">الوقت المستغرق: <span id="timer">00:00</span></div>
+                    {% if task.estimated_time %}
+                    <div class="estimated-limit">الوقت المقدر من الشركة: {{ task.estimated_time }}</div>
+                    {% endif %}
+                </div>
             </div>
 
             <section class="task-content">
                 <div class="instructions">
                     <h2>تعليمات المهمة</h2>
-                    <p>{{ task.description|default:"اقرأ التعليمات بعناية قبل البدء بالمهمة. يمكنك رفع ملفاتك أو كتابة الإجابات في الخانة المخصصة أدناه." }}</p>
+                    <p>{{ task.description }}</p>
+                    {% if task.task_file %}
+                    <a href="{{ task.task_file.url }}" class="btn-download" download>📥 تحميل ملفات المهمة</a>
+                    {% endif %}
                 </div>
 
                 <div class="submission">
                     <h2>التسليم</h2>
                     <textarea name="answer_text" placeholder="اكتب إجابتك هنا..." class="submission-text" required></textarea>
-                    
                     <input type="file" name="submission_file" class="file-upload">
-                    
                     <button type="submit" class="btn-submit" id="submitBtn">تسليم المهمة</button>
                 </div>
             </section>
         </form>
+        <div class="withdrawal-section" style="margin-top: 20px; text-align: center;">
+            <button type="button" class="btn-link-danger" onclick="openWithdrawModal()">
+                ❌ هل تواجه صعوبة؟ يمكنك الانسحاب من المهمة
+            </button>
+        </div>
+
+        <div id="withdrawModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeWithdrawModal()">&times;</span>
+                <h2>تأكيد الانسحاب</h2>
+                <p>هل أنت متأكد من رغبتك في الانسحاب؟ هذا الإجراء سيغلق المهمة الحالية.</p>
+                
+                <form action="{% url 'withdraw_task' task.id %}" method="POST">
+                    {% csrf_token %}
+                    <textarea name="reason" placeholder="ما هو سبب الانسحاب؟ (اختياري)" class="withdraw-reason" required></textarea>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn-confirm-danger">تأكيد الانسحاب</button>
+                        <button type="button" class="btn-cancel" onclick="closeWithdrawModal()">إلغاء</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </main>
 
     <script>
-        // 1. إعداد العداد التصاعدي
-        let secondsElapsed = 0;
+        // 1. جلب الوقت المقدر من Django (نحوله لثواني)
+        // إذا لم يحدد الوقت، نضع افتراضياً ساعة واحدة (3600 ثانية)
+        {% if task.estimated_time %}
+            let totalSeconds = {{ task.estimated_time.total_seconds|floatformat:0 }};
+        {% else %}
+            let totalSeconds = 3600; 
+        {% endif %}
+
+        let secondsRemaining = totalSeconds;
+        let secondsElapsed = 0; // لغرض الحساب في قاعدة البيانات
+
         const timerDisplay = document.getElementById('timer');
         const timeInput = document.getElementById('time_spent_input');
 
-        const stopwatch = setInterval(() => {
-            secondsElapsed++;
+        const countdown = setInterval(() => {
+            if (secondsRemaining <= 0) {
+                clearInterval(countdown);
+                alert("انتهى الوقت المحدد للمهمة!");
+                // اختياري: يمكنك تفعيل التسليم التلقائي هنا
+                // document.getElementById('taskForm').submit();
+                return;
+            }
+
+            secondsRemaining--;
+            secondsElapsed++; // نحسب كم قضى المستخدم فعلياً
             
-            // تحويل الثواني إلى صيغة MM:SS
-            const mins = Math.floor(secondsElapsed / 60);
-            const secs = secondsElapsed % 60;
-            timerDisplay.textContent = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+            // تحويل الثواني المتبقية إلى صيغة HH:MM:SS
+            const hrs = Math.floor(secondsRemaining / 3600);
+            const mins = Math.floor((secondsRemaining % 3600) / 60);
+            const secs = secondsRemaining % 60;
             
-            // تحديث قيمة الحقل المخفي باستمرار
+            timerDisplay.textContent = 
+                `${hrs.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+            
             timeInput.value = secondsElapsed;
+
+            // تغيير لون العداد للأحمر إذا بقي أقل من 5 دقائق
+            if (secondsRemaining < 300) {
+                timerDisplay.style.color = "#d9534f";
+            }
         }, 1000);
 
-        // 2. منع الخروج من الصفحة (تنبيه عند محاولة الإغلاق أو الرجوع)
-        window.addEventListener('beforeunload', (event) => {
-            // نمنع التنبيه فقط إذا ضغط المستخدم على زر "تسليم المهمة"
-            if (!submitting) {
-                event.preventDefault();
-                event.returnValue = 'هل أنت متأكد؟ سيتم فقدان تقدمك في المهمة.';
-            }
-        });
+        // إظهار/إخفاء فورم الانسحاب
+        function toggleWithdrawForm() {
+            const form = document.getElementById('withdrawForm');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+
 
         let submitting = false;
-        const taskForm = document.getElementById('taskForm');
+            document.getElementById('taskForm').onsubmit = () => { submitting = true; };
+            document.getElementById('withdrawForm').onsubmit = () => { submitting = true; };
         
-        taskForm.onsubmit = function() {
-            submitting = true; // السماح بالخروج لأن المستخدم يسلم العمل
-            clearInterval(stopwatch); // إيقاف العداد
+        // لضمان عمل زر الانسحاب
+        const withdrawFormModal = document.querySelector('#withdrawModal form');
+                if(withdrawFormModal) {
+                    withdrawFormModal.onsubmit = () => { submitting = true; };
+                }
+            
+        window.addEventListener('beforeunload', (event) => {
+                if (!submitting) {
+                    event.preventDefault();
+                    event.returnValue = 'تنبيه: سيتم فقدان الوقت المستغرق إذا أغلقت الصفحة قبل التسليم.';
+                }
+            });
+
+        // وظائف الـ Modal
+        function openWithdrawModal() {
+            document.getElementById('withdrawModal').style.display = "block";
+        }
+
+        function closeWithdrawModal() {
+            document.getElementById('withdrawModal').style.display = "none";
+        }
+
+        // إغلاق الـ Modal عند الضغط خارجها
+        window.onclick = function(event) {
+            let modal = document.getElementById('withdrawModal');
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+
+        // تحديث متغير الإرسال عند الانسحاب أيضاً لمنع تنبيه المتصفح
+        document.querySelector('#withdrawModal form').onsubmit = function() {
+            submitting = true; 
         };
 
     </script>

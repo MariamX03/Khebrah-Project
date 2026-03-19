@@ -49,6 +49,18 @@ body {
   display: none; /* مخفي في الجوال، يمكن تفعيله بـ Hamburger menu */
 }
 
+.nav-item { 
+  color: rgba(255,255,255,0.7); 
+  text-decoration: none; 
+  font-weight: 600; 
+  padding-bottom: 5px; 
+  font-size: 15px; }
+
+.nav-item.active { 
+  color: white; 
+  border-bottom: 3px solid var(--accent-green); }
+
+
 .hero-section {
   background-color: var(--primary-green);
   border-radius: 0 0 2rem 2rem; 

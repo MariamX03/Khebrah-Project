@@ -26,10 +26,23 @@ class Task(models.Model):
     
     title = models.CharField(max_length=150)
     description = models.TextField(null=True, blank=True)
-    task_type = models.CharField(max_length=50, null=True, blank=True)
     deadline = models.DateField(null=True, blank=True) 
-    time_limit = models.IntegerField(null=True, blank=True, help_text="المدة بالدقائق") 
+    # time_limit = models.IntegerField(null=True, blank=True, help_text="المدة بالدقائق") 
     task_file = models.FileField(upload_to='tasks_files/', null=True, blank=True)
+    
+    # نوع المهمة
+    TASK_TYPE_CHOICES = [
+        ('code', 'Programming'),
+        ('design', 'Design'),
+        ('text', 'Technical Writing'),
+    ]
+    
+    task_type = models.CharField(
+        max_length=20,
+        choices=TASK_TYPE_CHOICES,
+        default='code',
+        verbose_name="نوع المهمة"
+    )
 
     # الحقل الجديد: مستوى الصعوبة
     DIFFICULTY_CHOICES = [
@@ -73,31 +86,93 @@ class Task(models.Model):
             days = delta.days
             return days if days > 0 else 0
         return 0
+    
+    # نستخدم DurationField لتخزين الوقت (ساعات/دقائق)
+    estimated_time = models.DurationField(
+        help_text="الوقت المقدر لإنهاء المهمة (مثلاً: 02:00:00 لساعتين)",
+        null=True, 
+        blank=True
+    )
+
 
 # 3. جدول التسليمات
 class Submission(models.Model):
+    STATUS_CHOICES = [
+        ('not_started', 'Not Started'),
+        ('in_progress', 'In Progress'),
+        ('submitted', 'Submitted'),
+        ('expired', 'Expired'),
+        ('withdrawn', 'Withdrawn'),
+    ]
+
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='submissions')
+    
+    # حالة المهمة
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
+    
+    # تتبع الوقت
+    start_time = models.DateTimeField(null=True, blank=True) # يُسجل عند الضغط على "ابدأ"
+    submitted_at = models.DateTimeField(null=True, blank=True) # يُسجل عند الرفع الفعلي فقط
+    time_spent = models.IntegerField(default=0, help_text="الوقت الفعلي المستغرق بالثواني")
+
+    # مخرجات التسليم
     text_answer = models.TextField(null=True, blank=True)
     file_submission = models.FileField(upload_to='submissions/', null=True, blank=True) 
-    time_spent = models.IntegerField(default=0, help_text="الوقت بالثواني")
-    submitted_at = models.DateTimeField(auto_now_add=True)
+    
+    # حالات خاصة
+    withdrawal_reason = models.TextField(null=True, blank=True)
 
     class Meta:
         unique_together = ('user', 'task')
 
     def __str__(self):
-        return f"{self.user.username} - {self.task.title}"
+        return f"{self.user.username} - {self.task.title} ({self.status})"
+
+    # دالة مساعدة لحساب الوقت المستغرق برمجياً
+    def calculate_duration(self):
+        if self.start_time and self.submitted_at:
+            delta = self.submitted_at - self.start_time
+            self.time_spent = int(delta.total_seconds())
+            self.save()
+        return self.time_spent
 
 # 4. جدول التقييمات
 class Evaluation(models.Model):
     submission = models.OneToOneField(Submission, on_delete=models.CASCADE, related_name='evaluation')
+    
+    # الدرجات (Score)
+    score = models.IntegerField(default=0) # الدرجة الكلية التي تظهر في الدائرة
     technical_score = models.IntegerField(default=0)
     soft_score = models.IntegerField(default=0)
-    confidence = models.IntegerField(default=0)
-    feedback = models.TextField(null=True, blank=True)
+    
+    # التغذية الراجعة (Feedback) - متوافقة مع الـ Tags في HTML
+    feedback_summary = models.TextField(null=True, blank=True) # الرسالة التحفيزية (أداء رائع!)
+    strengths = models.TextField(null=True, blank=True) # يتم تخزينها كنص مفصول بفاصلة: "تنظيم، سرعة، دقة"
+    improvements = models.TextField(null=True, blank=True) # فرص التطوير: "الأداء، التعليقات"
+    
+    # بيانات إضافية للـ AI والـ Portfolio
+    soft_skills_details = models.JSONField(null=True, blank=True)
+    ai_raw_response = models.TextField(null=True, blank=True) # لتخزين رد الـ AI كاملاً للرجوع له عند الخطأ
+    
     evaluated_at = models.DateTimeField(auto_now_add=True)
 
+    # دالة لتحويل نص "نقاط القوة" إلى قائمة ليعرضها الـ Template كـ Tags
+    @property
+    def strengths_list(self):
+        if self.strengths:
+            return [s.strip() for s in self.strengths.split(',')]
+        return []
+
+    @property
+    def improvements_list(self):
+        if self.improvements:
+            return [i.strip() for i in self.improvements.split(',')]
+        return []
+
+    def __str__(self):
+        return f"Evaluation for {self.submission.task.title} - {self.score}%"
+    
 # 5. جدول معرض الأعمال
 class PortfolioEntry(models.Model):
     VISIBILITY_CHOICES = [

@@ -1,0 +1,40 @@
+<div class="messages-global-container" id="messages-js-container" style="max-width: 1200px; margin: 10px auto; padding: 0 20px; transition: opacity 0.5s ease;">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}" style="
+                padding: 15px 20px;
+                margin-bottom: 10px;
+                border-radius: 8px;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+                {% if message.tags == 'warning' %}
+                    background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+                {% elif message.tags == 'success' %}
+                    background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                {% elif message.tags == 'error' or message.tags == 'danger' %}
+                    background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+                {% else %}
+                    background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb;
+                {% endif %}
+            ">
+                <span style="margin-left: 10px;">
+                    {% if message.tags == 'warning' %}⚠️{% elif message.tags == 'success' %}✅{% else %}ℹ️{% endif %}
+                </span>
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+
+<script>
+    // كود الإخفاء التلقائي الموحد
+    setTimeout(() => {
+        const msgs = document.getElementById('messages-js-container');
+        if (msgs) {
+            msgs.style.opacity = '0';
+            setTimeout(() => { msgs.style.display = 'none'; }, 500);
+        }
+    }, 5000); // 5 ثوانٍ كافية للقراءة
+</script>
