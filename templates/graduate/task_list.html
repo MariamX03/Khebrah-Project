@@ -42,6 +42,11 @@
     </div>
 
     <section class="search-filter">
+        <input type="text" id="searchInput" placeholder="ابحث عن مهمة أو شركة..." class="search-box">
+
+    </div>
+
+    <section class="search-filter">
         <form method="GET" action="{% url 'task_list' %}" style="flex: 1;">
            <input type="text" id="searchInput" placeholder="ابحث عن مهمة أو شركة..." class="search-box" name="search" value="{{ query|default:'' }}">
         </form>
