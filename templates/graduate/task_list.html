@@ -8,10 +8,7 @@
     <title>خبرة - قائمة المهام</title>
     <link rel="stylesheet" href="{% static 'css/graduate/task_list.css' %}">
     <style>
-        /* إضافة بسيطة لإظهار القائمة المنسدلة */
-        .user-dropdown.show {
-            display: block;
-        }
+        .user-dropdown.show { display: block; }
     </style>
 </head>
 <body>
@@ -40,6 +37,10 @@
         </div>
     </header>
 
+    {% include 'includes/_messages.html' %}
+
+    </div>
+
     <section class="search-filter">
         <form method="GET" action="{% url 'task_list' %}" style="flex: 1;">
            <input type="text" id="searchInput" placeholder="ابحث عن مهمة أو شركة..." class="search-box" name="search" value="{{ query|default:'' }}">
@@ -66,46 +67,48 @@
 
     <main class="task-container" id="taskContainer">
         {% if page_obj %}
-            <div class="tasks-grid">
-                {% for task in page_obj %}
-                    <div class="task-card" data-difficulty="{{ task.difficulty }}">
-                        <h3 class="task-title">{{ task.title }}</h3>
-                        <p class="company-name">{{ task.company.first_name }}</p>
-                        <p class="task-skills">{{ task.required_skills }}</p>
-                        <p class="task-duration">متبقي: {{ task.days_left }} أيام</p>
-                        <span class="task-difficulty {{ task.difficulty }}">
-                            {{ task.get_difficulty_display }}
-                        </span>
-                        <a href="{% url 'task_session' task.id %}" class="start-btn" style="text-decoration: none; text-align: center; display: block;">
-                            ابدأ المهمة
-                        </a>
+            {% for task in page_obj %}
+                <div class="task-card" data-difficulty="{{ task.difficulty }}">
+                    <h3 class="task-title">{{ task.title }}</h3>
+                    <p class="company-name">{{ task.created_by.company_name|default:task.created_by.first_name }}</p>
+                    
+                    <div class="task-meta-info">
+                        <span>📂 {{ task.get_task_type_display }}</span>
+                        <span>⏱️ {{ task.estimated_time|default:"غير محدد" }}</span>
                     </div>
-                {% endfor %}
-            </div> 
-            {% if page_obj.paginator.num_pages > 1 %}
-                <div class="pagination-container">
-                    <div class="pagination">
-                        <span class="step-links">
-                            {% if page_obj.has_previous %}
-                                <a href="?page=1&difficulty={{ current_diff }}&search={{ query }}" class="btn-page">&laquo; الأولى</a>
-                                <a href="?page={{ page_obj.previous_page_number }}&difficulty={{ current_diff }}&search={{ query }}" class="btn-page">السابق</a>
-                            {% endif %}
 
-
-                            <span class="current-page">
-                                صفحة {{ page_obj.number }} من {{ page_obj.paginator.num_pages }}
-                            </span>
-
-                            {% if page_obj.has_next %}
-                                <a href="?page={{ page_obj.next_page_number }}&difficulty={{ current_diff }}&search={{ query }}" class="btn-page">التالي</a>
-                                <a href="?page={{ page_obj.paginator.num_pages }}&difficulty={{ current_diff }}&search={{ query }}" class="btn-page">الأخيرة &raquo;</a>
-                            {% endif %}
-
-                        </span>
-                    </div>
+                    <p class="task-duration">متبقي: {{ task.days_left }} أيام</p>
+                    
+                    <span class="task-difficulty {{ task.difficulty }}">
+                        {{ task.get_difficulty_display }}
+                    </span>
+                    
+                    <a href="{% url 'start_task' task.id %}" class="btn start-btn">ابدأ المهمة الآن</a>
                 </div>
-            {% endif %}
+            {% empty %}
+                <p style="text-align: center; grid-column: 1/-1; padding: 50px;">لا توجد مهام متاحة حالياً.</p>
+            {% endfor %}
         {% endif %}
+
+        <div class="pagination-container" style="text-align: center; margin-top: 30px; grid-column: 1/-1;">
+            <div class="pagination">
+                <span class="step-links">
+                    {% if page_obj.has_previous %}
+                        <a href="?page=1" class="btn-page">&laquo; الأولى</a>
+                        <a href="?page={{ page_obj.previous_page_number }}" class="btn-page">السابق</a>
+                    {% endif %}
+
+                    <span class="current-page">
+                        صفحة {{ page_obj.number }} من {{ page_obj.paginator.num_pages }}
+                    </span>
+
+                    {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}" class="btn-page">التالي</a>
+                        <a href="?page={{ page_obj.paginator.num_pages }}" class="btn-page">الأخيرة &raquo;</a>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
     </main>
 
 
@@ -120,25 +123,41 @@
         const userBtn = document.getElementById('userBtn');
         const userDropdown = document.getElementById('userDropdown');
 
+        // دالة الفلترة الموحدة
+        function applyFilters() {
+            const query = searchInput.value.toLowerCase();
+            const activeBtn = document.querySelector('.diff-btn.active');
+            const difficulty = activeBtn ? activeBtn.getAttribute('data-difficulty') : 'all';
+
+            taskCards.forEach(card => {
+                const title = card.querySelector('.task-title').textContent.toLowerCase();
+                const company = card.querySelector('.company-name').textContent.toLowerCase();
+                const cardDiff = card.getAttribute('data-difficulty');
+
+                const matchesSearch = title.includes(query) || company.includes(query);
+                const matchesDiff = (difficulty === 'all' || cardDiff === difficulty);
+
+                if (matchesSearch && matchesDiff) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
         // تصفية حسب الصعوبة
         diffButtons.forEach(btn => {
             btn.addEventListener('click', () => {
                 diffButtons.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                const diff = btn.getAttribute('data-difficulty');
-                
-                taskCards.forEach(card => {
-                    const cardDiff = card.getAttribute('data-difficulty');
-                    if (diff === 'all' || cardDiff === diff) {
-                        card.style.display = 'flex';
-                    } else {
-                        card.style.display = 'none';
-                    }
-                });
+                applyFilters();
             });
         });
 
-        // فتح وإغلاق قائمة المستخدم
+        // البحث بالنص
+        searchInput.addEventListener('input', applyFilters);
+
+        // التحكم بالقائمة المنسدلة
         userBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             userDropdown.classList.toggle('show');
@@ -147,6 +166,15 @@
         window.addEventListener('click', () => {
             userDropdown.classList.remove('show');
         });
+
+        // إخفاء الرسائل تلقائياً بعد 6 ثوانٍ
+        setTimeout(() => {
+            const msgs = document.querySelector('.messages-global-container');
+            if (msgs) {
+                msgs.style.opacity = '0';
+                setTimeout(() => { msgs.style.display = 'none'; }, 500);
+            }
+        }, 6000);
     </script>
 </body>
 </html>

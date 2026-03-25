@@ -1,5 +1,5 @@
 from rest_framework import viewsets
-from .models import User, Task, Submission
+from .models import User, Task, Submission, Evaluation
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
@@ -9,6 +9,13 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.db.models import Q
+from datetime import timedelta
+import json
+from django.conf import settings
+
+# نختار بينهن
+import openai
+import google.generativeai as genai
 
 # -----------------------------------------
 # 1. نظام الهوية والتوجيه
@@ -139,6 +146,19 @@ def create_task_view(request, task_id=None):
         deadline = request.POST.get('deadline') or None
         difficulty = request.POST.get('difficulty')
         task_file = request.FILES.get('task_file')
+        estimated_time = request.POST.get('estimated_time')
+        estimated_time_raw = request.POST.get('estimated_time')
+
+        formatted_duration = None
+        if estimated_time_raw:
+            try:
+                # نفترض أن المستخدم أدخل القيمة بصيغة ساعات:دقائق
+                hours, minutes = map(int, estimated_time_raw.split(':'))
+                formatted_duration = timedelta(hours=hours, minutes=minutes)
+            except (ValueError, TypeError):
+                # في حال أدخل المستخدم صيغة خاطئة، نضع قيمة افتراضية أو نرسل خطأ
+                messages.error(request, "صيغة الوقت المقدر غير صحيحة. يرجى استخدام HH:MM")
+                return render(request, 'company/create_task.html', {'task': task})
 
         # منع اختيار تاريخ قديم
         if deadline:
@@ -157,6 +177,7 @@ def create_task_view(request, task_id=None):
             task.task_type = task_type
             task.deadline = deadline
             task.difficulty = difficulty
+            task.estimated_time = formatted_duration
 
             if task_file:
                 task.task_file = task_file
@@ -171,6 +192,7 @@ def create_task_view(request, task_id=None):
                 deadline=deadline,
                 difficulty=difficulty,
                 task_file=task_file,
+                estimated_time=formatted_duration,
                 created_by=request.user,
                 status='opened'
             )
@@ -179,6 +201,33 @@ def create_task_view(request, task_id=None):
         return redirect('manage_tasks')
 
     return render(request, 'company/create_task.html', {'task': task})
+
+@login_required
+def start_task(request, task_id):
+    if request.user.role != 'graduate': return redirect('home')
+    
+    task = get_object_or_404(Task, id=task_id)
+    
+    # الحصول على التسليم أو إنشاؤه (لضمان عدم التكرار بسبب unique_together)
+    submission, created = Submission.objects.get_or_create(
+        user=request.user,
+        task=task
+    )
+    
+    # إذا كانت المهمة قد سلمت أو سحبت، نمنعه من الدخول مرة أخرى
+    if submission.status in ['submitted', 'withdrawn', 'expired']:
+        messages.warning(request, "لا يمكنك بدء هذه المهمة لأنك قمت بتسليمها أو الانسحاب منها مسبقاً.")
+        return redirect('task_list')
+
+    # إذا كانت المهمة لم تبدأ بعد، نسجل وقت البداية
+    if created or submission.status == 'not_started':
+        submission.status = 'in_progress'
+        submission.start_time = timezone.now()
+        submission.save()
+        messages.success(request, "بدأت المهمة، بالتوفيق!")
+    
+    return redirect('task_session', task_id=task.id)
+
 
 @login_required
 def save_task_view(request):
@@ -227,24 +276,40 @@ def delete_task_view(request, task_id):
 
 @login_required
 def task_list_view(request):
-    # 1. جلب المهام الأساسية
-    all_tasks = Task.objects.filter(is_deleted=False, is_archived=False).order_by('-created_at')
+    # 1. التأكد من صلاحية المستخدم
+    if request.user.role != 'graduate':
+        return redirect('home')
 
-    # 2. الحصول على قيم الفلترة من الرابط
+    # 2. جلب معرفات المهام المكتملة أو المنسحب منها لاستبعادها
+    completed_task_ids = Submission.objects.filter(
+        user=request.user,
+        status__in=['submitted', 'withdrawn', 'expired']
+    ).values_list('task_id', flat=True)
+
+    # 3. جلب المهام الأساسية (غير المحذوفة، غير المؤرشفة، والتي لم تنتهِ صلاحيتها)
+    all_tasks = Task.objects.filter(
+        is_deleted=False, 
+        is_archived=False,
+        deadline__gte=timezone.now().date()
+    ).exclude(
+        id__in=completed_task_ids
+    ).order_by('-created_at')
+
+    # 4. الحصول على قيم الفلترة والبحث من الرابط
     query = request.GET.get('search', '')
     difficulty = request.GET.get('difficulty', 'all')
 
-    # 3. تطبيق فلترة البحث النصي
+    # 5. تطبيق فلترة البحث النصي (إذا وُجد)
     if query:
         all_tasks = all_tasks.filter(
             Q(title__icontains=query) | Q(created_by__first_name__icontains=query)
         )
 
-    # 4. تطبيق فلترة الصعوبة (الجديد)
+    # 6. تطبيق فلترة الصعوبة (إذا وُجدت)
     if difficulty and difficulty != 'all':
         all_tasks = all_tasks.filter(difficulty=difficulty)
 
-    # 5. الترقيم
+    # 7. الترقيم (Paginator)
     paginator = Paginator(all_tasks, 6) 
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
@@ -252,32 +317,146 @@ def task_list_view(request):
     return render(request, 'graduate/task_list.html', {
         'page_obj': page_obj, 
         'query': query,
-        'current_diff': difficulty  # نرسلها لنعرف أي زر نضيء (Active)
+        'current_diff': difficulty
     })
 
 @login_required
 def task_session_view(request, task_id):
     task = get_object_or_404(Task, id=task_id)
-    
-    if request.method == 'POST':
-        # استقبال البيانات من الفورم
-        answer = request.POST.get('answer_text')
-        file = request.FILES.get('submission_file')
-        duration = request.POST.get('time_spent') # القيمة القادمة من العداد في HTML
+    submission = get_object_or_404(Submission, user=request.user, task=task)
 
-        # حفظ البيانات في قاعدة البيانات
-        Submission.objects.create(
-            user=request.user,
-            task=task,
-            answer_text=answer,
-            submission_file=file,
-            time_spent=int(duration) # تحويله لرقم صحيح قبل الحفظ
-        )
+    if request.method == 'POST':
+        submission.text_answer = request.POST.get('answer_text')
+        submission.file_submission = request.FILES.get('submission_file')
+        submission.submitted_at = timezone.now() # تسجيل وقت التسليم الفعلي
+        submission.status = 'submitted' # تحويل الحالة
         
-        # التوجيه لصفحة القائمة بعد النجاح
+        # حساب الوقت المستغرق برمجياً بدلاً من الاعتماد الكلي على العداد
+        submission.calculate_duration() 
+        submission.save()
+        
+        messages.success(request, "تم تسليم المهمة بنجاح، سيتم تقييمك قريباً.")
         return redirect('task_list')
 
-    return render(request, 'graduate/task_session.html', {'task': task})
+    return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
+
+# الانسحاب
+@login_required
+def withdraw_task(request, task_id):
+    submission = get_object_or_404(Submission, user=request.user, task_id=task_id)
+    
+    if request.method == 'POST':
+        submission.status = 'withdrawn'
+        reason = request.POST.get('reason')
+        submission.withdrawal_reason = reason if reason else "لم يتم ذكر سبب محدد"
+        submission.submitted_at = timezone.now()
+        
+        submission.save()
+        messages.info(request, "تم تسجيل انسحابك من المهمة بنجاح.")
+        
+    return redirect('task_list')
+
+# -----------------------------------------
+# نختار بينهم
+# -----------------------------------------
+
+# 1. openai
+def evaluate_submission_with_ai(submission_id):
+    submission = Submission.objects.get(id=submission_id)
+    task = submission.task
+    
+    # إعداد الطلب للذكاء الاصطناعي (Prompt)
+    prompt = f"""
+    أنت مقيم تقني خبير في منصة 'خبرة'. قم بتقييم إجابة الخريج بناءً على المهمة التالية:
+    عنوان المهمة: {task.title}
+    وصف المهمة: {task.description}
+    
+    إجابة الخريج:
+    {submission.answer_text}
+    
+    المطلوب منك هو الرد بصيغة JSON فقط تحتوي على الحقول التالية باللغة العربية:
+    1. score: درجة من 100.
+    2. feedback_summary: رسالة تحفيزية قصيرة.
+    3. strengths: أهم 3 نقاط قوة مفصولة بفاصلة.
+    4. improvements: أهم نقطتي تطوير مفصولة بفاصلة.
+    5. technical_details: تحليل تقني عميق للإجابة.
+    """
+
+    try:
+        client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
+        response = client.chat.completions.create(
+            model="gpt-4o", # أو gpt-3.5-turbo
+            messages=[{"role": "user", "content": prompt}],
+            response_format={ "type": "json_object" }
+        )
+        
+        # تحويل رد AI إلى بيانات JSON
+        result = json.loads(response.choices[0].message.content)
+        
+        # حفظ التقييم في قاعدة البيانات
+        evaluation, created = Evaluation.objects.update_or_create(
+            submission=submission,
+            defaults={
+                'score': result.get('score', 0),
+                'feedback_summary': result.get('feedback_summary', ''),
+                'strengths': result.get('strengths', ''),
+                'improvements': result.get('improvements', ''),
+                'ai_raw_response': response.choices[0].message.content
+            }
+        )
+        return evaluation
+
+    except Exception as e:
+        print(f"Error in AI Evaluation: {e}")
+        return None
+
+# 2.Gemini
+def evaluate_submission_with_gemini(submission_id):
+    submission = Submission.objects.get(id=submission_id)
+    task = submission.task
+    
+    # إعداد المفتاح (يفضل وضعه في settings.py لاحقاً)
+    #genai.configure(api_key="AIzaSy...")
+    
+    # اختيار الموديل السريع والمجاني
+    model = genai.GenerativeModel('gemini-1.5-flash',
+                              generation_config={"response_mime_type": "application/json"})
+    
+    prompt = f"""
+    بصفتك مقيم تقني في منصة 'خبرة'، قيم هذه الإجابة:
+    المهمة: {task.title}
+    الوصف: {task.description}
+    إجابة الخريج: {submission.answer_text}
+    
+    رد بصيغة JSON فقط بالعربية:
+    {{
+      "score": "رقم من 100",
+      "feedback_summary": "رسالة تحفيزية",
+      "strengths": "3 نقاط قوة مفصولة بفاصلة",
+      "improvements": "نقطتي تطوير مفصولة بفاصلة"
+    }}
+    """
+
+    try:
+        response = model.generate_content(prompt)
+        result = json.loads(response.text)
+        
+        # حفظ النتائج في قاعدة البيانات
+        evaluation, created = Evaluation.objects.update_or_create(
+            submission=submission,
+            defaults={
+                'score': int(result.get('score', 0)),
+                'feedback_summary': result.get('feedback_summary', ''),
+                'strengths': result.get('strengths', ''),
+                'improvements': result.get('improvements', ''),
+                'ai_raw_response': response.text
+            }
+        )
+        return evaluation
+    except Exception as e:
+        print(f"Gemini Error: {e}")
+        return None
+
 
 def landing_page(request):
     return render(request, 'LandingPage.html')

@@ -31,7 +31,9 @@ urlpatterns = [
     
     # روابط الخريج (Graduate)
     path('tasks/', views.task_list_view, name='task_list'),
+    path('task/start/<int:task_id>/', views.start_task, name='start_task'),
     path('task/session/<int:task_id>/', views.task_session_view, name='task_session'),
+    path('task/withdraw/<int:task_id>/', views.withdraw_task, name='withdraw_task'),
     path('profile/', views.profile_view, name='profile'),
 ]
 

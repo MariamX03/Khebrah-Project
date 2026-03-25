@@ -152,6 +152,7 @@ body { font-family:"Poppins", Arial, sans-serif; background-color: var(--bg-ligh
 
 /* زر البدء */
 .start-btn {
+    text-decoration: none !important;
     margin-top: 0.8rem;
     padding: 0.6rem 1rem;
     border: none;
