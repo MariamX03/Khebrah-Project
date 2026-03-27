@@ -1,126 +1,71 @@
+{% extends 'graduate/base_graduate.html' %}
 {% load static %}
 {% load i18n %}
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>خبرة - قائمة المهام</title>
+{% block title %}قائمة المهام - منصة خبرة{% endblock %}
+{% include 'includes/_messages.html' %}
+
+{% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/graduate/task_list.css' %}">
-    <style>
-        .user-dropdown.show { display: block; }
-    </style>
-</head>
-<body>
-    <header class="header-top">
-        <div class="logo">خبرة</div>
+{% endblock %}
 
-        <div class="header-actions">
-            <select class="lang-select">
-                <option value="ar">AR</option>
-                <option value="en">EN</option>
-            </select>
 
-            <div class="user-menu">
-                <button class="user-btn" id="userBtn">
-                    {% if request.user.is_authenticated %}
-                        أهلاً، {{ request.user.first_name|default:request.user.username }} ▼
-                    {% else %}
-                        أهلاً، زائر ▼
-                    {% endif %}
-                </button>
-                <div class="user-dropdown" id="userDropdown">
-                    <a href="{% url 'profile' %}">👤 الملف الشخصي</a>
-                    <a href="{% url 'logout' %}">🚪 تسجيل الخروج</a>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    {% include 'includes/_messages.html' %}
-
-    </div>
-
+{% block content %}
     <section class="search-filter">
-        <input type="text" id="searchInput" placeholder="ابحث عن مهمة أو شركة..." class="search-box">
-
-    </div>
-
-    <section class="search-filter">
-        <form method="GET" action="{% url 'task_list' %}" style="flex: 1;">
-           <input type="text" id="searchInput" placeholder="ابحث عن مهمة أو شركة..." class="search-box" name="search" value="{{ query|default:'' }}">
+        <form method="GET" action="{% url 'task_list' %}" style="flex: 1; display: flex; gap: 10px;">
+            <input type="text" placeholder="ابحث عن مهمة أو شركة..." class="search-box" name="search" value="{{ query|default:'' }}">
+            <button type="submit" class="btn-search-icon">🔍</button>
         </form>
         
         <div class="difficulty-filter">
-            <a href="?difficulty=easy{% if query %}&search={{ query }}{% endif %}" 
-            class="diff-btn easy {% if current_diff == 'easy' %}active{% endif %}" 
-            style="text-decoration: none; display: inline-block;">سهل</a>
-
-            <a href="?difficulty=medium{% if query %}&search={{ query }}{% endif %}" 
-            class="diff-btn medium {% if current_diff == 'medium' %}active{% endif %}" 
-            style="text-decoration: none; display: inline-block;">متوسط</a>
-
-            <a href="?difficulty=hard{% if query %}&search={{ query }}{% endif %}" 
-            class="diff-btn hard {% if current_diff == 'hard' %}active{% endif %}" 
-            style="text-decoration: none; display: inline-block;">صعب</a>
-
-            <a href="?difficulty=all{% if query %}&search={{ query }}{% endif %}" 
-            class="diff-btn all {% if current_diff == 'all' or not current_diff %}active{% endif %}" 
-            style="text-decoration: none; display: inline-block;">الكل</a>
+            <a href="?difficulty=all{% if query %}&search={{ query }}{% endif %}" class="diff-btn all {% if current_diff == 'all' or not current_diff %}active{% endif %}">الكل</a>
+            <a href="?difficulty=easy{% if query %}&search={{ query }}{% endif %}" class="diff-btn easy {% if current_diff == 'easy' %}active{% endif %}">سهل</a>
+            <a href="?difficulty=medium{% if query %}&search={{ query }}{% endif %}" class="diff-btn medium {% if current_diff == 'medium' %}active{% endif %}">متوسط</a>
+            <a href="?difficulty=hard{% if query %}&search={{ query }}{% endif %}" class="diff-btn hard {% if current_diff == 'hard' %}active{% endif %}">صعب</a>
         </div>
     </section>
 
-    <main class="task-container" id="taskContainer">
-        {% if page_obj %}
-            {% for task in page_obj %}
-                <div class="task-card" data-difficulty="{{ task.difficulty }}">
-                    <h3 class="task-title">{{ task.title }}</h3>
-                    <p class="company-name">{{ task.created_by.company_name|default:task.created_by.first_name }}</p>
+    <main class="task-container">
+        <div class="tasks-grid"> {% for task in page_obj %}
+                <div class="task-card">
+                    <div class="task-header">
+                        <h3 class="task-title">{{ task.title }}</h3>
+                        <span class="difficulty-dot {{ task.difficulty }}"></span>
+                    </div>
+                    <p class="company-name">🏢 {{ task.created_by.first_name }}</p>
                     
                     <div class="task-meta-info">
                         <span>📂 {{ task.get_task_type_display }}</span>
-                        <span>⏱️ {{ task.estimated_time|default:"غير محدد" }}</span>
+                        <span>⏱️ {{ task.estimated_time|default:"2 ساعة" }}</span>
                     </div>
 
-                    <p class="task-duration">متبقي: {{ task.days_left }} أيام</p>
+                    <p class="task-duration">⏳ متبقي: {{ task.days_left }} أيام</p>
                     
-                    <span class="task-difficulty {{ task.difficulty }}">
-                        {{ task.get_difficulty_display }}
-                    </span>
-                    
-                    <a href="{% url 'start_task' task.id %}" class="btn start-btn">ابدأ المهمة الآن</a>
+                    <a href="{% url 'start_task' task.id %}" class="start-btn">ابدأ المهمة</a>
                 </div>
             {% empty %}
-                <p style="text-align: center; grid-column: 1/-1; padding: 50px;">لا توجد مهام متاحة حالياً.</p>
+                <div class="empty-state">
+                    <p>لا توجد مهام تطابق بحثك حالياً.</p>
+                </div>
             {% endfor %}
-        {% endif %}
+        </div>
 
-        <div class="pagination-container" style="text-align: center; margin-top: 30px; grid-column: 1/-1;">
+        {% if page_obj.has_other_pages %}
+        <div class="pagination-container">
             <div class="pagination">
-                <span class="step-links">
-                    {% if page_obj.has_previous %}
-                        <a href="?page=1" class="btn-page">&laquo; الأولى</a>
-                        <a href="?page={{ page_obj.previous_page_number }}" class="btn-page">السابق</a>
-                    {% endif %}
-
-                    <span class="current-page">
-                        صفحة {{ page_obj.number }} من {{ page_obj.paginator.num_pages }}
-                    </span>
-
-                    {% if page_obj.has_next %}
-                        <a href="?page={{ page_obj.next_page_number }}" class="btn-page">التالي</a>
-                        <a href="?page={{ page_obj.paginator.num_pages }}" class="btn-page">الأخيرة &raquo;</a>
-                    {% endif %}
-                </span>
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}{% if query %}&search={{ query }}{% endif %}{% if current_diff %}&difficulty={{ current_diff }}{% endif %}" class="btn-page">السابق</a>
+                {% endif %}
+                <span class="current-page">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% if query %}&search={{ query }}{% endif %}{% if current_diff %}&difficulty={{ current_diff }}{% endif %}" class="btn-page">التالي</a>
+                {% endif %}
             </div>
         </div>
+        {% endif %}
     </main>
+{% endblock %}
 
-
-    <footer class="footer">
-        <p>&copy; 2026 خبرة. جميع الحقوق محفوظة.</p>
-    </footer>
-
+{% block extra_js %}
     <script>
         const searchInput = document.getElementById('searchInput');
         const diffButtons = document.querySelectorAll('.diff-btn');
@@ -181,5 +126,7 @@
             }
         }, 6000);
     </script>
+{% endblock %}
 </body>
 </html>
+

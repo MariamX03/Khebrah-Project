@@ -148,3 +148,33 @@
     color: #666;
     margin: 0 10px;
 }
+
+/* حالة نشطة (أخضر) */
+.status-tag.active {
+    color: #2f855a;
+    background: #f0fff4;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* حالة مؤرشفة (رمادي) */
+.status-tag.archived {
+    color: #718096;
+    background: #edf2f7;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* حالة منتهية أو مغلقة (أحمر) */
+.status-tag.expired, .status-tag.closed {
+    color: #c53030;
+    background: #fff5f5;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}

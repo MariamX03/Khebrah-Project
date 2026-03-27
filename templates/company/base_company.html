@@ -1,0 +1,100 @@
+{% load static %}
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}منصة خبرة{% endblock %}</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="{% static 'css/header.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <header class="main-header">
+        <div class="header-container">
+            <div class="header-right">
+                <div class="logo-area">
+                    <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="خبرة" class="main-logo">
+                </div>
+
+                <div class="header-divider"></div>
+
+                <div class="language-switcher">
+                    <form action="{% url 'set_language' %}" method="post">
+                        {% csrf_token %}
+                        <input name="next" type="hidden" value="{{ request.get_full_path }}">
+                        <select name="language" onchange="this.form.submit()" class="lang-select">
+                            {% get_current_language as LANGUAGE_CODE %}
+                            {% get_available_languages as LANGUAGES %}
+                            {% for lang in LANGUAGES %}
+                                <option value="{{ lang.0 }}" {% if lang.0 == LANGUAGE_CODE %}selected{% endif %}>
+                                    {{ lang.1 }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </div>
+
+                <div class="header-divider"></div>
+                
+                <div class="system-date">
+                    <span class="date-value">{% now "Y/m/d" %}</span>
+                </div>
+            </div>
+
+            <nav class="main-nav">
+                <a href="{% url 'home' %}" class="nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">نظرة عامة</a>
+                <a href="{% url 'manage_tasks' %}" class="nav-item {% if 'tasks' in request.path %}active{% endif %}">إدارة المهام</a>
+                <a href="#" class="nav-item">استكشاف الكوادر</a>
+            </nav>
+
+            <div class="header-left">
+                <div class="user-dropdown-container">
+                    <div class="dropdown-trigger" onclick="toggleDropdown()">
+                        <span class="arrow-icon">▼</span>
+                        <div class="user-details">
+                            <span class="u-name">{{ request.user.first_name|default:"اسم المنشأة" }}</span>
+                            <span class="u-role">مسؤول التوظيف</span>
+                        </div>
+                        <div class="u-avatar">{{ request.user.first_name|slice:":1"|upper }}</div>
+                    </div>
+                    
+                    <div class="dropdown-menu" id="userMenu">
+                        <div class="menu-items-wrapper">
+                            <a href="{% url 'home' %}" class="menu-item">الصفحة الرئيسية</a>
+                            <a href="{% url 'manage_tasks' %}" class="menu-item">إدارة المهام</a>
+                            <a href="{% url 'profile' %}" class="menu-item">بيانات المنشأة</a>
+                            <a href="{% url 'logout' %}" class="menu-item logout-link">تسجيل الخروج</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    {% include 'includes/_messages.html' %}
+    {% block content %}
+    {% endblock %}
+
+    <script>
+        function toggleDropdown() {
+            document.getElementById("userMenu").classList.toggle("show");
+        }
+        window.onclick = function(event) {
+            if (!event.target.closest('.user-dropdown-container')) {
+                const menu = document.getElementById("userMenu");
+                if (menu && menu.classList.contains('show')) {
+                    menu.classList.remove('show');
+                }
+            }
+        }
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

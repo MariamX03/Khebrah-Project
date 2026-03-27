@@ -1,56 +1,21 @@
+{% extends 'graduate/base_graduate.html' %}
 {% load static %}
 {% load i18n %}
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>خبرة - نتائج التقييم</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% block title %}قائمة المهام - منصة خبرة{% endblock %}
+
+{% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/graduate/assessment_results.css' %}">
-    <style>
-        /* إضافة بسيطة لضمان ظهور الدائرة بشكل جيد */
-        .circle-score { text-align: center; margin-bottom: 20px; }
-        .circle {
-            width: 120px; height: 120px; border-radius: 50%;
-            border: 8px solid var(--primary-green, #28a745);
-            display: flex; align-items: center; justify-content: center;
-            margin: 0 auto 10px; font-size: 1.8rem; font-weight: bold;
-            color: #333;
-        }
-        .user-menu-wrapper { position: relative; cursor: pointer; }
-        .profile-menu { display: none; position: absolute; background: white; box-shadow: 0 4px 8px rgba(0,0,0,0.1); list-style: none; padding: 10px; border-radius: 5px; left: 0; min-width: 150px; }
-        .show { display: block; }
-    </style>
-</head>
-<body>
+{% endblock %}
 
-<header class="topbar">
-    <div class="logo">خبرة</div>
-
-    <div class="topbar-actions">
-        <div class="user-menu-wrapper" onclick="toggleMenu()">
-            <div class="greeting">
-                👤 أهلاً، {{ request.user.first_name|default:request.user.username }} ▼
-            </div>
-            <ul class="profile-menu" id="profileMenu">
-                <li><a href="{% url 'profile' %}">الملف الشخصي</a></li>
-                <li><a href="{% url 'logout' %}">تسجيل الخروج</a></li>
-            </ul>
-        </div>
-        <div class="lang-switch">EN</div>
-    </div>
-</header>
-
-{% include 'includes/_messages.html' %}
-
+{% block content %}
 <main class="results-wrapper">
 
     <h1 class="page-title">🎉 تم تقييم مهمتك بنجاح!</h1>
 
     <div class="achievement-card">
         <div class="circle-score">
-            <div class="circle" style="border-color: {% if evaluation.score >= 80 %}#28a745{% elif evaluation.score >= 50 %}#ffc107{% else %}#dc3545{% endif %};">
-                <span>{{ evaluation.score|default:"--" }}%</span>
+            <div class="circle" style="background: conic-gradient(var(--secondary-green) {{ evaluation.score }}%, #edf2f7 0%);">
+                <span>{{ evaluation.score }}%</span>
             </div>
             <p class="level">مستواك في هذه المهمة: 
                 <strong>
@@ -123,21 +88,5 @@
     </div>
 
 </main>
+{% endblock %}
 
-<script>
-    function toggleMenu() {
-        document.getElementById("profileMenu").classList.toggle("show");
-    }
-    // إغلاق القائمة عند الضغط خارجها
-    window.onclick = function(event) {
-        if (!event.target.closest('.user-menu-wrapper')) {
-            var menu = document.getElementById("profileMenu");
-            if (menu.classList.contains('show')) {
-                menu.classList.remove('show');
-            }
-        }
-    }
-</script>
-
-</body>
-</html>

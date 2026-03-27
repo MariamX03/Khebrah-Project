@@ -12,9 +12,9 @@ from django.db.models import Q
 from datetime import timedelta
 import json
 from django.conf import settings
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 
-# نختار بينهن
-import openai
 import google.generativeai as genai
 
 # -----------------------------------------
@@ -58,10 +58,18 @@ def graduate_register(request):
     if request.method == 'POST':
         first_name = request.POST.get('first_name')
         last_name = request.POST.get('last_name')
-        email = request.POST.get('email')
+        email = request.POST.get('email').strip().lower()
         password = request.POST.get('password')
         confirm_password = request.POST.get('confirm_password')
 
+        # التحقق من قوة كلمة المرور (قواعد Django الجاهزة)
+        #try:
+        #    validate_password(password)
+        #except ValidationError as e:
+        #    for error in e.messages:
+        #        messages.error(request, error)
+        #    return render(request, 'graduate_register.html')
+        
         if password != confirm_password:
             messages.error(request, "كلمات المرور غير متطابقة")
             return render(request, 'graduate_register.html')
@@ -230,27 +238,6 @@ def start_task(request, task_id):
 
 
 @login_required
-def save_task_view(request):
-    if request.method == 'POST':
-        try:
-            Task.objects.create(
-                title=request.POST.get('title'),
-                description=request.POST.get('description'),
-                task_type=request.POST.get('task_type'),
-                deadline=request.POST.get('deadline') or None,
-                task_file=request.FILES.get('task_file'),
-                created_by=request.user,
-                status='opened'
-            )
-            messages.success(request, "تم نشر المهمة بنجاح!")
-            return redirect('manage_tasks') 
-        except Exception as e:
-            messages.error(request, f"حدث خطأ أثناء الحفظ: {e}")
-            return redirect('create_task')
-            
-    return redirect('create_task')
-
-@login_required
 def edit_task_view(request, task_id):
     task = get_object_or_404(Task, id=task_id, created_by=request.user)
     return render(request, 'company/edit_task.html', {'task': task})
@@ -330,11 +317,18 @@ def task_session_view(request, task_id):
         submission.file_submission = request.FILES.get('submission_file')
         submission.submitted_at = timezone.now() # تسجيل وقت التسليم الفعلي
         submission.status = 'submitted' # تحويل الحالة
-        
+        file = request.FILES.get('submission_file')
+
         # حساب الوقت المستغرق برمجياً بدلاً من الاعتماد الكلي على العداد
         submission.calculate_duration() 
         submission.save()
         
+        if file:
+            max_size = 5 * 1024 * 1024  # 5MB
+            if file.size > max_size:
+                messages.error(request, "حجم الملف كبير جداً! الحد الأقصى هو 5 ميجابايت.")
+                return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
+
         messages.success(request, "تم تسليم المهمة بنجاح، سيتم تقييمك قريباً.")
         return redirect('task_list')
 
@@ -357,60 +351,9 @@ def withdraw_task(request, task_id):
     return redirect('task_list')
 
 # -----------------------------------------
-# نختار بينهم
+# Gemini
 # -----------------------------------------
 
-# 1. openai
-def evaluate_submission_with_ai(submission_id):
-    submission = Submission.objects.get(id=submission_id)
-    task = submission.task
-    
-    # إعداد الطلب للذكاء الاصطناعي (Prompt)
-    prompt = f"""
-    أنت مقيم تقني خبير في منصة 'خبرة'. قم بتقييم إجابة الخريج بناءً على المهمة التالية:
-    عنوان المهمة: {task.title}
-    وصف المهمة: {task.description}
-    
-    إجابة الخريج:
-    {submission.answer_text}
-    
-    المطلوب منك هو الرد بصيغة JSON فقط تحتوي على الحقول التالية باللغة العربية:
-    1. score: درجة من 100.
-    2. feedback_summary: رسالة تحفيزية قصيرة.
-    3. strengths: أهم 3 نقاط قوة مفصولة بفاصلة.
-    4. improvements: أهم نقطتي تطوير مفصولة بفاصلة.
-    5. technical_details: تحليل تقني عميق للإجابة.
-    """
-
-    try:
-        client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
-        response = client.chat.completions.create(
-            model="gpt-4o", # أو gpt-3.5-turbo
-            messages=[{"role": "user", "content": prompt}],
-            response_format={ "type": "json_object" }
-        )
-        
-        # تحويل رد AI إلى بيانات JSON
-        result = json.loads(response.choices[0].message.content)
-        
-        # حفظ التقييم في قاعدة البيانات
-        evaluation, created = Evaluation.objects.update_or_create(
-            submission=submission,
-            defaults={
-                'score': result.get('score', 0),
-                'feedback_summary': result.get('feedback_summary', ''),
-                'strengths': result.get('strengths', ''),
-                'improvements': result.get('improvements', ''),
-                'ai_raw_response': response.choices[0].message.content
-            }
-        )
-        return evaluation
-
-    except Exception as e:
-        print(f"Error in AI Evaluation: {e}")
-        return None
-
-# 2.Gemini
 def evaluate_submission_with_gemini(submission_id):
     submission = Submission.objects.get(id=submission_id)
     task = submission.task

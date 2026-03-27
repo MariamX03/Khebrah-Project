@@ -1,66 +1,13 @@
+{% extends 'company/base_company.html' %}
 {% load static %}
 {% load i18n %}
+{% block title %}لوحة التحكم - منصة خبرة{% endblock %}
 
-{% if messages %}
-    <div class="messages-wrapper">
-        {% for message in messages %}
-            <div class="alert alert-{{ message.tags }}">
-                {{ message }}
-            </div>
-        {% endfor %}
-    </div>
-{% endif %}
-
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% if task %}تعديل المهمة{% else %}إنشاء مهمة جديدة{% endif %} - منصة خبرة</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/company/dashboard.css' %}">
+{% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/company/create_task.css' %}">
-</head>
-<body class="page-bg-custom">
+{% endblock %}
 
-    <header class="main-header">
-        <div class="header-container">
-            <div class="header-right">
-                <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="Logo" class="main-logo" style="height: 45px;">
-                <div class="header-divider"></div>
-                <div class="system-date">{% now "Y/m/d" %}</div>
-            </div>
-            
-            <nav class="main-nav">
-                <a href="{% url 'home' %}" class="nav-item">نظرة عامة</a>
-                <a href="{% url 'manage_tasks' %}" class="nav-item">إدارة المهام</a>
-                <a href="#" class="nav-item">استكشاف الكوادر</a>
-            </nav>
-
-            <div class="header-left">
-                <div class="user-dropdown-container">
-                    <div class="dropdown-trigger" onclick="toggleDropdown()">
-                        <span class="arrow-icon">▼</span>
-                        <div class="user-details">
-                            <span class="u-name">{{ request.user.first_name|default:"اسم المنشأة" }}</span>
-                            <span class="u-role">مسؤول التوظيف</span>
-                        </div>
-                        <div class="u-avatar">{{ request.user.first_name|slice:":1"|upper }}</div>
-                    </div>
-                    <div class="dropdown-menu" id="userMenu">
-                        <div class="menu-items-wrapper">
-                            <a href="{% url 'home' %}" class="menu-item">الصفحة الرئيسية</a>
-                            <a href="{% url 'manage_tasks' %}" class="menu-item">إدارة المهام</a>
-                            <a href="#" class="menu-item">سجل الترشيحات</a>
-                            <a href="{% url 'profile' %}" class="menu-item">بيانات المنشأة</a>
-                            <a href="{% url 'logout' %}" class="menu-item logout-link">تسجيل الخروج</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
-
+{% block content %}
     <main class="full-page-container">
         <div class="form-card-shadow">
             <div class="form-header-right">
@@ -143,22 +90,27 @@
             </div>
         </div>
     </main>
+{% endblock %}
 
+{% block extra_js %}
     <script>
-        function toggleDropdown() {
-            document.getElementById("userMenu").classList.toggle("show");
-        }
-        window.onclick = function(event) {
-            if (!event.target.closest('.user-dropdown-container')) {
-                var menu = document.getElementById("userMenu");
-                if (menu && menu.classList.contains('show')) menu.classList.remove('show');
-            }
-        }
-
         // منع اختيار تاريخ قديم
         const dateInput = document.querySelector('input[name="deadline"]');
         const today = new Date().toISOString().split("T")[0];
         dateInput.setAttribute("min", today);
+    
+        // منطقة الرفع
+        const fileInput = document.querySelector('.file-input-hidden');
+        const uploadText = document.querySelector('.upload-text');
+
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files.length > 0) {
+                uploadText.innerText = "تم اختيار: " + this.files[0].name;
+                uploadText.style.color = "#008037"; // تغيير اللون للأخضر عند النجاح
+            }
+        });
     </script>
-</body>
-</html>
+{% endblock %}
+
+
+

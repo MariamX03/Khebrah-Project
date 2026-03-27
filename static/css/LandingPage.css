@@ -1,180 +1,160 @@
 :root {
   --primary-green: #008037;
   --secondary-green: #109e54;
-  --bg-light: #F7FFF7;
+  --bg-light: #f7fff7;
   --text-gray: #696983;
   --white: #ffffff;
-  /* تعريف وحدة قياس أساسية للهوامش */
-  --spacing-unit: 1rem;
+  --accent-light: #e8f5e9;
 }
 
-html {
-  font-size: 16px; /* 1rem = 16px */
-  scroll-behavior: smooth;
-}
-
-/* تنسيق الصور العالمي */
-img {
-  max-width: 100%;
-  height: auto !important;
-  display: block;
+/* 1. التنسيقات الأساسية */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  font-family: 'Poppins', 'Nunito Sans', sans-serif;
+  font-family: 'Cairo', 'Poppins', sans-serif; 
   line-height: 1.6;
   color: #333;
   overflow-x: hidden;
-  text-align: center; /* الافتراضي للجوال يكون في المنتصف */
+  direction: rtl; 
 }
 
-/* Container مرن بنسبة مئوية */
-.container {
-  width: 90%;
-  max-width: 75rem; /* 1200px / 16 */
-  margin: 0 auto;
-}
-
-/* --- التنسيقات الأساسية (للجوال Mobile) --- */
-
+/* 2. الهيدر  */
 .header {
   display: flex;
-  flex-direction: column; /* عمودي في الجوال */
+  justify-content: space-between;
   align-items: center;
-  padding: var(--spacing-unit) 0;
-  gap: 1.25rem;
+  padding: 1rem 0;
+  width: 100%;
+  min-height: 100px;
 }
+
+.logo { height: 75px; width: auto; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
 
 .nav-menu {
-  display: none; /* مخفي في الجوال، يمكن تفعيله بـ Hamburger menu */
+  display: flex;
+  align-items: center;
+  gap: 2rem;
 }
 
-.nav-item { 
-  color: rgba(255,255,255,0.7); 
-  text-decoration: none; 
-  font-weight: 600; 
-  padding-bottom: 5px; 
-  font-size: 15px; }
+.nav-item {
+  color: rgba(255, 255, 255, 0.9);
+  text-decoration: none;
+  font-weight: 600;
+  transition: 0.3s;
+  font-size: 1rem;
+}
 
-.nav-item.active { 
-  color: white; 
-  border-bottom: 3px solid var(--accent-green); }
+.nav-item:hover { color: var(--accent-light); transform: translateY(-2px); }
 
+/* أزرار الدخول والتسجيل */
+.btn-landing {
+  padding: 0.6rem 1.5rem;
+  border-radius: 50px;
+  text-decoration: none;
+  font-weight: 700;
+  transition: 0.3s;
+}
 
+.btn-landing.login { color: white; border: 1px solid rgba(255,255,255,0.4); }
+.btn-landing.login:hover { background: rgba(255,255,255,0.1); }
+
+.btn-landing.signup { background: white; color: var(--primary-green); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+.btn-landing.signup:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+
+/* 3. Hero Section */
 .hero-section {
-  background-color: var(--primary-green);
-  border-radius: 0 0 2rem 2rem; 
-  padding-bottom: 3rem;
+  background: linear-gradient(135deg, var(--primary-green) 0%, var(--secondary-green) 100%);
+  color: white;
+  padding-bottom: 5rem;
+  border-radius: 0 0 50px 50px;
+  text-align: right;
 }
 
 .hero-content {
   display: flex;
-  flex-direction: column; /* عمودي */
-  gap: 2rem;
-  padding: 2.5rem 0;
-}
-
-.hero-text {
-  width: 100%;
+  align-items: center;
+  gap: 3rem;
+  padding: 4rem 0;
 }
 
 .hero-title {
-  font-size: 2.25rem; /* حجم خط مناسب للجوال */
-  font-weight: 700;
+  font-size: 3.5rem;
   line-height: 1.2;
-  color: var(--white);
   margin-bottom: 1.5rem;
+  font-weight: 800;
 }
 
 .hero-description {
-  font-size: 1.125rem;
-  color: var(--white);
+  font-size: 1.2rem;
   opacity: 0.9;
+  margin-bottom: 2rem;
+  max-width: 600px;
 }
 
-.hero-image {
-  width: 85%;
-  margin: 0 auto;
-}
+/* 4. قسم "كيف تعمل" */
+.how-it-works { padding: 5rem 0; background: var(--bg-light); }
+.section-title { text-align: center; color: var(--primary-green); font-size: 2.5rem; margin-bottom: 1rem; }
+.section-subtitle { text-align: center; color: var(--text-gray); margin-bottom: 3rem; }
 
 .steps-container {
   display: grid;
-  grid-template-columns: 1fr; /* عمود واحد في الجوال */
-  gap: 2rem;
-  margin-top: 3rem;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2.5rem;
 }
 
+.step-card {
+  background: white;
+  padding: 2.5rem;
+  border-radius: 20px;
+  text-align: center;
+  transition: 0.4s;
+  border: 1px solid #eee;
+}
+
+.step-card:hover { transform: translateY(-15px); box-shadow: 0 20px 40px rgba(0,0,0,0.08); }
+
+.step-icon-container {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 1.5rem;
+  background: var(--accent-light);
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-icon { width: 40px; }
+
+/* 5. Benefits */
 .benefit-row {
   display: flex;
-  flex-direction: column; /* عمودي */
-  gap: 2rem;
-  background: white;
-  padding: 1.5rem;
-  border-radius: 1.25rem;
-  box-shadow: 0 0.3rem 1rem rgba(0,0,0,0.05);
+  align-items: center;
+  gap: 4rem;
+  margin-bottom: 4rem;
+  padding: 2rem;
 }
 
-.benefit-image {
-  width: 90%;
-  margin: 0 auto;
+.benefit-title { color: var(--primary-green); font-size: 1.8rem; margin-bottom: 1rem; }
+.benefit-description { color: var(--text-gray); font-size: 1.1rem; }
+
+/* 6. Responsive */
+@media (max-width: 992px) {
+  .hero-content, .benefit-row { flex-direction: column; text-align: center; }
+  .hero-title { font-size: 2.5rem; }
+  .nav-menu { display: none; } 
+  .header { justify-content: center; }
 }
 
-/* --- التحسين التدريجي للشاشات الأكبر (Tablets & Desktops) --- */
-
-/* شاشات التابلت فما فوق */
-@media (min-width: 48rem) { /* 768px */
-  .header {
-    flex-direction: row;
-    justify-content: space-between;
-  }
-  
-  .nav-menu {
-    display: flex; /* إظهار القائمة */
-    gap: 1.5rem;
-  }
-
-  .hero-title {
-    font-size: 3rem;
-  }
-  
-  .steps-container {
-    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  }
+.footer {
+  background: #1a1a1a;
+  color: white;
+  padding: 3rem 0;
+  margin-top: 4rem;
 }
-
-/* الشاشات الكبيرة جداً (Desktop) */
-@media (min-width: 64rem) { /* 1024px */
-  body {
-    text-align: start; /* العودة للمحاذاة الجانبية */
-  }
-
-  .hero-content {
-    flex-direction: row; /* أفقي */
-    justify-content: space-between;
-    text-align: start;
-  }
-
-  .hero-text {
-    flex: 0 0 50%;
-  }
-
-  .hero-image {
-    width: 100%;
-    max-width: 31rem;
-    margin: 0;
-  }
-
-  .benefit-row {
-    flex-direction: row; /* أفقي */
-    padding: 2rem;
-    text-align: start;
-  }
-
-  .benefit-row:nth-child(even) {
-    flex-direction: row-reverse;
-  }
-  
-  .benefit-image {
-    max-width: 22rem;
-  }
-}
+.footer-content { display: flex; justify-content: space-between; align-items: center; }
+.footer-logo { height: 40px; }

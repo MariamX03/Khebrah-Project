@@ -1,0 +1,96 @@
+:root {
+    --primary-green: #008037;
+    --secondary-green: #109e54;
+    --bg-light: #F7FFF7;
+    --text-gray: #696983;
+    --white: #ffffff;
+    --easy-color: #2ecc71;
+    --medium-color: #f1c40f;
+    --danger-red: #e74c3c;
+
+    --soft-green-bg: #f2f9f2;
+    --accent-green: #81e0aa;
+}
+
+
+* {
+    box-sizing: border-box !important; 
+    font-family: 'Cairo', sans-serif !important; 
+}
+
+.main-header {
+    background-color: var(--primary-green); color: white;
+    padding: 0 60px; height: 90px; display: flex; align-items: center;
+    border-radius: 0 0 30px 30px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    position: relative; z-index: 1000;
+}
+.header-container { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+.header-right { display: flex; align-items: center; gap: 15px; }
+.main-logo { height: 48px; }
+.header-divider { width: 1px; height: 30px; background: rgba(255,255,255,0.3); margin: 0 15px; }
+.date-value { font-size: 14px; font-weight: 700; opacity: 0.9; }
+
+.language-switcher {
+    display: flex;
+    align-items: center;
+}
+
+.lang-select {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 5px 15px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-family: 'Cairo', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    outline: none;
+    transition: 0.3s;
+
+    width: auto !important; 
+    min-width: 110px !important; 
+    appearance: none; 
+    -webkit-appearance: none;
+    text-align: center;
+}
+
+.lang-select option {
+    color: #333; /* لضمان قراءة الخيارات داخل القائمة */
+}
+
+.lang-select:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+
+.main-nav { display: flex; gap: 30px; }
+.nav-item { color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 600; padding-bottom: 5px; font-size: 15px; }
+.nav-item.active { color: white; border-bottom: 3px solid var(--accent-green); }
+
+/* القائمة المنسدلة */
+.user-dropdown-container { position: relative; }
+.dropdown-trigger { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.u-name { font-weight: 700; font-size: 14px; display: block; }
+.u-role { font-size: 11px; opacity: 0.8; display: block; }
+.u-avatar { width: 42px; height: 42px; background: var(--accent-green); border-radius: 50%; color: var(--primary-green); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+
+.dropdown-menu {
+    position: absolute; top: 100%; left: 0; background: white; width: 190px;
+    border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    display: none; z-index: 1001; border: 1px solid #eee; margin-top: 10px;
+}
+.dropdown-menu.show { display: block; }
+.menu-items-wrapper { display: flex; flex-direction: column; }
+.menu-item { padding: 12px 0; color: #4a5568; text-decoration: none; font-size: 14px; border-bottom: 1px solid #f9f9f9; text-align: center; transition: 0.2s; }
+.menu-item:last-child { border-bottom: none; }
+.menu-item:hover { background: var(--soft-green-bg); color: var(--primary-green); }
+
+/* تمييز زر تسجيل الخروج */
+.logout-link {
+    color: var(--danger-red) !important;
+    font-weight: 700;
+}
+.logout-link:hover {
+    background-color: #fff5f5 !important;
+}

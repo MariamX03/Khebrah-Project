@@ -6,53 +6,11 @@
     --danger-red: #e53e3e; /* لون أحمر لزر الخروج */
 }
 
-/* (الأكواد السابقة كما هي، مع إضافة التعديلات التالية في الأسفل) */
-
+/* إعادة تهيئة */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background-color: var(--soft-green-bg); font-family: 'Cairo', sans-serif; direction: rtl; color: #2d3748; }
 
-/* الهيدر المتناسق */
-.main-header {
-    background-color: var(--primary-green); color: white;
-    padding: 0 60px; height: 90px; display: flex; align-items: center;
-    border-radius: 0 0 30px 30px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-}
-.header-container { width: 100%; display: flex; justify-content: space-between; align-items: center; }
-.header-right { display: flex; align-items: center; gap: 15px; }
-.main-logo { height: 48px; }
-.header-divider { width: 1px; height: 30px; background: rgba(255,255,255,0.3); margin: 0 15px; }
-.date-value { font-size: 14px; font-weight: 700; opacity: 0.9; }
 
-.main-nav { display: flex; gap: 30px; }
-.nav-item { color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 600; padding-bottom: 5px; font-size: 15px; }
-.nav-item.active { color: white; border-bottom: 3px solid var(--accent-green); }
-
-/* القائمة المنسدلة */
-.user-dropdown-container { position: relative; }
-.dropdown-trigger { display: flex; align-items: center; gap: 12px; cursor: pointer; }
-.u-name { font-weight: 700; font-size: 14px; display: block; }
-.u-role { font-size: 11px; opacity: 0.8; display: block; }
-.u-avatar { width: 42px; height: 42px; background: var(--accent-green); border-radius: 50%; color: var(--primary-green); display: flex; align-items: center; justify-content: center; font-weight: 800; }
-
-.dropdown-menu {
-    position: absolute; top: 100%; left: 0; background: white; width: 190px;
-    border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-    display: none; z-index: 1001; border: 1px solid #eee; margin-top: 10px;
-}
-.dropdown-menu.show { display: block; }
-.menu-items-wrapper { display: flex; flex-direction: column; }
-.menu-item { padding: 12px 0; color: #4a5568; text-decoration: none; font-size: 14px; border-bottom: 1px solid #f9f9f9; text-align: center; transition: 0.2s; }
-.menu-item:last-child { border-bottom: none; }
-.menu-item:hover { background: var(--soft-green-bg); color: var(--primary-green); }
-
-/* تمييز زر تسجيل الخروج */
-.logout-link {
-    color: var(--danger-red) !important;
-    font-weight: 700;
-}
-.logout-link:hover {
-    background-color: #fff5f5 !important;
-}
 
 /* محتوى الصفحة والـ Hero */
 .dashboard-wrapper { padding: 50px 60px; max-width: 1450px; margin: 0 auto; }
@@ -82,3 +40,16 @@ body { background-color: var(--soft-green-bg); font-family: 'Cairo', sans-serif;
 .data-card { background: white; padding: 30px; border-radius: 25px; border: 1px solid #e1e8e1; min-height: 300px; }
 .card-head h4 { color: var(--primary-green); font-weight: 800; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px; margin-bottom: 20px; }
 .empty-msg { color: #a0aec0; text-align: center; padding-top: 70px; font-size: 14px; }
+
+
+@media (max-width: 1024px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); } /* عمودين في الجهاز اللوحي */
+    .bottom-grid { grid-template-columns: 1fr; } /* عمود واحد للبطاقات السفلية */
+}
+
+@media (max-width: 600px) {
+    .stats-grid { grid-template-columns: 1fr; } /* عمود واحد في الجوال */
+    .hero-card { flex-direction: column; text-align: center; gap: 20px; }
+    .main-header { padding: 0 20px; }
+    .dashboard-wrapper { padding: 30px 20px; }
+}

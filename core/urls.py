@@ -10,7 +10,10 @@ urlpatterns = [
     # روابط الـ API (الموجودة في الملف الفرعي)
     path('api/v1/', include('api.urls')),
 
-    # صفحات الواجهة الأمامية والتحقق
+    # اللغة
+    path('i18n/', include('django.conf.urls.i18n')),
+
+    # 1. صفحات الواجهة الأمامية والتحقق
     path('', views.landing_page, name='landing_page'),
     path('home/', views.home_view, name='home'),
     path('login/', views.login_view, name='login'),
@@ -20,16 +23,18 @@ urlpatterns = [
     path('register/graduate/', views.graduate_register, name='graduate_register'),
     path('register/company/', views.company_register, name='company_register'),
 
-    # روابط الشركة (Company)
+    # 2. روابط الشركة (Company)
     path('dashboard/', views.dashboard_view, name='dashboard'),
     path('tasks/manage/', views.manage_tasks_view, name='manage_tasks'),
+    
+    # لاحظ هنا: مسار واحد للإنشاء والتعديل (إذا وجد ID فهو تعديل، وإذا لم يوجد فهو إنشاء)
     path('tasks/create/', views.create_task_view, name='create_task'),
     path('tasks/edit/<int:task_id>/', views.create_task_view, name='edit_task'),
+    
     path('tasks/archive/<int:task_id>/', views.archive_task_view, name='archive_task'),
-    path('tasks/save/', views.save_task_view, name='save_task'),
     path('tasks/delete/<int:task_id>/', views.delete_task_view, name='delete_task'),
     
-    # روابط الخريج (Graduate)
+    # 3. روابط الخريج (Graduate)
     path('tasks/', views.task_list_view, name='task_list'),
     path('task/start/<int:task_id>/', views.start_task, name='start_task'),
     path('task/session/<int:task_id>/', views.task_session_view, name='task_session'),

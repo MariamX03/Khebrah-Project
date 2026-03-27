@@ -52,7 +52,7 @@ class Task(models.Model):
     ]
     difficulty = models.CharField(max_length=10, choices=DIFFICULTY_CHOICES)
         
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tasks')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tasks', limit_choices_to={'role': 'company'})
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='opened')
     is_deleted = models.BooleanField(default=False)
     is_archived = models.BooleanField(default=False)
@@ -66,15 +66,23 @@ class Task(models.Model):
     def applicants_count(self):
         return self.submissions.count()
 
-    # حالة المهمة حسب الوقت
+    # حالة المهمة 
     @property
-    def real_time_status(self):
-        if not self.deadline:
-            return "No Deadline"
+    def smart_status(self):
+        from django.utils import timezone
         today = timezone.now().date()
-        if today <= self.deadline:
-            return "Active"
-        return "Closed"
+        
+        # ترتيب الأولوية: الأرشفة أولاً، ثم الموعد النهائي، ثم الحالة اليدوية
+        if self.is_archived:
+            return {'label': 'مؤرشفة', 'class': 'archived'}
+        
+        if self.deadline and self.deadline < today:
+            return {'label': 'منتهية', 'class': 'expired'}
+        
+        if self.status == 'opened':
+            return {'label': 'نشطة', 'class': 'active'}
+        
+        return {'label': 'مغلقة', 'class': 'closed'}
     
     @property
     # حساب "الأيام المتبقية"

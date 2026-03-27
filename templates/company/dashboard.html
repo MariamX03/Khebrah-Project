@@ -1,60 +1,14 @@
+{% extends 'company/base_company.html' %}
 {% load static %}
 {% load i18n %}
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة التحكم - منصة خبرة</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+{% block title %}لوحة التحكم - منصة خبرة{% endblock %}
+{% include 'includes/_messages.html' %}
+
+{% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/company/dashboard.css' %}">
-</head>
-<body>
+{% endblock %}
 
-    <header class="main-header">
-        <div class="header-container">
-            <div class="header-right">
-                <div class="logo-area">
-                    <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="خبرة" class="main-logo">
-                </div>
-                <div class="header-divider"></div>
-                <div class="system-date">
-                    <span class="date-value">{% now "Y/m/d" %}</span>
-                </div>
-            </div>
-
-            <nav class="main-nav">
-                <a href="{% url 'home' %}" class="nav-item active">نظرة عامة</a>
-                <a href="#" class="nav-item">استكشاف الكوادر</a>
-            </nav>
-
-            <div class="header-left">
-                <div class="user-dropdown-container">
-                    <div class="dropdown-trigger" onclick="toggleDropdown()">
-                        <span class="arrow-icon">▼</span>
-                        <div class="user-details">
-                            <span class="u-name">{{ request.user.first_name|default:"اسم المنشأة" }}</span>
-                            <span class="u-role">مسؤول التوظيف</span>
-                        </div>
-                        <div class="u-avatar">{{ request.user.first_name|slice:":1"|upper }}</div>
-                    </div>
-                    
-                    <div class="dropdown-menu" id="userMenu">
-                        <div class="menu-items-wrapper">
-                            <a href="{% url 'home' %}" class="menu-item">الصفحة الرئيسية</a>
-                            <a href="{% url 'manage_tasks' %}" class="menu-item">إدارة المهام</a>
-                            <a href="#" class="menu-item">سجل الترشيحات</a>
-                            <a href="{% url 'profile' %}" class="menu-item">بيانات المنشأة</a>
-                            <a href="{% url 'logout' %}" class="menu-item logout-link">تسجيل الخروج</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    {% include 'includes/_messages.html' %}
-
+{% block content %}
     <main class="dashboard-wrapper">
         <section class="hero-section">
             <div class="hero-card">
@@ -123,19 +77,4 @@
             </section>
         </div>
     </main>
-
-    <script>
-        function toggleDropdown() {
-            document.getElementById("userMenu").classList.toggle("show");
-        }
-        window.onclick = function(event) {
-            if (!event.target.closest('.user-dropdown-container')) {
-                const menu = document.getElementById("userMenu");
-                if (menu.classList.contains('show')) {
-                    menu.classList.remove('show');
-                }
-            }
-        }
-    </script>
-</body>
-</html>
+{% endblock %}
