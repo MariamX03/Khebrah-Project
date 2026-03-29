@@ -1,149 +1,153 @@
-.btn-white-action {
-    background: white;
-    color: #008037; /* يعادل var(--primary-green) */
-    border: none;
-    padding: 12px 25px;
-    border-radius: 12px;
-    font-family: 'Cairo', sans-serif;
-    font-weight: 800;
-    cursor: pointer;
-    transition: 0.3s;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+/* static/css/company/manage_tasks.css */
+
+:root {
+    --primary-green: #008037;
+    --hover-green: #00662c;
+    --bg-light: #f8fbf8;
+    --border-color: #eef2ee; /* لون حدود هادئ جداً */
+    --text-main: #2d3748;
+    --text-muted: #718096;
 }
 
-.btn-white-action:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
-    background-color: #ffffff; /* يبقى أبيض ناصع */
-}
-
-/* حالة "في الانتظار" */
-.status-tag.waiting {
-    color: #718096;
-    background: #edf2f7;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
+/* الحاوية الرئيسية */
 .manage-tasks-wrapper {
     padding: 40px 60px;
-    max-width: 1300px;
+    max-width: 1250px;
     margin: 0 auto;
 }
 
+/* الجزء العلوي - فصل المسافة بين الرأس والجدول */
 .page-header-flex {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 30px;
+    margin-bottom: 50px; /* مسافة كافية لراحة العين */
 }
 
 .page-title {
-    color: #008037;
+    font-size: 26px;
     font-weight: 800;
+    color: var(--text-main);
     margin: 0;
 }
 
-.tasks-table-container {
+/* زر "إضافة مهمة جديدة" - أبيض ويتحول للأخضر */
+.btn-white-action {
     background: white;
-    border-radius: 20px;
-    padding: 25px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-    border: 1px solid #f0f0f0;
-}
-
-.khebrah-table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: right;
-}
-
-.khebrah-table th {
-    padding: 15px;
-    color: #008037;
-    border-bottom: 2px solid #f2f9f2;
-}
-
-.khebrah-table td {
-    padding: 18px 15px;
-    border-bottom: 1px solid #f9f9f9;
-}
-
-.task-title {
-    font-weight: 700;
-    color: #333;
-}
-
-.status-tag.active {
-    color: #2f855a;
-    background: #f0fff4;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-}
-
-.action-icon-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 16px;
-    margin-left: 10px;
-}
-
-.btn-create-elevated {
-    background-color: #008037;
-    color: white;
-    border: none;
+    color: var(--primary-green);
+    border: 2px solid var(--primary-green);
     padding: 12px 25px;
     border-radius: 12px;
-    font-family: 'Cairo';
     font-weight: 700;
-    cursor: pointer;
-}
-
-/* تنسيقات الترقيم لصفحة إدارة المهام */
-.pagination-container {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 30px 0;
-    margin-top: 20px;
-}
-
-.pagination {
-    background-color: #ffffff;
-    padding: 10px 20px;
-    border-radius: 50px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    border: 1px solid #eee;
+    font-size: 15px;
+    text-decoration: none;
+    transition: all 0.3s ease;
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.btn-page {
-    background-color: #f8f9fa;
-    border: 1px solid #e2e6ea;
-    padding: 6px 14px;
-    text-decoration: none;
-    color: #008037; 
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    transition: 0.3s;
-}
-
-.btn-page:hover {
-    background-color: #008037;
+.btn-white-action:hover {
+    background: var(--primary-green);
     color: white;
     transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 128, 55, 0.15);
 }
 
-.current-page {
-    font-size: 0.9rem;
-    color: #666;
-    margin: 0 10px;
+/* أزرار الفلترة - مأخوذة من جمالية 172 */
+.filter-pills {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 25px;
+    justify-content: flex-end; /* لتبدو أكثر تنظيماً بجانب الجدول */
+}
+
+.pill {
+    padding: 10px 24px;
+    border-radius: 12px;
+    border: 1px solid #d1d9d1;
+    background: white;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.pill:hover {
+    border-color: var(--primary-green);
+    color: var(--primary-green);
+}
+
+.pill.active {
+    background: var(--primary-green);
+    color: white;
+    border-color: var(--primary-green);
+    box-shadow: 0 4px 12px rgba(0, 128, 55, 0.15);
+}
+
+/* الجدول - تصميم 172 الأنيق */
+.tasks-table-container {
+    background: white;
+    border-radius: 25px;
+    padding: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+    border: 1px solid var(--border-color);
+}
+
+.khebrah-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.khebrah-table th {
+    background: #fcfdfc;
+    padding: 20px;
+    text-align: center;
+    font-size: 15px;
+    color: var(--primary-green);
+    font-weight: 800;
+    border-bottom: 2px solid #f4f7f4;
+}
+
+.khebrah-table td {
+    padding: 22px 15px;
+    border-bottom: 1px solid #f9fbf9;
+    font-size: 15px;
+    color: var(--text-main);
+    text-align: center;
+    vertical-align: middle;
+}
+
+.task-title {
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+/* حالات المهمة */
+.status-tag {
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status-tag.active { background: #e6f6ec; color: #008037; }
+.status-tag.expired { background: #fff5f5; color: #e53e3e; }
+.status-tag.waiting { background: #f1f5f9; color: #475569; }
+
+/* الإجراءات */
+.action-icon-btn {
+    text-decoration: none;
+    font-size: 18px;
+    margin: 0 8px;
+    display: inline-block;
+    transition: 0.2s;
+    filter: grayscale(0.3); /* لتبدو هادئة وتتضح عند المرور */
+}
+
+.action-icon-btn:hover {
+    transform: scale(1.2);
+    filter: grayscale(0);
 }

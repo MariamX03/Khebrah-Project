@@ -12,43 +12,9 @@
 </head>
 <body class="page-bg-custom">
 
-    <header class="main-header">
-        <div class="header-container">
-            <div class="header-right">
-                <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="Logo" class="main-logo" style="height: 45px;">
-                <div class="header-divider"></div>
-                <div class="system-date">{% now "Y/m/d" %}</div>
-            </div>
-            
-            <nav class="main-nav">
-                <a href="{% url 'home' %}" class="nav-item">نظرة عامة</a>
-                <a href="{% url 'manage_tasks' %}" class="nav-item">إدارة المهام</a>
-                <a href="#" class="nav-item">استكشاف الكوادر</a>
-            </nav>
+    {% include 'company/header.html' %}
+    <link rel="stylesheet" href="{% static 'css/company/header.css' %}">
 
-            <div class="header-left">
-                <div class="user-dropdown-container">
-                    <div class="dropdown-trigger" onclick="toggleDropdown()">
-                        <span class="arrow-icon">▼</span>
-                        <div class="user-details">
-                            <span class="u-name">{{ request.user.first_name|default:"اسم المنشأة" }}</span>
-                            <span class="u-role">مسؤول التوظيف</span>
-                        </div>
-                        <div class="u-avatar">{{ request.user.first_name|slice:":1"|upper }}</div>
-                    </div>
-                    <div class="dropdown-menu" id="userMenu">
-                        <div class="menu-items-wrapper">
-                            <a href="{% url 'home' %}" class="menu-item">الصفحة الرئيسية</a>
-                            <a href="{% url 'manage_tasks' %}" class="menu-item">إدارة المهام</a>
-                            <a href="#" class="menu-item">سجل الترشيحات</a>
-                            <a href="{% url 'profile' %}" class="menu-item">بيانات المنشأة</a>
-                            <a href="{% url 'logout' %}" class="menu-item logout-link">تسجيل الخروج</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
 
     <main class="full-page-container">
         <div class="form-card-shadow">
