@@ -1,0 +1,67 @@
+{% load static %}
+<header class="main-system-header" dir="rtl">
+    <div class="header-inner-content">
+        
+        <div class="header-group-right">
+            <div class="logo-area">
+                <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="خبرة" class="khebrah-logo">
+            </div>
+            <div class="header-divider"></div>
+            <div class="system-date">
+                <span class="date-text">{% now "Y/m/d" %}</span>
+            </div>
+            <nav class="nav-links-container">
+                <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active-state{% endif %}">نظرة عامة</a>
+                <a href="{% url 'candidate_review' %}" class="nav-link {% if request.resolver_match.url_name == 'candidate_review' %}active-state{% endif %}">المرشحون</a>
+                <a href="{% url 'manage_tasks' %}" class="nav-link {% if request.resolver_match.url_name == 'manage_tasks' %}active-state{% endif %}">إدارة المهام</a>
+                </nav>
+        </div>
+
+        <div class="header-group-left">
+            <div class="header-tools">
+                <button class="lang-toggle-btn">EN</button>
+                <div class="notifications-bell">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    <span class="active-notif-dot"></span>
+                </div>
+            </div>
+
+            <div class="user-control-panel" onclick="toggleUserMenu(event)">
+                <span class="white-drop-arrow">▼</span>
+                <div class="user-meta">
+                    <span class="user-name-label">{{ request.user.first_name|default:"نورة" }}</span>
+                    <span class="user-role-label">مسؤول التوظيف</span>
+                </div>
+                <div class="user-initials-avatar">
+                    {{ request.user.first_name|slice:":1"|upper|default:"N" }}
+                </div>
+
+                <div class="custom-dropdown-menu" id="userMenuContent">
+                    <a href="{% url 'profile' %}" class="drop-item">بيانات المنشأة والإعدادات</a>
+                    <a href="mailto:support@khebrah.com" class="drop-item">الدعم الفني</a>
+                    <div class="drop-divider"></div>
+                    <a href="{% url 'logout' %}" class="drop-item logout-accent">تسجيل الخروج</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<script>
+    function toggleUserMenu(event) {
+        event.stopPropagation(); // منع الانتشار لضمان عمل الإغلاق عند الضغط خارجاً
+        const menu = document.getElementById("userMenuContent");
+        menu.classList.toggle("is-open");
+    }
+    
+    document.addEventListener('click', function(event) {
+        const menu = document.getElementById("userMenuContent");
+        const panel = document.querySelector('.user-control-panel');
+        if (!panel.contains(event.target)) {
+            menu.classList.remove("is-open");
+        }
+    });
+</script>

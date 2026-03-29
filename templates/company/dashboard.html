@@ -1,5 +1,6 @@
 {% extends 'company/base_company.html' %}
 {% load static %}
+<<<<<<< HEAD
 {% load i18n %}
 {% block title %}لوحة التحكم - منصة خبرة{% endblock %}
 {% include 'includes/_messages.html' %}
@@ -7,6 +8,21 @@
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/company/dashboard.css' %}">
 {% endblock %}
+=======
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - منصة خبرة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/company/header.css' %}">
+    <link rel="stylesheet" href="{% static 'css/company/dashboard.css' %}">
+</head>
+<body>
+
+    {% include 'company/header.html' %}
+>>>>>>> norah-work
 
 {% block content %}
     <main class="dashboard-wrapper">
@@ -16,34 +32,31 @@
                     <h1>لوحة التحكم والتقارير</h1>
                     <p>متابعة مؤشرات أداء المهام وتحليل الكفاءات المهنية وفق معايير التقييم الآلي.</p>
                 </div>
-                <a href="{% url 'create_task' %}" class="btn-create-elevated" style="text-decoration: none; display: inline-block;">
-                    <span>+</span> إنشاء مهمة جديدة
+                <a href="{% url 'create_task' %}" class="btn-create-elevated" style="text-decoration: none;">
+                    + إنشاء مهمة جديدة
                 </a>
             </div>
 
             <div class="search-bar-clean">
                 <input type="text" placeholder="البحث عن الكفاءات، المهام، أو المتقدمين...">
                 <button class="search-gray-btn">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 </button>
             </div>
         </section>
 
         <section class="stats-container">
             <div class="stats-grid">
-                <a href="{% url 'manage_tasks' %}" class="stat-box clickable" style="display: block; text-decoration: none; color: inherit;">
+                <a href="{% url 'manage_tasks' %}" class="stat-box clickable" style="text-decoration: none;">
                     <span class="s-label">المهام النشطة</span>
                     <span class="s-value">{{ active_tasks_count|default:"0" }}</span>
                     <span class="s-link">عرض المهام ←</span>
                 </a>
-                <div class="stat-box clickable">
+                <a href="{% url 'candidate_review' %}" class="stat-box clickable" style="text-decoration: none;">
                     <span class="s-label">إجمالي المتقدمين</span>
                     <span class="s-value">{{ applicants_count|default:"0" }}</span>
                     <span class="s-link">عرض الترشيحات ←</span>
-                </div>
+                </a>
                 <div class="stat-box">
                     <span class="s-label">طلبات مكتملة</span>
                     <span class="s-value">{{ completed_tasks|default:"0" }}</span>
@@ -60,8 +73,19 @@
                 <div class="card-head"><h4>توصيات الذكاء الاصطناعي</h4></div>
                 <div class="card-body">
                     {% if recommendations %}
-                        {% else %}
-                        <p class="empty-msg">لا توجد بيانات متاحة للعرض حالياً.</p>
+                        <div class="rec-list">
+                            {% for rec in recommendations %}
+                            <div class="rec-item-mini">
+                                <div class="rec-info">
+                                    <strong>{{ rec.first_name }} {{ rec.last_name }}</strong>
+                                    <span class="rec-tag">مطابقة عالية</span>
+                                </div>
+                                <a href="{% url 'candidate_review' %}" class="btn-rec-view">استكشاف</a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="empty-msg">لا توجد توصيات متاحة حالياً.</p>
                     {% endif %}
                 </div>
             </section>
@@ -70,11 +94,24 @@
                 <div class="card-head"><h4>أحدث العمليات</h4></div>
                 <div class="card-body">
                     {% if activities %}
-                        {% else %}
+                        <ul class="activity-list">
+                            {% for act in activities %}
+                            <li class="activity-item">
+                                تم تقييم <strong>{{ act.submission.user.first_name }}</strong> بنسبة 
+                                <span class="score-small">{{ act.technical_score }}%</span> في {{ act.submission.task.title }}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
                         <p class="empty-msg">لا توجد عمليات مسجلة حالياً.</p>
                     {% endif %}
                 </div>
             </section>
         </div>
     </main>
+<<<<<<< HEAD
 {% endblock %}
+=======
+</body>
+</html>
+>>>>>>> norah-work

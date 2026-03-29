@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 from rest_framework import viewsets
 from .models import User, Task, Submission, Evaluation
+=======
+from rest_framework import request, viewsets
+from .models import User, Task, Submission , Evaluation
+>>>>>>> norah-work
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
@@ -9,6 +14,7 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.db.models import Q
+<<<<<<< HEAD
 from datetime import timedelta
 import json
 from django.conf import settings
@@ -16,6 +22,10 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 import google.generativeai as genai
+=======
+from django.http import HttpResponse
+from django.db.models import Avg
+>>>>>>> norah-work
 
 # -----------------------------------------
 # 1. نظام الهوية والتوجيه
@@ -121,9 +131,39 @@ def company_register(request):
 
 @login_required
 def dashboard_view(request):
-    if request.user.role != 'company': return redirect('home')
-    active_tasks_count = Task.objects.filter(created_by=request.user, status='opened').count()
-    return render(request, 'company/dashboard.html', {'active_tasks_count': active_tasks_count})
+    if request.user.role != 'company':
+        return redirect('home')
+
+    # 1. المهام النشطة
+    active_tasks_count = Task.objects.filter(created_by=request.user, is_deleted=False).count()
+    
+    # 2. إجمالي المتقدمين
+    applicants_count = Submission.objects.filter(task__created_by=request.user).count()
+    
+    # 3. طلبات مكتملة (التي تم تقييمها)
+    completed_tasks = Evaluation.objects.filter(submission__task__created_by=request.user).count()
+    
+    # 4. متوسط جودة الأداء (حساب متوسط الدرجات التقنية)
+    avg_perf = Evaluation.objects.filter(submission__task__created_by=request.user).aggregate(Avg('technical_score'))['technical_score__avg']
+    avg_performance = f"{int(avg_perf)}%" if avg_perf else "--"
+
+    # 5. توصيات الذكاء الاصطناعي (أعلى 3 خريجين لم يتقدموا لمهام هذه الشركة)
+    recommendations = User.objects.filter(role='graduate').exclude(
+        submissions__task__created_by=request.user
+    ).distinct()[:3]
+
+    # 6. أحدث العمليات (آخر 5 تقييمات تمت)
+    activities = Evaluation.objects.filter(submission__task__created_by=request.user).select_related('submission__user', 'submission__task').order_by('-id')[:5]
+
+    context = {
+        'active_tasks_count': active_tasks_count,
+        'applicants_count': applicants_count,
+        'completed_tasks': completed_tasks,
+        'avg_performance': avg_performance,
+        'recommendations': recommendations,
+        'activities': activities,
+    }
+    return render(request, 'company/dashboard.html', context)
 
 @login_required
 def manage_tasks_view(request):
@@ -256,6 +296,93 @@ def delete_task_view(request, task_id):
     task.delete()
     messages.success(request, "تم حذف المهمة بنجاح.")
     return redirect('manage_tasks')
+
+@login_required
+def candidate_review_view(request):
+    # 1. جلب المدخلات
+    search_query = request.GET.get('search', '')
+    status_filter = request.GET.get('status', 'all')  # جعلنا 'الكل' هو الافتراضي هنا
+    task_filter = request.GET.get('task', '')
+
+    # 2. القاعدة الأساسية: جلب كل ما يخص الشركة
+    company_tasks = Task.objects.filter(created_by=request.user)
+    evaluations = Evaluation.objects.select_related('submission__user', 'submission__task').filter(
+        submission__task__created_by=request.user
+    )
+
+    # 3. تطبيق فلتر الحالة (فقط إذا لم يكن المختار هو 'الكل')
+    if status_filter == 'opened':
+        company_tasks = company_tasks.filter(is_deleted=False)
+        evaluations = evaluations.filter(submission__task__is_deleted=False)
+    elif status_filter == 'closed':
+        company_tasks = company_tasks.filter(is_deleted=True)
+        evaluations = evaluations.filter(submission__task__is_deleted=True)
+    # ملاحظة: إذا كان 'all'، لن يدخل في الشروط أعلاه وسيعرض الجميع
+
+    # 4. فلترة حسب المهمة المحددة من المنسدلة
+    if task_filter:
+        evaluations = evaluations.filter(submission__task_id=task_filter)
+
+    # 5. فلترة حسب البحث بالاسم
+    if search_query:
+        from django.db.models import Q
+        evaluations = evaluations.filter(
+            Q(submission__user__first_name__icontains=search_query) |
+            Q(submission__user__last_name__icontains=search_query)
+        )
+
+    # ترتيب النتائج بالأفضل
+    evaluations = evaluations.order_by('-technical_score')
+
+    # 6. جلب المقترحات
+    ai_suggestions = User.objects.filter(role='graduate').exclude(
+        submissions__task__created_by=request.user
+    ).distinct()[:3]
+
+    return render(request, 'company/candidate_review.html', {
+        'company_tasks': company_tasks,
+        'evaluations': evaluations,
+        'ai_suggestions': ai_suggestions,
+    })
+
+@login_required
+def company_profile(request):
+    # 'request.user' هو اليوزر (الشركة) اللي مسجل دخول حالياً
+    user = request.user
+    
+    if request.method == 'POST':
+        # 1. استقبال البيانات من الفورم (التبويب الأول)
+        company_name = request.POST.get('company_name')
+        industry = request.POST.get('industry')
+        bio = request.POST.get('bio')
+        
+        # تحديث بيانات اليوزر الأساسية
+        user.first_name = company_name
+        # إذا كان عندك موديل إضافي للشركة (Profile) يتم تحديث الـ bio والـ industry فيه هنا
+        
+        # 2. تغيير كلمة المرور (التبويب الثاني)
+        old_pass = request.POST.get('old_password')
+        new_pass = request.POST.get('new_password')
+        
+        if old_pass and new_pass:
+            if user.check_password(old_pass):
+                user.set_password(new_pass)
+                user.save()
+                # تحديث الجلسة لكي لا يخرج المستخدم بعد تغيير الباسورد
+                update_session_auth_hash(request, user)
+                messages.success(request, "تم تحديث كلمة المرور بنجاح!")
+            else:
+                messages.error(request, "كلمة المرور القديمة غير صحيحة.")
+        
+        # حفظ كل التغييرات
+        user.save()
+        messages.success(request, "تم حفظ بيانات المنشأة بنجاح!")
+        return redirect('company_profile')
+
+    # إرسال بيانات اليوزر للهتمل لعرضها في الخانات
+    return render(request, 'company/company_profile.html', {
+        'user': user
+    })
 
 # -----------------------------------------
 # 4. وظائف الخريج والصفحات العامة
@@ -409,7 +536,7 @@ def account_selection(request):
 
 @login_required
 def profile_view(request):
-    return render(request, 'profile.html')
+    return render(request, 'company/company_profile.html')
 
 # -----------------------------------------
 # 5. REST API

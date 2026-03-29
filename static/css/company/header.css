@@ -1,0 +1,125 @@
+/* --- ضمان مساحة كافية تحت الهيدر في كل الصفحات --- */
+html {
+    scroll-padding-top: 100px; /* للروابط الداخلية */
+}
+
+body {
+    padding-top: 110px !important; /* زيادة المسافة لمنع أي التصاق نهائياً */
+    margin: 0;
+}
+
+/* --- التعديل المعتمد لضبط المسافات --- */
+
+.main-system-header {
+    background-color: #008037;
+    height: 85px;
+    width: 100%;
+    position: fixed;
+    top: 0; left: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    /* حذفنا الـ padding من هنا لكي لا يدفع الحاوية الداخلية */
+    box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+    border-radius: 0 0 30px 30px;
+}
+
+.header-inner-content {
+    /* هذا هو "القفص" الذي سيجعل الهيدر نسخة من الداشبورد */
+    max-width: 1450px; /* نفس عرض محتوى الداشبورد */
+    width: 100%;
+    margin: 0 auto;    /* التوسط التلقائي */
+    padding: 0 60px;   /* هوامش داخلية لضمان عدم الالتصاق التام بالحواف */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* --- بقية الأكواد (اليمين واليسار) تبقى كما هي تماماً دون تغيير --- */
+
+/* ضبط استقامة اليمين */
+.header-group-right { display: flex; align-items: center; }
+.khebrah-logo { height: 48px; width: auto; }
+.header-divider { width: 1px; height: 35px; background: rgba(255,255,255,0.2); margin: 0 25px; }
+.system-date { color: white; font-weight: 600; font-size: 14px; margin-left: 25px; white-space: nowrap; }
+
+/* الروابط */
+.nav-links-container { display: flex; gap: 8px; align-items: center; height: 85px; }
+.nav-link {
+    color: rgba(255, 255, 255, 0.7);
+    text-decoration: none;
+    font-weight: 700; font-size: 15px;
+    padding: 0 18px; height: 100%;
+    display: flex; align-items: center;
+    position: relative;
+    transition: 0.3s;
+}
+.nav-link.active-state { color: white !important; }
+.nav-link.active-state::after {
+    content: ''; position: absolute; bottom: 0;
+    left: 20%; right: 20%; height: 5px;
+    background-color: #81e0aa; border-radius: 10px 10px 0 0;
+}
+
+/* ضبط استقامة اليسار (اللغة + الجرس + البروفايل) */
+.header-group-left { display: flex; align-items: center; gap: 25px; }
+
+.header-tools { 
+    display: flex; 
+    align-items: center; 
+    gap: 20px; 
+}
+
+.lang-toggle-btn {
+    background: rgba(255,255,255,0.1); 
+    border: 1.5px solid rgba(255,255,255,0.3);
+    color: white; padding: 5px 12px; border-radius: 8px;
+    font-weight: 700; cursor: pointer; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+}
+
+.notifications-bell { 
+    position: relative; cursor: pointer; 
+    display: flex; align-items: center; 
+    height: 32px; 
+}
+
+.active-notif-dot {
+    position: absolute; top: 2px; right: -2px;
+    width: 9px; height: 9px; background: #FFD700;
+    border-radius: 50%; border: 2px solid #008037;
+}
+
+/* البروفايل */
+.user-control-panel { 
+    display: flex; align-items: center; gap: 15px; 
+    cursor: pointer; position: relative; padding: 5px;
+}
+.white-drop-arrow { color: white !important; font-size: 10px; margin-top: 2px; }
+.user-meta { text-align: left; color: white; min-width: 80px; }
+.user-name-label { display: block; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.user-role-label { display: block; font-size: 11px; opacity: 0.8; }
+.user-initials-avatar {
+    width: 42px; height: 42px; background: #81e0aa;
+    color: #008037; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px;
+}
+
+/* المنيو المنسدلة */
+.custom-dropdown-menu {
+    position: absolute; top: 120%; left: 0;
+    background: white; border-radius: 15px; width: 200px;
+    display: none; box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+    overflow: hidden; padding: 8px 0;
+    border: 1px solid #eee;
+}
+.custom-dropdown-menu.is-open { display: block; animation: fadeIn 0.2s ease; }
+.drop-item {
+    display: block; padding: 12px 25px; color: #4a5568;
+    text-decoration: none; font-size: 14px; transition: 0.2s;
+}
+.drop-item:hover { background: #f4f9f6; color: #008037; }
+.logout-accent { color: #e53e3e !important; font-weight: 700; border-top: 1px solid #f0f0f0; margin-top: 5px; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
