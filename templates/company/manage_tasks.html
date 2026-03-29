@@ -1,18 +1,25 @@
 {% extends 'company/base_company.html' %}
 {% load static %}
 {% load i18n %}
-{% block title %}لوحة التحكم - منصة خبرة{% endblock %}
+
+{% block title %}إدارة المهام - منصة خبرة{% endblock %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/company/manage_tasks.css' %}">
+    <style>
+        /* الحفاظ على المسافات الموحدة التي اتفقنا عليها */
+        .header-inner-content { 
+            max-width: 1450px !important; 
+            margin: 0 auto !important; 
+            width: 100% !important; 
+            display: flex !important; 
+            justify-content: space-between !important; 
+            padding: 0 96px !important; 
+        }
+        .main-system-header { padding: 0 !important; }
+        .manage-tasks-wrapper { padding: 0 60px !important; margin-top: 30px; }
+    </style>
 {% endblock %}
-
-<<<<<<< HEAD
-{% include 'includes/_messages.html' %}
-=======
-    {% include 'company/header.html' %}
-    <link rel="stylesheet" href="{% static 'css/company/header.css' %}">
->>>>>>> norah-work
 
 {% block content %}
     <main class="manage-tasks-wrapper">
@@ -50,11 +57,6 @@
                             <td>{{ task.deadline|date:"Y/m/d"|default:"-" }}</td>
 
                             <td>
-<<<<<<< HEAD
-                                <span class="status-tag {{ task.smart_status.class }}">
-                                    {{ task.smart_status.label }}
-                                </span>
-=======
                                 {% if task.is_archived %}
                                     <span class="status-tag waiting">مؤرشفة</span>
                                 {% elif task.is_expired %}
@@ -62,7 +64,6 @@
                                 {% else %}
                                     <span class="status-tag active">نشطة</span>
                                 {% endif %}
->>>>>>> norah-work
                             </td>
 
                             <td class="actions-cell">
@@ -106,17 +107,14 @@
             </div>
         {% endif %}
     </main>
-
-<<<<<<< HEAD
 {% endblock %}
-=======
+
+{% block extra_js %}
     <script>
         function filterTasks(status, btn) {
-            // تحديث شكل الأزرار
             document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
             btn.classList.add('active');
 
-            // منطق إخفاء وإظهار الصفوف
             const rows = document.querySelectorAll('.task-row');
             rows.forEach(row => {
                 if (status === 'all') {
@@ -126,19 +124,5 @@
                 }
             });
         }
-
-        function toggleDropdown() {
-            document.getElementById("userMenu").classList.toggle("show");
-        }
-        window.onclick = function(event) {
-            if (!event.target.closest('.user-dropdown-container')) {
-                var menu = document.getElementById("userMenu");
-                if (menu && menu.classList.contains('show')) {
-                    menu.classList.remove('show');
-                }
-            }
-        }
     </script>
-</body>
-</html>
->>>>>>> norah-work
+{% endblock %}

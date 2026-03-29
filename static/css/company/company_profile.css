@@ -46,8 +46,8 @@ body { background-color: var(--khebrah-bg); font-family: 'Cairo', sans-serif; ma
 .logo-frame img { width: 60%; height: 60%; object-fit: contain; display: block; opacity: 0.7; }
 
 /* Form Layout & Spacing (معالجة تلاصق الخانات) */
-.form-rows-stack { display: flex; flex-direction: column; gap: 30px; } /* مسافة 30 بكسل بين الصفوف */
-.dual-input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; } /* مسافة بين الخانتين المتجاورتين */
+.form-rows-stack { display: flex; flex-direction: column; gap: 40px; } /* مسافة 30 بكسل بين الصفوف */
+.dual-input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; } /* مسافة بين الخانتين المتجاورتين */
 
 .field-group label { display: block; font-weight: 700; font-size: 14px; color: var(--text-main); margin-bottom: 12px; }
 .field-group input, .field-group select, .field-group textarea {

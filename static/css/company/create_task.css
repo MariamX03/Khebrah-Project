@@ -1,82 +1,95 @@
 /* الألوان والأساسيات */
-.page-bg-custom { background-color: #F7FFF7 !important; font-family: 'Cairo', sans-serif; margin: 0; }
-.full-page-container { padding: 60px 0; display: flex; flex-direction: column; align-items: center; width: 100%; }
-.form-card-shadow { width: 90%; max-width: 950px; padding: 60px; background: #ffffff; border-radius: 25px; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08); }
+body { background-color: #F7FFF7 !important; font-family: 'Cairo', sans-serif; margin: 0; }
 
-/* العنوان على اليمين */
-.form-header-right { text-align: right; margin-bottom: 50px; }
-.main-title-simple { font-size: 28px; font-weight: 800; color: #000; margin: 0; }
-
-/* الخانات والأسماء */
-.form-group-custom { margin-bottom: 35px; }
-.label-official { display: block; font-weight: 700; margin-bottom: 15px; color: #333; font-size: 16px; text-align: right; }
-.input-su-large { width: 100%; padding: 18px 22px; border: 1px solid #e5e7eb; border-radius: 16px; background-color: #fcfcfc; font-size: 16px; font-family: 'Cairo'; box-sizing: border-box; transition: 0.3s; }
-.input-su-large:focus { border-color: #008037; background-color: #fff; outline: none; }
-
-/* تنسيق التاريخ الرقمي المختصر ي/ش/س */
-.date-input-minimal {
-    direction: ltr; /* لضمان ظهور الأرقام والشرطات بشكل صحيح */
-    text-align: right;
-    font-family: 'Cairo', sans-serif;
+/* الحاوية الكبرى - التوسيط الحقيقي */
+.full-page-container { 
+    padding: 40px 0; 
+    display: flex; 
+    justify-content: center; 
+    align-items: flex-start; 
+    width: 100%; 
+    min-height: 100vh;
 }
 
-/* الصف المزدوج */
-.dual-row-equal { display: flex; gap: 25px; width: 100%; flex-wrap: wrap; }
-.input-half { flex: 1; min-width: 300px; }
+/* بطاقة النموذج */
+.form-card-shadow { 
+    width: 90%; 
+    max-width: 850px; 
+    padding: 50px 60px; 
+    background: #ffffff; 
+    border-radius: 25px; 
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.05); 
+    margin: 0 auto;
+}
 
-/* منطقة الرفع */
-.minimal-upload-zone-long { width: 100%; padding: 45px; border: 2px dashed #d1d5db; border-radius: 20px; background-color: #fafafa; text-align: center; position: relative; cursor: pointer; transition: 0.3s; }
+/* العنوان */
+.form-header-right { text-align: right; margin-bottom: 40px; border-bottom: 1px solid #f0f0f0; padding-bottom: 20px; }
+.main-title-simple { font-size: 26px; font-weight: 800; color: #000; margin: 0; }
+
+/* المسافات بين الأسطر (الخانات المنفردة) */
+.form-group-custom { 
+    margin-bottom: 35px; /* مسافة كافية بين كل سطر سطر */
+    text-align: right; 
+}
+
+.label-official { display: block; font-weight: 700; margin-bottom: 12px; color: #333; font-size: 15px; }
+
+.input-su-large { 
+    width: 100%; 
+    padding: 14px 20px; 
+    border: 1.5px solid #e5e7eb; 
+    border-radius: 12px; 
+    background-color: #fcfcfc; 
+    font-size: 15px; 
+    font-family: 'Cairo'; 
+    box-sizing: border-box; 
+    transition: 0.3s; 
+    outline: none;
+}
+
+/* الصف المزدوج - ضبط المسافات الأفقية والرأسية */
+.dual-row-equal { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 35px; /* مسافة أفقية بين الخانتين */
+    width: 100%; 
+    margin-bottom: 35px; /* مسافة رأسية بين الأسطر المزدوجة */
+    direction: rtl;
+}
+
+/* منطقة الرفع - مدمجة (Compact) ومتساوية */
+.minimal-upload-zone-long { 
+    width: 100%; 
+    padding: 18px; /* تقليص الحجم كما في image_7 */
+    border: 2px dashed #d1d5db; 
+    border-radius: 15px; 
+    background-color: #fafafa; 
+    text-align: center; 
+    cursor: pointer; 
+    transition: 0.3s; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    box-sizing: border-box;
+    min-height: 70px; /* ارتفاع صغير وأنيق */
+}
 .minimal-upload-zone-long:hover { border-color: #008037; background-color: #f9fdfa; }
-.file-input-hidden { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.upload-text { color: #888; font-size: 16px; font-weight: 600; }
 
-/* زر النشر الرسمي المعتمد */
+/* الأزرار */
 .submit-button-official { 
     width: 100%; 
     background-color: #008037; 
     color: white; 
-    padding: 18px; 
+    padding: 16px; 
     border: none; 
-    border-radius: 18px; 
-    font-size: 19px; 
-    font-weight: 700; 
-    margin-top: 45px; 
+    border-radius: 15px; 
+    font-size: 18px; 
+    font-weight: 800; 
+    margin-top: 40px; 
     cursor: pointer; 
-    transition: all 0.3s ease; 
-    box-shadow: 0 4px 15px rgba(0, 128, 55, 0.15);
+    transition: 0.3s; 
 }
 
-.submit-button-official:hover {
-    transform: translateY(-3px); 
-    box-shadow: 0 8px 25px rgba(0, 128, 55, 0.25);
-}
-
-/* زر إلغاء بالوسط وتحت الزر بلون رمادي */
-.cancel-container {
-    text-align: center;
-    margin-top: 25px;
-}
-
-.cancel-btn-grey { 
-    color: #a0aec0; 
-    text-decoration: none; 
-    font-weight: 700; 
-    font-size: 16px; 
-    transition: 0.3s;
-    cursor: pointer;
-}
-
-.cancel-btn-grey:hover { 
-    color: #4a5568;
-    text-decoration: underline;
-}
-
-@media (max-width: 768px) {
-    .form-card-shadow {
-        padding: 30px 20px;
-        width: 95%;
-    }
-    .input-half {
-        flex: 1 1 100%; /* تجعل الحقول تأخذ العرض كاملاً في الجوال */
-    }
-}
+.cancel-container { text-align: center; margin-top: 20px; }
+.cancel-btn-grey { color: #a0aec0; text-decoration: none; font-weight: 700; font-size: 14px; }

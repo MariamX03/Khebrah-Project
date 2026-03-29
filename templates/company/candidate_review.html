@@ -1,20 +1,28 @@
+{% extends 'company/base_company.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>مراجعة المرشحين - خبرة</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/company/header.css' %}">
+
+{% block title %}مراجعة المرشحين - خبرة{% endblock %}
+
+{% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/company/candidate_review.css' %}">
     <style>
-        .header-inner-content { max-width: 1450px !important; margin: 0 auto !important; width: 100% !important; display: flex !important; justify-content: space-between !important; padding: 0 96px !important;}
+        /* الحفاظ على تنسيقات المسافات الخاصة بكِ لضمان دقة الـ 96px */
+        .header-inner-content { 
+            max-width: 1450px !important; 
+            margin: 0 auto !important; 
+            width: 100% !important; 
+            display: flex !important; 
+            justify-content: space-between !important; 
+            padding: 0 96px !important;
+        }
         .main-system-header { padding: 0 !important; }
+        
+        /* إضافة هامش علوي بسيط لكي لا يلتصق المحتوى بالهيدر */
+        .page-master-layout { margin-top: 30px; }
     </style>
-</head>
-<body>
-    {% include 'company/header.html' %}
+{% endblock %}
 
+{% block content %}
     <div class="page-master-layout">
         <main class="main-flex-content">
             
@@ -74,6 +82,8 @@
                             <button class="btn-more">عرض المزيد</button>
                         </div>
                     </div>
+                    {% empty %}
+                    <p>لا يوجد مرشحون حالياً لهذه المهمة.</p>
                     {% endfor %}
                 </div>
 
@@ -106,5 +116,4 @@
             </section>
         </main>
     </div>
-</body>
-</html>
+{% endblock %}

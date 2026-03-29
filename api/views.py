@@ -1,34 +1,25 @@
-<<<<<<< HEAD
-from rest_framework import viewsets
-from .models import User, Task, Submission, Evaluation
-=======
-from rest_framework import request, viewsets
-from .models import User, Task, Submission , Evaluation
->>>>>>> norah-work
-from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
+import json
+import google.generativeai as genai
+from datetime import timedelta
+
+from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
-from django.contrib.auth import authenticate, login, logout
-from django.shortcuts import redirect, render, get_object_or_404
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.password_validation import validate_password
 from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
-from django.db.models import Q
-<<<<<<< HEAD
-from datetime import timedelta
-import json
-from django.conf import settings
-from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-
-import google.generativeai as genai
-=======
+from django.db.models import Q, Avg
 from django.http import HttpResponse
-from django.db.models import Avg
->>>>>>> norah-work
+from django.conf import settings
+
+from rest_framework import viewsets, request
+from .models import User, Task, Submission, Evaluation
+from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
 
 # -----------------------------------------
-# 1. نظام الهوية والتوجيه
 # -----------------------------------------
 
 @login_required
@@ -383,6 +374,7 @@ def company_profile(request):
     return render(request, 'company/company_profile.html', {
         'user': user
     })
+
 
 # -----------------------------------------
 # 4. وظائف الخريج والصفحات العامة

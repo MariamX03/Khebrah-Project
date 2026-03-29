@@ -1,28 +1,27 @@
 {% extends 'company/base_company.html' %}
 {% load static %}
-<<<<<<< HEAD
 {% load i18n %}
+
 {% block title %}لوحة التحكم - منصة خبرة{% endblock %}
-{% include 'includes/_messages.html' %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/company/dashboard.css' %}">
+    <style>
+        /* الحفاظ على المسافات الموحدة للهيدر الجديد */
+        .header-inner-content { 
+            max-width: 1450px !important; 
+            margin: 0 auto !important; 
+            width: 100% !important; 
+            display: flex !important; 
+            justify-content: space-between !important; 
+            padding: 0 60px !important; 
+        }
+        .main-system-header { padding: 0 !important; }
+        
+        /* إزاحة بسيطة للمحتوى لكي لا يلتصق بالهيدر */
+        .dashboard-wrapper { margin-top: 30px; }
+    </style>
 {% endblock %}
-=======
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة التحكم - منصة خبرة</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/company/header.css' %}">
-    <link rel="stylesheet" href="{% static 'css/company/dashboard.css' %}">
-</head>
-<body>
-
-    {% include 'company/header.html' %}
->>>>>>> norah-work
 
 {% block content %}
     <main class="dashboard-wrapper">
@@ -40,7 +39,10 @@
             <div class="search-bar-clean">
                 <input type="text" placeholder="البحث عن الكفاءات، المهام، أو المتقدمين...">
                 <button class="search-gray-btn">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
                 </button>
             </div>
         </section>
@@ -109,9 +111,4 @@
             </section>
         </div>
     </main>
-<<<<<<< HEAD
 {% endblock %}
-=======
-</body>
-</html>
->>>>>>> norah-work

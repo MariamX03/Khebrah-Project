@@ -1,110 +1,27 @@
+{% extends 'company/base_company.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>إعدادات المنشأة - خبرة</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/company/header.css' %}">
+
+{% block title %}إعدادات المنشأة - خبرة{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/company/company_profile.css' %}">
     
     <style>
-        /* --- الثيم الموحد لخبرة --- */
-        :root {
-            --khebrah-green: #008037;
-            --khebrah-bg: #f8fbf8; 
-            --khebrah-border: #eef2ee;
-            --text-main: #2d3748;
-        }
-
-        body { 
-            background-color: var(--khebrah-bg) !important; 
-            font-family: 'Cairo', sans-serif; 
-            margin: 0; 
-            padding-top: 110px !important; 
-        }
-
-        .profile-page-wrapper {
-            max-width: 1450px;
-            margin: 0 auto;
-            padding: 40px 60px;
-        }
-
+        /* التنسيقات الضرورية لربط الهيدر الجديد بمسافات الصفحة */
         .header-inner-content { 
-            max-width: 1450px !important; margin: 0 auto !important; width: 100% !important; 
-            display: flex !important; justify-content: space-between !important; padding: 0 96px !important; 
+            max-width: 1450px !important; 
+            margin: 0 auto !important; 
+            width: 100% !important; 
+            display: flex !important; 
+            justify-content: space-between !important; 
+            padding: 0 96px !important; 
         }
         .main-system-header { padding: 0 !important; }
-
-        .profile-main-header { margin-bottom: 35px; }
-        .page-title { font-size: 26px; font-weight: 800; color: var(--text-main); margin: 0; }
-        .page-subtitle { color: #718096; font-size: 14px; margin-top: 5px; }
-
-        .tabs-nav { display: flex; gap: 30px; margin-bottom: 35px; border-bottom: 2px solid #edf2f7; }
-        .tab-btn {
-            background: none; border: none; padding: 15px 5px; font-family: 'Cairo';
-            font-weight: 700; font-size: 15px; color: #a0aec0; cursor: pointer; transition: 0.3s;
-            border-bottom: 3px solid transparent;
-        }
-        .tab-btn.active { color: var(--khebrah-green); border-bottom-color: var(--khebrah-green); }
-
-        /* --- البطاقة الأساسية --- */
-        .master-profile-card {
-            background: white; border-radius: 25px; 
-            padding: 45px; border: 1px solid var(--khebrah-border);
-            box-shadow: 0 4px 20px rgba(0,0,0,0.02);
-        }
-
-        .tab-content { display: none; }
-        .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
-
-        /* ضبط إطار الصورة ليكون متناسباً تماماً */
-        .identity-section { display: flex; align-items: center; gap: 35px; margin-bottom: 45px; padding-bottom: 35px; border-bottom: 1px solid #f7f9f7; }
-        .logo-frame { 
-            width: 110px; height: 110px; border-radius: 22px; 
-            background: #f1f5f1; border: 2px dashed #cbd5e0;
-            display: flex; align-items: center; justify-content: center; overflow: hidden;
-        }
-        .logo-frame img { 
-            width: 100%; height: 100%; 
-            object-fit: cover; /* لضمان ملء الإطار بشكل جميل */
-            opacity: 0.8; 
-        }
-
-        .form-stack { display: flex; flex-direction: column; gap: 35px; } 
-        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 35px; } 
-
-        .field-group label { display: block; font-weight: 700; font-size: 14.5px; color: var(--text-main); margin-bottom: 12px; }
-        .field-group input, .field-group select, .field-group textarea {
-            width: 100%; padding: 15px 20px; border: 1.5px solid #edf2f7; border-radius: 12px;
-            font-family: 'Cairo'; font-size: 14px; outline: none; transition: 0.3s; box-sizing: border-box;
-        }
-
-        .form-footer {
-            margin-top: 45px; padding-top: 30px; border-top: 1px solid #edf2f7;
-            text-align: left;
-        }
-
-        .btn-save-master {
-            background: var(--khebrah-green); color: white; border: none;
-            padding: 16px 60px; border-radius: 15px; font-weight: 800;
-            font-size: 16px; cursor: pointer; transition: 0.3s;
-        }
-
-        .status-box { padding: 20px 25px; border-radius: 15px; margin-bottom: 35px; display: flex; align-items: center; gap: 15px; font-weight: 700; }
-        .status-box.warning { background: #fffaf0; color: #9c4221; border: 1px solid #feebc8; }
-        .status-box.info { background: #f0f9ff; color: #2b6cb0; border: 1px solid #bee3f8; }
-
-        .btn-outline-action {
-            background: white; border: 1.5px solid #e2e8f0; border-radius: 10px;
-            padding: 10px 22px; font-weight: 700; font-family: 'Cairo'; cursor: pointer; color: #4a5568;
-        }
-
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        body { padding-top: 20px !important; }
     </style>
-</head>
-<body>
-    {% include 'company/header.html' %}
+{% endblock %}
 
+{% block content %}
     <div class="profile-page-wrapper">
         <div class="profile-main-header">
             <h1 class="page-title">إعدادات المنشأة</h1>
@@ -122,21 +39,21 @@
                 {% csrf_token %}
                 
                 <div class="master-profile-card">
-                    <div id="info" class="tab-content active">
-                        <div class="identity-section">
+                    <div id="info" class="tab-content active" style="display: block;">
+                        <div class="logo-identity-section">
                             <div class="logo-frame">
-                             <img src="{% if company.logo %}{{ company.logo.url }}{% else %}{% static 'images/img_ic_outline_maps_home_work.svg' %}{% endif %}" id="logo-img">
+                                <img src="{% if company.logo %}{{ company.logo.url }}{% else %}{% static 'images/img_ic_outline_maps_home_work.svg' %}{% endif %}" id="logo-img">
                             </div>
                             <div class="identity-text">
                                 <h3 style="margin:0; font-size:18px; color:var(--text-main);">شعار {{ request.user.first_name }} الرسمي</h3>
                                 <p style="margin:5px 0 15px; font-size:13px; color:#718096;">يظهر الشعار في كافة المهام المرفوعة والملف العام</p>
                                 <input type="file" name="logo" id="logo-input" hidden>
-                                <button type="button" class="btn-outline-action" onclick="document.getElementById('logo-input').click()">تغيير الشعار</button>
+                                <button type="button" class="btn-action-outline" onclick="document.getElementById('logo-input').click()">تغيير الشعار</button>
                             </div>
                         </div>
 
-                        <div class="form-stack">
-                            <div class="input-row">
+                        <div class="form-rows-stack">
+                            <div class="dual-input-row">
                                 <div class="field-group">
                                     <label>اسم المنشأة الرسمي</label>
                                     <input type="text" name="company_name" value="{{ request.user.first_name }}" placeholder="أدخل اسم الشركة">
@@ -151,7 +68,7 @@
                                 </div>
                             </div>
 
-                            <div class="input-row">
+                            <div class="dual-input-row">
                                 <div class="field-group">
                                     <label>الموقع الإلكتروني</label>
                                     <input type="url" name="website" placeholder="https://www.example.com">
@@ -170,37 +87,33 @@
                     </div>
 
                     <div id="security" class="tab-content">
-                        <div class="form-stack">
-                            <div class="field-group">
+                        <div class="form-rows-stack">
+                            <div class="field-group disabled-field">
                                 <label>البريد الإلكتروني المؤسسي (حساب المسؤول)</label>
-                                <input type="email" value="{{ request.user.email }}" readonly style="background:#f8fafc; color:#94a3b8;">
+                                <input type="email" value="{{ request.user.email }}" readonly>
                             </div>
-                            <div style="height:1px; background:#edf2f7; margin:10px 0;"></div>
-                            <div class="input-row">
-                                <div class="field-group"><label>كلمة المرور الحالية</label><input type="password" name="old_password"></div>
-                                <div class="field-group"><label>كلمة المرور الجديدة</label><input type="password" name="new_password"></div>
+                            <div class="dual-input-row">
+                                <div class="field-group">
+                                    <label>كلمة المرور الحالية</label>
+                                    <input type="password" name="old_password">
+                                </div>
+                                <div class="field-group">
+                                    <label>كلمة المرور الجديدة</label>
+                                    <input type="password" name="new_password">
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     <div id="verify" class="tab-content">
                         {% if not company.verification_doc %}
-                        <div class="status-box warning">
-                            <span>⚠️ يرجى إرفاق الوثائق الرسمية (سجل تجاري/عمل حر) لتفعيل "وساطة خبرة" لحساب {{ request.user.first_name }}.</span>
-                        </div>
-                        {% else %}
-                        <div class="status-box info">
-                            <span>⏳ المستندات مرفوعة: يتم الآن مراجعة الوثائق من قبل فريق "خبرة".</span>
+                        <div class="status-alert warning">
+                            <span>⚠️ يرجى إرفاق الوثائق الرسمية لتفعيل الحساب.</span>
                         </div>
                         {% endif %}
-
-                        <div class="form-stack">
-                            <h3 style="margin:0; font-size:18px;">رفع الوثائق القانونية</h3>
-                            <p style="color:#718096; font-size:14px; margin:0;">نقبل ملفات PDF أو صور عالية الجودة للسجل التجاري.</p>
-                            <div class="drop-zone" onclick="document.getElementById('doc-input').click()">
-                                <span>انقر هنا لتحميل الملف من جهازك</span>
-                                <input type="file" name="verification_doc" id="doc-input" hidden>
-                            </div>
+                        <div class="dropzone-area" onclick="document.getElementById('doc-input').click()">
+                            <span>انقر هنا لتحميل السجل التجاري (PDF)</span>
+                            <input type="file" name="verification_doc" id="doc-input" hidden>
                         </div>
                     </div>
 
@@ -211,17 +124,24 @@
             </form>
         </div>
     </div>
+{% endblock %}
 
+{% block extra_js %}
     <script>
         function openTab(evt, tabName) {
             let i, tabcontent, tablinks;
             tabcontent = document.getElementsByClassName("tab-content");
-            for (i = 0; i < tabcontent.length; i++) { tabcontent[i].classList.remove("active"); }
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+                tabcontent[i].classList.remove("active-tab");
+            }
             tablinks = document.getElementsByClassName("tab-btn");
-            for (i = 0; i < tablinks.length; i++) { tablinks[i].classList.remove("active"); }
-            document.getElementById(tabName).classList.add("active");
-            evt.currentTarget.classList.add("active");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+            document.getElementById(tabName).style.display = "block";
+            document.getElementById(tabName).classList.add("active-tab");
+            evt.currentTarget.className += " active";
         }
     </script>
-</body>
-</html>
+{% endblock %}
