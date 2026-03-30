@@ -1,0 +1,119 @@
+{% extends 'company/base_company.html' %}
+{% load static %}
+
+{% block title %}مراجعة المرشحين - خبرة{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/company/candidate_review.css' %}">
+    <style>
+        /* الحفاظ على تنسيقات المسافات الخاصة بكِ لضمان دقة الـ 96px */
+        .header-inner-content { 
+            max-width: 1450px !important; 
+            margin: 0 auto !important; 
+            width: 100% !important; 
+            display: flex !important; 
+            justify-content: space-between !important; 
+            padding: 0 96px !important;
+        }
+        .main-system-header { padding: 0 !important; }
+        
+        /* إضافة هامش علوي بسيط لكي لا يلتصق المحتوى بالهيدر */
+        .page-master-layout { margin-top: 30px; }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="page-master-layout">
+        <main class="main-flex-content">
+            
+            <aside class="sidebar-filters">
+                <form method="GET" action="{% url 'candidate_review' %}">
+                    <h3 class="sidebar-title">أدوات الفرز</h3>
+                    <div class="filter-unit">
+                        <label>بحث عام</label>
+                        <input type="text" name="search" placeholder="اسم الخريج أو مهارة..." class="f-input" value="{{ request.GET.search }}">
+                    </div>
+                    <div class="filter-unit">
+                        <label>نوع المهمة</label>
+                        <select name="status" class="f-select" onchange="this.form.submit()">
+                            <option value="all" {% if request.GET.status == 'all' %}selected{% endif %}>عرض الكل</option>
+                            <option value="opened" {% if request.GET.status == 'opened' %}selected{% endif %}>مهام نشطة</option>
+                            <option value="closed" {% if request.GET.status == 'closed' %}selected{% endif %}>مهام مؤرشفة</option>
+                        </select>
+                    </div>
+                    <div class="filter-unit">
+                        <label>تحديد المهمة</label>
+                        <select name="task" class="f-select" onchange="this.form.submit()">
+                            <option value="">عرض الكل</option>
+                            {% for task in company_tasks %}
+                                <option value="{{ task.id }}" {% if request.GET.task == task.id|stringformat:"i" %}selected{% endif %}>{{ task.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+            </aside>
+
+            <section class="results-area">
+                <h2 class="section-main-title">المرشحون المتقدمون</h2>
+                
+                <div class="candidates-grid">
+                    {% for evaluation in evaluations %}
+                    <div class="candidate-rect-card">
+                        <div class="card-upper">
+                            <div class="user-meta">
+                                <h4 class="name">{{ evaluation.submission.user.get_full_name }}</h4>
+                                <span class="task-name">مهمة: {{ evaluation.submission.task.title }}</span>
+                            </div>
+                            <div class="score-circle 
+                                {% if evaluation.technical_score >= 90 %}gold-glow
+                                {% elif evaluation.technical_score >= 75 %}green-glow
+                                {% else %}gray-glow{% endif %}">
+                                <span class="val">{{ evaluation.technical_score }}%</span>
+                                {% if evaluation.technical_score >= 96 %}<i class="crown">👑</i>{% endif %}
+                            </div>
+                        </div>
+                        <div class="ai-tags">
+                            <span class="tag">AI Verified</span>
+                            <span class="tag">إنجاز متقن</span>
+                        </div>
+                        <p class="ai-feedback">{{ evaluation.feedback|truncatechars:120 }}</p>
+                        <div class="card-btns">
+                            <button class="btn-interview">دعوة للمقابلة</button>
+                            <button class="btn-more">عرض المزيد</button>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p>لا يوجد مرشحون حالياً لهذه المهمة.</p>
+                    {% endfor %}
+                </div>
+
+                {% if ai_suggestions %}
+                <div class="ai-suggestions-divider">
+                    <span class="divider-text">اقتراحات الذكاء الاصطناعي للمهمة</span>
+                </div>
+
+                <div class="candidates-grid">
+                    {% for suggestion in ai_suggestions %}
+                    <div class="candidate-rect-card suggested-card">
+                        <div class="card-upper">
+                            <div class="user-meta">
+                                <h4 class="name">{{ suggestion.get_full_name }} <span class="gold-star">★</span></h4>
+                                <span class="task-name">مهارة مطابقة: {{ suggestion.profile.top_skill }}</span>
+                            </div>
+                        </div>
+                        <div class="ai-tags">
+                            <span class="tag-suggest">ترشيح ذكي</span>
+                        </div>
+                        <p class="ai-feedback">{{ suggestion.profile.bio|truncatechars:110|default:"مرشح يمتلك مهارات تقنية عالية تتناسب مع متطلبات هذه المهمة." }}</p>
+                        <div class="card-btns">
+                            <button class="btn-interview">إرسال دعوة</button>
+                            <button class="btn-more">الملف الشخصي</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </section>
+        </main>
+    </div>
+{% endblock %}

@@ -6,71 +6,69 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}منصة خبرة{% endblock %}</title>
-    
+
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{% static 'css/company/header.css' %}">
     
-    <link rel="stylesheet" href="{% static 'css/header.css' %}">
+    <style>
+        /* إجبار المتصفح على استخدام الخط العريض في الهيدر */
+        body { 
+            font-family: 'Cairo', sans-serif !important; 
+        }
+        .user-name-label { font-weight: 800 !important; }
+        .nav-link { font-weight: 700 !important; }
+    </style>
     
     {% block extra_css %}{% endblock %}
 </head>
 <body>
 
-    <header class="main-header">
-        <div class="header-container">
-            <div class="header-right">
+    <header class="main-system-header" dir="rtl">
+        <div class="header-inner-content">
+            
+            <div class="header-group-right">
                 <div class="logo-area">
-                    <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="خبرة" class="main-logo">
+                    <img src="{% static 'images/img_khebrah_logo_light.png' %}" alt="خبرة" class="khebrah-logo">
                 </div>
-
                 <div class="header-divider"></div>
-
-                <div class="language-switcher">
-                    <form action="{% url 'set_language' %}" method="post">
-                        {% csrf_token %}
-                        <input name="next" type="hidden" value="{{ request.get_full_path }}">
-                        <select name="language" onchange="this.form.submit()" class="lang-select">
-                            {% get_current_language as LANGUAGE_CODE %}
-                            {% get_available_languages as LANGUAGES %}
-                            {% for lang in LANGUAGES %}
-                                <option value="{{ lang.0 }}" {% if lang.0 == LANGUAGE_CODE %}selected{% endif %}>
-                                    {{ lang.1 }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </form>
-                </div>
-
-                <div class="header-divider"></div>
-                
                 <div class="system-date">
-                    <span class="date-value">{% now "Y/m/d" %}</span>
+                    <span class="date-text">{% now "Y/m/d" %}</span>
                 </div>
+                <nav class="nav-links-container">
+                    <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active-state{% endif %}">نظرة عامة</a>
+                    <a href="{% url 'candidate_review' %}" class="nav-link {% if request.resolver_match.url_name == 'candidate_review' %}active-state{% endif %}">المرشحون</a>
+                    <a href="{% url 'manage_tasks' %}" class="nav-link {% if request.resolver_match.url_name == 'manage_tasks' %}active-state{% endif %}">إدارة المهام</a>
+                </nav>
             </div>
 
-            <nav class="main-nav">
-                <a href="{% url 'home' %}" class="nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">نظرة عامة</a>
-                <a href="{% url 'manage_tasks' %}" class="nav-item {% if 'tasks' in request.path %}active{% endif %}">إدارة المهام</a>
-                <a href="#" class="nav-item">استكشاف الكوادر</a>
-            </nav>
-
-            <div class="header-left">
-                <div class="user-dropdown-container">
-                    <div class="dropdown-trigger" onclick="toggleDropdown()">
-                        <span class="arrow-icon">▼</span>
-                        <div class="user-details">
-                            <span class="u-name">{{ request.user.first_name|default:"اسم المنشأة" }}</span>
-                            <span class="u-role">مسؤول التوظيف</span>
-                        </div>
-                        <div class="u-avatar">{{ request.user.first_name|slice:":1"|upper }}</div>
+            <div class="header-group-left">
+                <div class="header-tools">
+                    <button class="lang-toggle-btn">EN</button>
+                    <div class="notifications-bell">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                        <span class="active-notif-dot"></span>
                     </div>
-                    
-                    <div class="dropdown-menu" id="userMenu">
-                        <div class="menu-items-wrapper">
-                            <a href="{% url 'home' %}" class="menu-item">الصفحة الرئيسية</a>
-                            <a href="{% url 'manage_tasks' %}" class="menu-item">إدارة المهام</a>
-                            <a href="{% url 'profile' %}" class="menu-item">بيانات المنشأة</a>
-                            <a href="{% url 'logout' %}" class="menu-item logout-link">تسجيل الخروج</a>
-                        </div>
+                </div>
+
+                <div class="user-control-panel" onclick="toggleUserMenu(event)">
+                    <span class="white-drop-arrow">▼</span>
+                    <div class="user-meta">
+                        <span class="user-name-label">{{ request.user.first_name|default:"نورة" }}</span>
+                        <span class="user-role-label">مسؤول التوظيف</span>
+                    </div>
+                    <div class="user-initials-avatar">
+                        {{ request.user.first_name|slice:":1"|upper|default:"N" }}
+                    </div>
+
+                    <div class="custom-dropdown-menu" id="userMenuContent">
+                        <a href="{% url 'profile' %}" class="drop-item">بيانات المنشأة والإعدادات</a>
+                        <a href="mailto:support@khebrah.com" class="drop-item">الدعم الفني</a>
+                        <div class="drop-divider"></div>
+                        <a href="{% url 'logout' %}" class="drop-item logout-accent">تسجيل الخروج</a>
                     </div>
                 </div>
             </div>
@@ -78,21 +76,26 @@
     </header>
 
     {% include 'includes/_messages.html' %}
-    {% block content %}
-    {% endblock %}
+
+    <main class="content-wrapper">
+        {% block content %}
+        {% endblock %}
+    </main>
 
     <script>
-        function toggleDropdown() {
-            document.getElementById("userMenu").classList.toggle("show");
+        function toggleUserMenu(event) {
+            event.stopPropagation();
+            const menu = document.getElementById("userMenuContent");
+            menu.classList.toggle("is-open");
         }
-        window.onclick = function(event) {
-            if (!event.target.closest('.user-dropdown-container')) {
-                const menu = document.getElementById("userMenu");
-                if (menu && menu.classList.contains('show')) {
-                    menu.classList.remove('show');
-                }
+        
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById("userMenuContent");
+            const panel = document.querySelector('.user-control-panel');
+            if (menu && panel && !panel.contains(event.target)) {
+                menu.classList.remove("is-open");
             }
-        }
+        });
     </script>
 
     {% block extra_js %}{% endblock %}

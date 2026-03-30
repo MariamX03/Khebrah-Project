@@ -1,0 +1,82 @@
+:root {
+    --khebrah-green: #008037;
+    --khebrah-bg: #f8fbf8; /* نفس خلفية الداشبورد */
+    --khebrah-border: #eef2ee;
+    --text-main: #2d3748;
+}
+
+body { background-color: var(--khebrah-bg); font-family: 'Cairo', sans-serif; margin: 0; }
+
+.profile-page-wrapper {
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 60px 60px; /* هوامش واسعة مثل الداشبورد */
+}
+
+.profile-main-header { margin-bottom: 35px; }
+.page-title { font-size: 26px; font-weight: 800; color: var(--text-main); }
+.page-subtitle { color: #718096; font-size: 14px; margin-top: 5px; }
+
+/* Tabs Navigation */
+.tabs-nav { display: flex; gap: 30px; margin-bottom: 30px; border-bottom: 2px solid #edf2f7; }
+.tab-btn {
+    background: none; border: none; padding: 15px 5px; font-family: 'Cairo';
+    font-weight: 700; font-size: 15px; color: #a0aec0; cursor: pointer; transition: 0.3s;
+    border-bottom: 3px solid transparent;
+}
+.tab-btn.active { color: var(--khebrah-green); border-bottom-color: var(--khebrah-green); }
+
+/* Master Card Design (نفس الداشبورد) */
+.master-profile-card {
+    background: white; border-radius: 25px; /* انحناء متناسق */
+    padding: 40px; border: 1px solid var(--khebrah-border);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+}
+
+.tab-content { display: none; }
+.active-tab { display: block; }
+
+/* Logo Section */
+.logo-identity-section { display: flex; align-items: center; gap: 40px; margin-bottom: 40px; }
+.logo-frame { 
+    width: 110px; height: 110px; border-radius: 22px; 
+    background: #f1f5f1; border: 2px dashed #cbd5e0;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.logo-frame img { width: 60%; height: 60%; object-fit: contain; display: block; opacity: 0.7; }
+
+/* Form Layout & Spacing (معالجة تلاصق الخانات) */
+.form-rows-stack { display: flex; flex-direction: column; gap: 40px; } /* مسافة 30 بكسل بين الصفوف */
+.dual-input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; } /* مسافة بين الخانتين المتجاورتين */
+
+.field-group label { display: block; font-weight: 700; font-size: 14px; color: var(--text-main); margin-bottom: 12px; }
+.field-group input, .field-group select, .field-group textarea {
+    width: 100%; padding: 14px 18px; border: 1.5px solid #edf2f7; border-radius: 12px;
+    font-family: 'Cairo'; font-size: 14px; outline: none; transition: 0.3s;
+}
+.field-group input:focus { border-color: var(--khebrah-green); background: #f9fffb; }
+
+.disabled-field input { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
+
+/* Buttons الموحدة */
+.btn-action-outline {
+    background: white; border: 1.5px solid #e2e8f0; border-radius: 10px;
+    padding: 10px 20px; font-weight: 700; font-family: 'Cairo'; cursor: pointer;
+}
+
+.btn-save-master {
+    background: var(--khebrah-green); color: white; border: none;
+    padding: 16px 50px; border-radius: 15px; font-weight: 800;
+    font-size: 16px; cursor: pointer; margin-top: 40px; width: fit-content;
+}
+
+/* Status Alerts */
+.status-alert { padding: 18px 25px; border-radius: 15px; margin-bottom: 30px; display: flex; align-items: center; gap: 15px; font-weight: 700; font-size: 14px; }
+.status-alert.warning { background: #fffaf0; color: #9c4221; border: 1px solid #feebc8; }
+.status-alert.info { background: #f0f9ff; color: #2b6cb0; border: 1px solid #bee3f8; }
+
+.dropzone-area {
+    border: 2px dashed #e2e8f0; padding: 60px; border-radius: 20px;
+    text-align: center; color: #718096; font-weight: 700; cursor: pointer; transition: 0.3s;
+}
+.dropzone-area:hover { border-color: var(--khebrah-green); background: #f9fffb; }
