@@ -108,6 +108,7 @@ class Submission(models.Model):
     STATUS_CHOICES = [
         ('not_started', 'Not Started'),
         ('in_progress', 'In Progress'),
+        ('draft', 'Draft'),          # حالة المسودة
         ('submitted', 'Submitted'),
         ('expired', 'Expired'),
         ('withdrawn', 'Withdrawn'),
@@ -119,6 +120,10 @@ class Submission(models.Model):
     # حالة المهمة
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
     
+    # المسودة
+    is_draft = models.BooleanField(default=False, help_text="هل هذا العمل حالياً مسودة؟")
+    draft_saves_count = models.PositiveIntegerField(default=0, help_text="عدد مرات الضغط على حفظ كمسودة")
+
     # تتبع الوقت
     start_time = models.DateTimeField(null=True, blank=True) # يُسجل عند الضغط على "ابدأ"
     submitted_at = models.DateTimeField(null=True, blank=True) # يُسجل عند الرفع الفعلي فقط
@@ -136,14 +141,6 @@ class Submission(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.task.title} ({self.status})"
-
-    # دالة مساعدة لحساب الوقت المستغرق برمجياً
-    def calculate_duration(self):
-        if self.start_time and self.submitted_at:
-            delta = self.submitted_at - self.start_time
-            self.time_spent = int(delta.total_seconds())
-            self.save()
-        return self.time_spent
 
 # 4. جدول التقييمات
 class Evaluation(models.Model):

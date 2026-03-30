@@ -33,11 +33,34 @@
                     {% endif %}
                 </div>
 
+
                 <div class="submission">
                     <h2>التسليم</h2>
-                    <textarea name="answer_text" placeholder="اكتب إجابتك هنا..." class="submission-text" required></textarea>
+                    <textarea name="answer_text" placeholder="اكتب إجابتك هنا..." class="submission-text">{{ submission.text_answer|default:'' }}</textarea>
+                    
+                    {% if submission.file_submission %}
+                        <p style="font-size: 0.9rem; color: #666;">
+                            ✅ يوجد ملف محفوظ مسبقاً: 
+                            <a href="{{ submission.file_submission.url }}" target="_blank" style="color: #008037;">عرض الملف</a>
+                        </p>
+                    {% endif %}
                     <input type="file" name="submission_file" class="file-upload">
-                    <button type="submit" class="btn-submit" id="submitBtn">تسليم المهمة</button>
+
+                    <div class="action-buttons" style="display: flex; gap: 15px; margin-top: 20px;">
+                        <button type="submit" name="action" value="save_and_exit" class="btn-save-exit" 
+                                style="background-color: #6c757d; color: white; border: none; padding: 12px 25px; border-radius: 12px; font-weight: 700; cursor: pointer; flex: 1;">
+                            💾 حفظ وإغلاق مؤقت
+                            {% if submission.draft_saves_count > 0 %}
+                                ({{ submission.draft_saves_count }})
+                            {% endif %}
+                        </button>
+
+                        <button type="submit" name="action" value="submit_final" class="btn-submit" id="submitBtn"
+                                style="background-color: #008037; color: white; border: none; padding: 12px 25px; border-radius: 12px; font-weight: 700; cursor: pointer; flex: 1;"
+                                onclick="return validateAndConfirm();">
+                            🚀 تسليم المهمة نهائياً
+                        </button>
+                    </div>
                 </div>
             </section>
         </form>
@@ -68,45 +91,50 @@
 
 {% block extra_js %}
     <script>
-        // 1. جلب الوقت المقدر من Django (نحوله لثواني)
-        // إذا لم يحدد الوقت، نضع افتراضياً ساعة واحدة (3600 ثانية)
+        // 1. جلب الحد الأقصى للمهمة (مثلاً 3600 ثانية)
         {% if task.estimated_time %}
-            let totalSeconds = {{ task.estimated_time.total_seconds|floatformat:0 }};
+            let totalLimit = {{ task.estimated_time.total_seconds|floatformat:0 }};
         {% else %}
-            let totalSeconds = 3600; 
+            let totalLimit = 3600; 
         {% endif %}
 
-        let secondsRemaining = totalSeconds;
-        let secondsElapsed = 0; // لغرض الحساب في قاعدة البيانات
+        // 2. جلب ما استهلكه المستخدم سابقاً من قاعدة البيانات
+        let alreadySpent = {{ submission.time_spent|default:0 }};
+
+        // 3. الوقت المتبقي الفعلي (الذي سيظهر في الشاشة)
+        let secondsRemaining = totalLimit - alreadySpent;
+
+        if (secondsRemaining <= 0) {
+            secondsRemaining = 0;
+        }
+
+        let currentSessionSpent = 0; // الثواني التي يقضيها "الآن" في هذه الصفحة
 
         const timerDisplay = document.getElementById('timer');
         const timeInput = document.getElementById('time_spent_input');
 
         const countdown = setInterval(() => {
-            if (secondsRemaining <= 0) {
-                clearInterval(countdown);
-                alert("انتهى الوقت المحدد للمهمة!");
-                // اختياري: يمكنك تفعيل التسليم التلقائي هنا
-                // document.getElementById('taskForm').submit();
-                return;
+            // التناقص (للوقت المتبقي)
+            if (secondsRemaining > 0) {
+                secondsRemaining--;
             }
-
-            secondsRemaining--;
-            secondsElapsed++; // نحسب كم قضى المستخدم فعلياً
             
-            // تحويل الثواني المتبقية إلى صيغة HH:MM:SS
+            // التزايد (للوقت الذي سيُرسل لقاعدة البيانات)
+            currentSessionSpent++; 
+
+            // تحديث الحقل المخفي ليرسل "فقط" وقت هذه الجلسة
+            timeInput.value = currentSessionSpent;
+
+            // تحويل secondsRemaining إلى صيغة HH:MM:SS للعرض
             const hrs = Math.floor(secondsRemaining / 3600);
             const mins = Math.floor((secondsRemaining % 3600) / 60);
             const secs = secondsRemaining % 60;
             
             timerDisplay.textContent = 
                 `${hrs.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
-            
-            timeInput.value = secondsElapsed;
 
-            // تغيير لون العداد للأحمر إذا بقي أقل من 5 دقائق
             if (secondsRemaining < 300) {
-                timerDisplay.style.color = "#d9534f";
+                timerDisplay.style.color = "#d9534f"; // أحمر إذا بقي أقل من 5 دقائق
             }
         }, 1000);
 
@@ -143,6 +171,15 @@
             document.getElementById('withdrawModal').style.display = "none";
         }
 
+        function validateAndConfirm() {
+            const text = document.querySelector('textarea[name="answer_text"]').value.trim();
+            if (text === "") {
+                alert("لا يمكنك تسليم مهمة فارغة! اكتب إجابتك أولاً أو احفظها كمسودة.");
+                return false;
+            }
+            return confirm('هل أنت متأكد من التسليم النهائي؟ لن تتمكن من التعديل بعد ذلك.');
+        }
+
         // إغلاق الـ Modal عند الضغط خارجها
         window.onclick = function(event) {
             let modal = document.getElementById('withdrawModal');
@@ -153,6 +190,10 @@
 
         // تحديث متغير الإرسال عند الانسحاب أيضاً لمنع تنبيه المتصفح
         document.querySelector('#withdrawModal form').onsubmit = function() {
+            submitting = true; 
+        };
+
+        document.getElementById('taskForm').onsubmit = () => { 
             submitting = true; 
         };
 

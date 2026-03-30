@@ -14,7 +14,6 @@ import json
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-
 import google.generativeai as genai
 
 # -----------------------------------------
@@ -307,30 +306,43 @@ def task_list_view(request):
         'current_diff': difficulty
     })
 
+
 @login_required
 def task_session_view(request, task_id):
     task = get_object_or_404(Task, id=task_id)
     submission = get_object_or_404(Submission, user=request.user, task=task)
 
     if request.method == 'POST':
-        submission.text_answer = request.POST.get('answer_text')
-        submission.file_submission = request.FILES.get('submission_file')
-        submission.submitted_at = timezone.now() # تسجيل وقت التسليم الفعلي
-        submission.status = 'submitted' # تحويل الحالة
-        file = request.FILES.get('submission_file')
-
-        # حساب الوقت المستغرق برمجياً بدلاً من الاعتماد الكلي على العداد
-        submission.calculate_duration() 
-        submission.save()
+        action = request.POST.get('action') 
         
-        if file:
-            max_size = 5 * 1024 * 1024  # 5MB
-            if file.size > max_size:
-                messages.error(request, "حجم الملف كبير جداً! الحد الأقصى هو 5 ميجابايت.")
-                return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
+        # تحديث البيانات المشتركة (النص، الملف، والوقت التراكمي)
+        submission.text_answer = request.POST.get('answer_text')
+        if request.FILES.get('submission_file'):
+            submission.file_submission = request.FILES.get('submission_file')
 
-        messages.success(request, "تم تسليم المهمة بنجاح، سيتم تقييمك قريباً.")
-        return redirect('task_list')
+        try:
+            current_session_seconds = int(request.POST.get('time_spent', 0))
+            submission.time_spent += current_session_seconds
+        except: pass
+
+        # الحالة الأولى: حفظ وإغلاق (المسودة)
+        if action == 'save_and_exit':
+            submission.status = 'draft'
+            submission.is_draft = True
+            submission.draft_saves_count += 1
+            submission.save()
+            messages.success(request, "تم حفظ عملك كمسودة، يمكنك العودة في أي وقت.")
+            return redirect('task_list') # الخروج للقائمة
+
+        # الحالة الثانية: التسليم النهائي
+        elif action == 'submit_final':
+            # (اختياري) التحقق من حجم الملف هنا
+            submission.submitted_at = timezone.now()
+            submission.status = 'submitted'
+            submission.is_draft = False
+            submission.save()
+            messages.success(request, "تم تسليم المهمة بنجاح، فخورون بجهدك!")
+            return redirect('task_list')
 
     return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
 
@@ -370,6 +382,11 @@ def evaluate_submission_with_gemini(submission_id):
     المهمة: {task.title}
     الوصف: {task.description}
     إجابة الخريج: {submission.answer_text}
+    الوقت الفعلي المستغرق: {submission.time_spent // 60} دقيقة.
+    عدد مرات حفظ المسودة: {submission.draft_saves_count} مرة.
+
+    (ملاحظة للمقيم: كثرة المسودات مع وقت طويل قد تدل على دقة عالية أو تردد، 
+    وقلة المسودات مع وقت قصير جداً قد تدل على سرعة أو استعجال).
     
     رد بصيغة JSON فقط بالعربية:
     {{
