@@ -34,60 +34,8 @@
 /* زر "إضافة مهمة جديدة" - أبيض ويتحول للأخضر */
 .btn-white-action {
     background: white;
-<<<<<<< HEAD
-    border-radius: 20px;
-    padding: 25px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-    border: 1px solid #f0f0f0;
-}
-
-.khebrah-table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: right;
-}
-
-.khebrah-table th {
-    padding: 15px;
-    color: #008037;
-    border-bottom: 2px solid #f2f9f2;
-}
-
-.khebrah-table td {
-    padding: 18px 15px;
-    border-bottom: 1px solid #f9f9f9;
-}
-
-.task-title {
-    font-weight: 700;
-    color: #333;
-}
-
-.status-tag.active {
-    color: #2f855a;
-    background: #f0fff4;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-}
-
-.action-icon-btn {
-    text-decoration: none !important;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 16px;
-    margin-left: 10px;
-}
-
-.btn-create-elevated {
-    background-color: #008037;
-    color: white;
-    border: none;
-=======
     color: var(--primary-green);
     border: 2px solid var(--primary-green);
->>>>>>> norah-work
     padding: 12px 25px;
     border-radius: 12px;
     font-weight: 700;
@@ -106,42 +54,6 @@
     box-shadow: 0 5px 15px rgba(0, 128, 55, 0.15);
 }
 
-<<<<<<< HEAD
-.current-page {
-    font-size: 0.9rem;
-    color: #666;
-    margin: 0 10px;
-}
-
-/* حالة نشطة (أخضر) */
-.status-tag.active {
-    color: #2f855a;
-    background: #f0fff4;
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-/* حالة مؤرشفة (رمادي) */
-.status-tag.archived {
-    color: #718096;
-    background: #edf2f7;
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-/* حالة منتهية أو مغلقة (أحمر) */
-.status-tag.expired, .status-tag.closed {
-    color: #c53030;
-    background: #fff5f5;
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-=======
 /* أزرار الفلترة - مأخوذة من جمالية 172 */
 .filter-pills {
     display: flex;
@@ -238,5 +150,4 @@
 .action-icon-btn:hover {
     transform: scale(1.2);
     filter: grayscale(0);
->>>>>>> norah-work
 }

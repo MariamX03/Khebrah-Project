@@ -11,9 +11,6 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
-<<<<<<< HEAD
-import google.generativeai as genai
-=======
 from django.db.models import Q, Avg
 from django.http import HttpResponse
 from django.conf import settings
@@ -21,7 +18,6 @@ from django.conf import settings
 from rest_framework import viewsets, request
 from .models import User, Task, Submission, Evaluation
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
->>>>>>> 6f5f09593507123e6936bdea5060e4c7d2c700d6
 
 # -----------------------------------------
 # -----------------------------------------

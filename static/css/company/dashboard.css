@@ -8,13 +8,6 @@
     --text-dark: #2d3748;
 }
 
-<<<<<<< HEAD
-/* إعادة تهيئة */
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { background-color: var(--soft-green-bg); font-family: 'Cairo', sans-serif; direction: rtl; color: #2d3748; }
-
-
-=======
 /* تنظيف شامل: حذف أي تعارض مع الهيدر */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { 
@@ -23,7 +16,6 @@ body {
     direction: rtl; 
     color: var(--text-dark); 
 }
->>>>>>> norah-work
 
 /* الحاوية الرئيسية: نضمن تطابق العرض 100% مع الهيدر المرجعي */
 .dashboard-wrapper { 
@@ -89,25 +81,6 @@ body {
 .s-value { font-size: 36px; font-weight: 800; color: var(--primary-green); }
 .s-link { display: block; margin-top: 10px; font-size: 11px; color: var(--primary-green); font-weight: 700; opacity: 0.7; }
 
-<<<<<<< HEAD
-.bottom-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 30px; }
-.data-card { background: white; padding: 30px; border-radius: 25px; border: 1px solid #e1e8e1; min-height: 300px; }
-.card-head h4 { color: var(--primary-green); font-weight: 800; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px; margin-bottom: 20px; }
-.empty-msg { color: #a0aec0; text-align: center; padding-top: 70px; font-size: 14px; }
-
-
-@media (max-width: 1024px) {
-    .stats-grid { grid-template-columns: repeat(2, 1fr); } /* عمودين في الجهاز اللوحي */
-    .bottom-grid { grid-template-columns: 1fr; } /* عمود واحد للبطاقات السفلية */
-}
-
-@media (max-width: 600px) {
-    .stats-grid { grid-template-columns: 1fr; } /* عمود واحد في الجوال */
-    .hero-card { flex-direction: column; text-align: center; gap: 20px; }
-    .main-header { padding: 0 20px; }
-    .dashboard-wrapper { padding: 30px 20px; }
-}
-=======
 /* تمييز صندوق الجودة بدون توهج مشع */
 .stat-box.highlight { 
     border: 2px solid var(--accent-green); 
@@ -132,4 +105,3 @@ body {
 .activity-item { font-size: 13px; padding: 12px 0; border-bottom: 1px dashed #eee; color: #4a5568; list-style: none; }
 .score-small { font-weight: 800; color: var(--primary-green); }
 .empty-msg { color: #a0aec0; text-align: center; padding-top: 80px; font-size: 14px; }
->>>>>>> norah-work

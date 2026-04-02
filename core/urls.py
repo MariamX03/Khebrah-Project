@@ -26,6 +26,8 @@ urlpatterns = [
     # 2. روابط الشركة (Company)
     path('dashboard/', views.dashboard_view, name='dashboard'),
     path('tasks/manage/', views.manage_tasks_view, name='manage_tasks'),
+    path('candidates/review/', views.candidate_review_view, name='candidate_review'),
+    path('company/profile/', views.company_profile, name='company_profile'),
     
     # لاحظ هنا: مسار واحد للإنشاء والتعديل (إذا وجد ID فهو تعديل، وإذا لم يوجد فهو إنشاء)
     path('tasks/create/', views.create_task_view, name='create_task'),
