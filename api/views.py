@@ -19,6 +19,13 @@ from rest_framework import viewsets, request
 from .models import User, Task, Submission, Evaluation
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
 
+import requests
+import os
+from dotenv import load_dotenv
+
+# تحميل المتغيرات من ملف .env
+load_dotenv()
+
 # -----------------------------------------
 # -----------------------------------------
 
@@ -316,7 +323,6 @@ def candidate_review_view(request):
 
     # 5. فلترة حسب البحث بالاسم
     if search_query:
-        from django.db.models import Q
         evaluations = evaluations.filter(
             Q(submission__user__first_name__icontains=search_query) |
             Q(submission__user__last_name__icontains=search_query)
@@ -461,6 +467,9 @@ def task_session_view(request, task_id):
             submission.status = 'submitted'
             submission.is_draft = False
             submission.save()
+            # ---  الاستدعاء التقييم من AI ---
+            evaluate_submission_with_gemini(submission.id)
+
             messages.success(request, "تم تسليم المهمة بنجاح، فخورون بجهدك!")
             return redirect('task_list')
 
@@ -487,54 +496,67 @@ def withdraw_task(request, task_id):
 # -----------------------------------------
 
 def evaluate_submission_with_gemini(submission_id):
-    submission = Submission.objects.get(id=submission_id)
-    task = submission.task
-    
-    # إعداد المفتاح (يفضل وضعه في settings.py لاحقاً)
-    #genai.configure(api_key="AIzaSy...")
-    
-    # اختيار الموديل السريع والمجاني
-    model = genai.GenerativeModel('gemini-1.5-flash',
-                              generation_config={"response_mime_type": "application/json"})
-    
-    prompt = f"""
-    بصفتك مقيم تقني في منصة 'خبرة'، قيم هذه الإجابة:
-    المهمة: {task.title}
-    الوصف: {task.description}
-    إجابة الخريج: {submission.answer_text}
-    الوقت الفعلي المستغرق: {submission.time_spent // 60} دقيقة.
-    عدد مرات حفظ المسودة: {submission.draft_saves_count} مرة.
-
-    (ملاحظة للمقيم: كثرة المسودات مع وقت طويل قد تدل على دقة عالية أو تردد، 
-    وقلة المسودات مع وقت قصير جداً قد تدل على سرعة أو استعجال).
-    
-    رد بصيغة JSON فقط بالعربية:
-    {{
-      "score": "رقم من 100",
-      "feedback_summary": "رسالة تحفيزية",
-      "strengths": "3 نقاط قوة مفصولة بفاصلة",
-      "improvements": "نقطتي تطوير مفصولة بفاصلة"
-    }}
-    """
-
     try:
-        response = model.generate_content(prompt)
-        result = json.loads(response.text)
+        submission = Submission.objects.get(id=submission_id)
+        task = submission.task
         
-        # حفظ النتائج في قاعدة البيانات
-        evaluation, created = Evaluation.objects.update_or_create(
-            submission=submission,
-            defaults={
-                'score': int(result.get('score', 0)),
-                'feedback_summary': result.get('feedback_summary', ''),
-                'strengths': result.get('strengths', ''),
-                'improvements': result.get('improvements', ''),
-                'ai_raw_response': response.text
-            }
-        )
-        return evaluation
+        # 1. الإعدادات (يفضل وضع المفتاح في settings.py لاحقاً)
+        API_KEY = os.getenv('GEMINI_API_KEY') 
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key={API_KEY}"
+
+        if not API_KEY:
+            print("❌ خطأ: لم يتم العثور على مفتاح API في ملف .env")
+            return None
+
+        # 2. تجهيز البرومبت بناءً على بيانات الطالب الحقيقية
+        prompt = f"""
+        بصفتك مقيم تقني في منصة 'خبرة'، قيم هذه الإجابة:
+        المهمة: {task.title}
+        وصف المهمة: {task.description}
+        إجابة الطالب: {submission.text_answer}
+        
+        أعطني النتيجة بصيغة JSON حصراً تحتوي على المفاتيح التالية: 
+        score (رقم من 100)، 
+        feedback (رسالة تحفيزية)، 
+        strengths (قائمة نصوص)، 
+        improvements (قائمة نصوص).
+        """
+
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}]
+        }
+        headers = {'Content-Type': 'application/json'}
+
+        # 3. الاتصال بـ Gemini
+        response = requests.post(url, headers=headers, data=json.dumps(payload))
+        
+        if response.status_code == 200:
+            raw_text = response.json()['candidates'][0]['content']['parts'][0]['text']
+            clean_json = raw_text.replace('```json', '').replace('```', '').strip()
+            result = json.loads(clean_json)
+
+            # 4. حفظ النتائج في جدول Evaluation
+            # تحويل القوائم إلى نصوص مفصولة بفاصلة لتناسب الموديل
+            strengths_str = ", ".join(result.get('strengths', []))
+            improvements_str = ", ".join(result.get('improvements', []))
+
+            evaluation, created = Evaluation.objects.update_or_create(
+                submission=submission,
+                defaults={
+                    'score': int(result.get('score', 0)),
+                    'feedback_summary': result.get('feedback', ''),
+                    'strengths': strengths_str,
+                    'improvements': improvements_str,
+                    'ai_raw_response': raw_text
+                }
+            )
+            return evaluation
+        else:
+            print(f"Gemini API Error: {response.status_code}")
+            return None
+
     except Exception as e:
-        print(f"Gemini Error: {e}")
+        print(f"Error in evaluation: {e}")
         return None
 
 
