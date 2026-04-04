@@ -449,7 +449,8 @@ def task_session_view(request, task_id):
         try:
             current_session_seconds = int(request.POST.get('time_spent', 0))
             submission.time_spent += current_session_seconds
-        except: pass
+        except: 
+            pass
 
         # الحالة الأولى: حفظ وإغلاق (المسودة)
         if action == 'save_and_exit':
@@ -458,7 +459,7 @@ def task_session_view(request, task_id):
             submission.draft_saves_count += 1
             submission.save()
             messages.success(request, "تم حفظ عملك كمسودة، يمكنك العودة في أي وقت.")
-            return redirect('task_list') # الخروج للقائمة
+            return redirect('task_list') 
 
         # الحالة الثانية: التسليم النهائي
         elif action == 'submit_final':
@@ -467,8 +468,12 @@ def task_session_view(request, task_id):
             submission.status = 'submitted'
             submission.is_draft = False
             submission.save()
+
             # ---  الاستدعاء التقييم من AI ---
             evaluate_submission_with_gemini(submission.id)
+
+            # 🔥 حساب المقاييس السلوكية
+            submission.calculate_behavioral_metrics()
 
             messages.success(request, "تم تسليم المهمة بنجاح، فخورون بجهدك!")
             return redirect('task_list')
@@ -485,8 +490,10 @@ def withdraw_task(request, task_id):
         reason = request.POST.get('reason')
         submission.withdrawal_reason = reason if reason else "لم يتم ذكر سبب محدد"
         submission.submitted_at = timezone.now()
-        
         submission.save()
+        
+        # 🔥 حساب المقاييس السلوكية عند الانسحاب
+        submission.calculate_behavioral_metrics()
         messages.info(request, "تم تسجيل انسحابك من المهمة بنجاح.")
         
     return redirect('task_list')

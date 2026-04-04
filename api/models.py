@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
+from datetime import timedelta
 
 # 1. جدول المستخدمين المخصص
 class User(AbstractUser):
@@ -44,7 +45,6 @@ class Task(models.Model):
         verbose_name="نوع المهمة"
     )
 
-    # الحقل الجديد: مستوى الصعوبة
     DIFFICULTY_CHOICES = [
         ('easy', 'سهل'),
         ('medium', 'متوسط'),
@@ -58,6 +58,12 @@ class Task(models.Model):
     is_archived = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    estimated_time = models.DurationField(
+        help_text="الوقت المقدر لإنهاء المهمة (مثلاً: 02:00:00 لساعتين)",
+        null=True, 
+        blank=True
+    )
+
     def __str__(self):
         return self.title
 
@@ -69,7 +75,6 @@ class Task(models.Model):
     # حالة المهمة 
     @property
     def smart_status(self):
-        from django.utils import timezone
         today = timezone.now().date()
         
         # ترتيب الأولوية: الأرشفة أولاً، ثم الموعد النهائي، ثم الحالة اليدوية
@@ -94,13 +99,6 @@ class Task(models.Model):
             days = delta.days
             return days if days > 0 else 0
         return 0
-    
-    # نستخدم DurationField لتخزين الوقت (ساعات/دقائق)
-    estimated_time = models.DurationField(
-        help_text="الوقت المقدر لإنهاء المهمة (مثلاً: 02:00:00 لساعتين)",
-        null=True, 
-        blank=True
-    )
 
 
 # 3. جدول التسليمات
@@ -142,6 +140,99 @@ class Submission(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.task.title} ({self.status})"
 
+    # -----------------------------
+    #   دوال حساب المقاييس
+    # -----------------------------
+
+    # 1. الالتزام بالمواعيد
+    def calc_adherence_score(self):
+        if not self.submitted_at or not self.task.deadline:
+            return 0
+        
+        delta = self.task.deadline - self.submitted_at.date()
+
+        if delta.days >= 1:
+            return 10
+        elif delta.days == 0:
+            return 7
+        else:
+            return 0
+
+    # 2. احترافية الانسحاب
+    def calc_withdrawal_score(self):
+        if self.status == 'withdrawn' and self.start_time:
+            total_days = (self.task.deadline - self.start_time.date()).days
+            used_days = (timezone.now().date() - self.start_time.date()).days
+
+            if total_days <= 0:
+                return 0
+
+            ratio = used_days / total_days
+
+            if ratio <= 0.1:
+                return 10
+            elif ratio >= 0.9:
+                return 2
+            else:
+                return 5
+
+        if self.status == 'expired':
+            return 0
+
+        return None
+
+    # 3. سرعة الإنجاز
+    def calc_completion_speed(self):
+        if not self.submitted_at or not self.start_time or not self.task.estimated_time:
+            return None
+        
+        actual = self.submitted_at - self.start_time
+        avg = self.task.estimated_time
+
+        return round(actual.total_seconds() / avg.total_seconds(), 2)
+
+    # 4. المثابرة
+    def calc_persistence_index(self):
+        return self.draft_saves_count
+
+    # 5. الجدية والتركيز
+    def calc_focus_score(self):
+        if not self.start_time or not self.created_at:
+            return None
+        
+        delta = self.start_time - self.created_at
+        minutes = delta.total_seconds() / 60
+
+        if minutes <= 5:
+            return 10
+        elif minutes <= 60:
+            return 7
+        else:
+            return 3
+
+
+    # -----------------------------
+    #   دالة تجميع وتخزين المقاييس
+    # -----------------------------
+    def calculate_behavioral_metrics(self):
+        evaluation, created = Evaluation.objects.get_or_create(submission=self)
+
+        evaluation.adherence_score = self.calc_adherence_score()
+        evaluation.withdrawal_score = self.calc_withdrawal_score()
+        evaluation.completion_speed_ratio = self.calc_completion_speed()
+        evaluation.persistence_index = self.calc_persistence_index()
+        evaluation.focus_dedication_score = self.calc_focus_score()
+
+        # مثال لحساب soft_score
+        scores = [
+            evaluation.adherence_score or 0,
+            evaluation.withdrawal_score or 0,
+            evaluation.focus_dedication_score or 0,
+        ]
+        evaluation.soft_score = sum(scores)
+
+        evaluation.save()
+
 # 4. جدول التقييمات
 class Evaluation(models.Model):
     submission = models.OneToOneField(Submission, on_delete=models.CASCADE, related_name='evaluation')
@@ -151,6 +242,13 @@ class Evaluation(models.Model):
     technical_score = models.IntegerField(default=0)
     soft_score = models.IntegerField(default=0)
     
+    # المقاييس السلوكية الجديدة
+    adherence_score = models.FloatField(null=True, blank=True)
+    withdrawal_score = models.FloatField(null=True, blank=True)
+    completion_speed_ratio = models.FloatField(null=True, blank=True)
+    persistence_index = models.FloatField(null=True, blank=True)
+    focus_dedication_score = models.FloatField(null=True, blank=True)
+
     # التغذية الراجعة (Feedback) - متوافقة مع الـ Tags في HTML
     feedback_summary = models.TextField(null=True, blank=True) # الرسالة التحفيزية (أداء رائع!)
     strengths = models.TextField(null=True, blank=True) # يتم تخزينها كنص مفصول بفاصلة: "تنظيم، سرعة، دقة"
@@ -162,7 +260,6 @@ class Evaluation(models.Model):
     
     evaluated_at = models.DateTimeField(auto_now_add=True)
 
-    # دالة لتحويل نص "نقاط القوة" إلى قائمة ليعرضها الـ Template كـ Tags
     @property
     def strengths_list(self):
         if self.strengths:
