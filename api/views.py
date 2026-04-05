@@ -1,4 +1,4 @@
-import json
+import json, requests, re, os
 import google.generativeai as genai
 from datetime import timedelta
 
@@ -19,8 +19,6 @@ from rest_framework import viewsets, request
 from .models import User, Task, Submission, Evaluation
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
 
-import requests
-import os
 from dotenv import load_dotenv
 
 # تحميل المتغيرات من ملف .env
@@ -491,7 +489,7 @@ def withdraw_task(request, task_id):
         submission.withdrawal_reason = reason if reason else "لم يتم ذكر سبب محدد"
         submission.submitted_at = timezone.now()
         submission.save()
-        
+
         # 🔥 حساب المقاييس السلوكية عند الانسحاب
         submission.calculate_behavioral_metrics()
         messages.info(request, "تم تسجيل انسحابك من المهمة بنجاح.")
@@ -505,59 +503,81 @@ def withdraw_task(request, task_id):
 def evaluate_submission_with_gemini(submission_id):
     try:
         submission = Submission.objects.get(id=submission_id)
-        task = submission.task
+        task_type = submission.task.task_type
         
         # 1. الإعدادات (يفضل وضع المفتاح في settings.py لاحقاً)
         API_KEY = os.getenv('GEMINI_API_KEY') 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key={API_KEY}"
-
+        print(f"DEBUG: API Key used is: {API_KEY[:5]}****")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
+        
         if not API_KEY:
             print("❌ خطأ: لم يتم العثور على مفتاح API في ملف .env")
             return None
+        
+        # تحديد البرومبت بناءً على النوع
+        if task_type == 'code':
+            role = "مبرمج"
+            criteria = "صحة المنطق، كفاءة الكود، ونظافة التنسيق."
+        elif task_type == 'design':
+            role = "مصمم UI/UX خبير"
+            criteria = "تجربة المستخدم، تناسق الألوان، والإبداع."
+        elif task_type == 'text':
+            role = "محرر محتوى محترف"
+            criteria = "قوة الأسلوب، القواعد اللغوية، ووضوح الرسالة."
+        else:
+            # احتياطياً في حال وجد نوع غير معروف
+            role = "خبير تقني"
+            criteria = "الدقة والمهنية في التنفيذ."
 
         # 2. تجهيز البرومبت بناءً على بيانات الطالب الحقيقية
         prompt = f"""
-        بصفتك مقيم تقني في منصة 'خبرة'، قيم هذه الإجابة:
-        المهمة: {task.title}
-        وصف المهمة: {task.description}
+        بصفتك {role}، قيم إجابة الطالب التالية للمهمة '{submission.task.title}':
         إجابة الطالب: {submission.text_answer}
         
-        أعطني النتيجة بصيغة JSON حصراً تحتوي على المفاتيح التالية: 
-        score (رقم من 100)، 
-        feedback (رسالة تحفيزية)، 
-        strengths (قائمة نصوص)، 
-        improvements (قائمة نصوص).
+        معايير التقييم الأساسية: {criteria}
+        
+        أعطني النتيجة بصيغة JSON حصراً تحتوي على:
+        score (رقم من 100), feedback, strengths (قائمة), improvements (قائمة).
         """
 
         payload = {
-            "contents": [{"parts": [{"text": prompt}]}]
+            "contents": [{
+                "parts": [{"text": prompt}]
+            }]
         }
+
+        print(f"DEBUG Payload: {json.dumps(payload, indent=2)}")
         headers = {'Content-Type': 'application/json'}
 
         # 3. الاتصال بـ Gemini
         response = requests.post(url, headers=headers, data=json.dumps(payload))
         
         if response.status_code == 200:
-            raw_text = response.json()['candidates'][0]['content']['parts'][0]['text']
-            clean_json = raw_text.replace('```json', '').replace('```', '').strip()
-            result = json.loads(clean_json)
+            res_json = response.json()
+            raw_text = res_json['candidates'][0]['content']['parts'][0]['text']
 
-            # 4. حفظ النتائج في جدول Evaluation
-            # تحويل القوائم إلى نصوص مفصولة بفاصلة لتناسب الموديل
-            strengths_str = ", ".join(result.get('strengths', []))
-            improvements_str = ", ".join(result.get('improvements', []))
+            json_match = re.search(r'\{.*\}', raw_text, re.DOTALL)
+            if json_match:
+                result = json.loads(json_match.group())
+            
+                # تحويل القوائم إلى نصوص مفصولة بفاصلة
+                strengths_str = ", ".join(result.get('strengths', []))
+                improvements_str = ", ".join(result.get('improvements', []))
 
-            evaluation, created = Evaluation.objects.update_or_create(
-                submission=submission,
-                defaults={
-                    'score': int(result.get('score', 0)),
-                    'feedback_summary': result.get('feedback', ''),
-                    'strengths': strengths_str,
-                    'improvements': improvements_str,
-                    'ai_raw_response': raw_text
-                }
-            )
-            return evaluation
+                evaluation, created = Evaluation.objects.update_or_create(
+                    submission=submission,
+                    defaults={
+                        'score': int(result.get('score', 0)),
+                        'feedback_summary': result.get('feedback', ''),
+                        'strengths': strengths_str,
+                        'improvements': improvements_str,
+                        'ai_raw_response': raw_text
+                    }
+                )
+                return evaluation
+            else:
+                print ("لم يتم العثور على JSON في رد الذكاء الاصطناعي")
+
         else:
             print(f"Gemini API Error: {response.status_code}")
             return None

@@ -123,9 +123,11 @@ class Submission(models.Model):
     draft_saves_count = models.PositiveIntegerField(default=0, help_text="عدد مرات الضغط على حفظ كمسودة")
 
     # تتبع الوقت
+    created_at = models.DateTimeField(auto_now_add=True, null=True)
     start_time = models.DateTimeField(null=True, blank=True) # يُسجل عند الضغط على "ابدأ"
     submitted_at = models.DateTimeField(null=True, blank=True) # يُسجل عند الرفع الفعلي فقط
     time_spent = models.IntegerField(default=0, help_text="الوقت الفعلي المستغرق بالثواني")
+    
 
     # مخرجات التسليم
     text_answer = models.TextField(null=True, blank=True)
@@ -149,6 +151,9 @@ class Submission(models.Model):
         if not self.submitted_at or not self.task.deadline:
             return 0
         
+        task_deadline = self.task.deadline
+        submission_date = self.submitted_at.date()
+
         delta = self.task.deadline - self.submitted_at.date()
 
         if delta.days >= 1:
@@ -186,29 +191,28 @@ class Submission(models.Model):
         if not self.submitted_at or not self.start_time or not self.task.estimated_time:
             return None
         
-        actual = self.submitted_at - self.start_time
-        avg = self.task.estimated_time
+        actual_duration = self.submitted_at - self.start_time
+        estimated_duration = self.task.estimated_time
 
-        return round(actual.total_seconds() / avg.total_seconds(), 2)
+        try:
+            ratio = actual_duration.total_seconds() / estimated_duration.total_seconds()
+            
+            if 0.7 <= ratio <= 1.1:
+                return 10  # التزام ممتاز بالوقت
+            elif ratio < 0.5:
+                return 6   # سرعة مبالغ فيها قد تشير لعدم الدقة
+            else:
+                return 4   # تأخير عن الوقت المقدر
+        except ZeroDivisionError:
+            return 0
+
+
 
     # 4. المثابرة
     def calc_persistence_index(self):
         return self.draft_saves_count
 
-    # 5. الجدية والتركيز
-    def calc_focus_score(self):
-        if not self.start_time or not self.created_at:
-            return None
-        
-        delta = self.start_time - self.created_at
-        minutes = delta.total_seconds() / 60
-
-        if minutes <= 5:
-            return 10
-        elif minutes <= 60:
-            return 7
-        else:
-            return 3
+    
 
 
     # -----------------------------
@@ -221,13 +225,11 @@ class Submission(models.Model):
         evaluation.withdrawal_score = self.calc_withdrawal_score()
         evaluation.completion_speed_ratio = self.calc_completion_speed()
         evaluation.persistence_index = self.calc_persistence_index()
-        evaluation.focus_dedication_score = self.calc_focus_score()
 
         # مثال لحساب soft_score
         scores = [
             evaluation.adherence_score or 0,
             evaluation.withdrawal_score or 0,
-            evaluation.focus_dedication_score or 0,
         ]
         evaluation.soft_score = sum(scores)
 
@@ -247,7 +249,6 @@ class Evaluation(models.Model):
     withdrawal_score = models.FloatField(null=True, blank=True)
     completion_speed_ratio = models.FloatField(null=True, blank=True)
     persistence_index = models.FloatField(null=True, blank=True)
-    focus_dedication_score = models.FloatField(null=True, blank=True)
 
     # التغذية الراجعة (Feedback) - متوافقة مع الـ Tags في HTML
     feedback_summary = models.TextField(null=True, blank=True) # الرسالة التحفيزية (أداء رائع!)
