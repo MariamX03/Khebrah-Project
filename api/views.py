@@ -427,47 +427,6 @@ def task_list_view(request):
         'current_diff': difficulty
     })
 
-
-# @login_required
-# def task_session_view(request, task_id):
-#     task = get_object_or_404(Task, id=task_id)
-#     submission = get_object_or_404(Submission, user=request.user, task=task)
-
-#     if request.method == 'POST':
-#         action = request.POST.get('action') 
-        
-#         # تحديث البيانات المشتركة (النص، الملف، والوقت التراكمي)
-#         submission.text_answer = request.POST.get('answer_text')
-#         if request.FILES.get('submission_file'):
-#             submission.file_submission = request.FILES.get('submission_file')
-
-#         try:
-#             current_session_seconds = int(request.POST.get('time_spent', 0))
-#             submission.time_spent += current_session_seconds
-#         except: pass
-
-#         # الحالة الأولى: حفظ وإغلاق (المسودة)
-#         if action == 'save_and_exit':
-#             submission.status = 'draft'
-#             submission.is_draft = True
-#             submission.draft_saves_count += 1
-#             submission.save()
-#             messages.success(request, "تم حفظ عملك كمسودة، يمكنك العودة في أي وقت.")
-#             return redirect('task_list') # الخروج للقائمة
-
-#         # الحالة الثانية: التسليم النهائي
-#         elif action == 'submit_final':
-#             # (اختياري) التحقق من حجم الملف هنا
-#             submission.submitted_at = timezone.now()
-#             submission.status = 'submitted'
-#             submission.is_draft = False
-#             submission.save()
-#             messages.success(request, "تم تسليم المهمة بنجاح، فخورون بجهدك!")
-#             return redirect('task_list')
-
-#     return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
-
-
 @login_required
 def task_session_view(request, task_id):
     task = get_object_or_404(Task, id=task_id)
