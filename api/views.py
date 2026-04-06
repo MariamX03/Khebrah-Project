@@ -1,7 +1,6 @@
 import json, requests, re, os
 import google.generativeai as genai
 from datetime import timedelta
-
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
