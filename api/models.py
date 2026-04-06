@@ -2,6 +2,15 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
+from django.core.validators import FileExtensionValidator # جديد
+from django.core.exceptions import ValidationError # جديد
+
+
+# دالة مخصصة للتحقق من حجم الملف (الحد الأقصى 5 ميجابايت)
+def validate_file_size(value):
+    filesize = value.size
+    if filesize > 5 * 1024 * 1024:  # 5MB
+        raise ValidationError("حجم الملف كبير جداً! الحد الأقصى المسموح به هو 5 ميجابايت.")
 
 # 1. جدول المستخدمين المخصص
 class User(AbstractUser):

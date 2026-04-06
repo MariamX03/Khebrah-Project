@@ -11,17 +11,13 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
-<<<<<<< HEAD
 import google.generativeai as genai
-=======
 from django.db.models import Q, Avg
 from django.http import HttpResponse
 from django.conf import settings
-
 from rest_framework import viewsets, request
 from .models import User, Task, Submission, Evaluation
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
->>>>>>> 6f5f09593507123e6936bdea5060e4c7d2c700d6
 
 # -----------------------------------------
 # -----------------------------------------
@@ -446,8 +442,7 @@ def task_session_view(request, task_id):
         try:
             current_session_seconds = int(request.POST.get('time_spent', 0))
             submission.time_spent += current_session_seconds
-        except: 
-            pass
+        except: pass
 
         # 2. التحقق من صحة البيانات (القيود التي وضعناها في الـ Model)
         try:
@@ -466,8 +461,8 @@ def task_session_view(request, task_id):
             submission.is_draft = True
             submission.draft_saves_count += 1
             submission.save()
-            messages.success(request, "تم حفظ عملك كمسودة، يمكنك العودة في أي وقت.")
-            return redirect('task_list') # الخروج للقائمة
+            messages.success(request, "تم حفظ المسودة بنجاح.")
+            return redirect('task_list')
 
         elif action == 'submit_final':
             # التأكد من وجود ملف أو نص عند التسليم النهائي
@@ -479,6 +474,10 @@ def task_session_view(request, task_id):
             submission.status = 'submitted'
             submission.is_draft = False
             submission.save()
+            
+            # استدعاء تقييم الذكاء الاصطناعي (Gemini) تلقائياً بعد الحفظ
+            # evaluate_submission_with_gemini(submission.id) 
+
             messages.success(request, "تم تسليم المهمة بنجاح، فخورون بجهدك!")
             return redirect('task_list')
 
