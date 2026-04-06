@@ -2,14 +2,6 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
-from django.core.validators import FileExtensionValidator
-from django.core.exceptions import ValidationError 
-
-# دالة مخصصة للتحقق من حجم الملف (الحد الأقصى 5 ميجابايت)
-def validate_file_size(value):
-    filesize = value.size
-    if filesize > 5 * 1024 * 1024:  # 5MB
-        raise ValidationError("حجم الملف كبير جداً! الحد الأقصى المسموح به هو 5 ميجابايت.")
 
 # 1. جدول المستخدمين المخصص
 class User(AbstractUser):
@@ -52,7 +44,6 @@ class Task(models.Model):
         verbose_name="نوع المهمة"
     )
 
-    # الحقل الجديد: مستوى الصعوبة
     DIFFICULTY_CHOICES = [
         ('easy', 'سهل'),
         ('medium', 'متوسط'),
@@ -66,6 +57,12 @@ class Task(models.Model):
     is_archived = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    estimated_time = models.DurationField(
+        help_text="الوقت المقدر لإنهاء المهمة (مثلاً: 02:00:00 لساعتين)",
+        null=True, 
+        blank=True
+    )
+
     def __str__(self):
         return self.title
 
@@ -77,7 +74,6 @@ class Task(models.Model):
     # حالة المهمة 
     @property
     def smart_status(self):
-        from django.utils import timezone
         today = timezone.now().date()
         
         # ترتيب الأولوية: الأرشفة أولاً، ثم الموعد النهائي، ثم الحالة اليدوية
@@ -102,13 +98,6 @@ class Task(models.Model):
             days = delta.days
             return days if days > 0 else 0
         return 0
-    
-    # نستخدم DurationField لتخزين الوقت (ساعات/دقائق)
-    estimated_time = models.DurationField(
-        help_text="الوقت المقدر لإنهاء المهمة (مثلاً: 02:00:00 لساعتين)",
-        null=True, 
-        blank=True
-    )
 
 
 # 3. جدول التسليمات
@@ -133,9 +122,11 @@ class Submission(models.Model):
     draft_saves_count = models.PositiveIntegerField(default=0, help_text="عدد مرات الضغط على حفظ كمسودة")
 
     # تتبع الوقت
+    created_at = models.DateTimeField(auto_now_add=True, null=True)
     start_time = models.DateTimeField(null=True, blank=True) # يُسجل عند الضغط على "ابدأ"
     submitted_at = models.DateTimeField(null=True, blank=True) # يُسجل عند الرفع الفعلي فقط
     time_spent = models.IntegerField(default=0, help_text="الوقت الفعلي المستغرق بالثواني")
+    
 
     # مخرجات التسليم
     text_answer = models.TextField(null=True, blank=True)
@@ -161,7 +152,6 @@ class Submission(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.task.title} ({self.status})"
 
-
 # 4. جدول التقييمات
 class Evaluation(models.Model):
     submission = models.OneToOneField(Submission, on_delete=models.CASCADE, related_name='evaluation')
@@ -171,6 +161,12 @@ class Evaluation(models.Model):
     technical_score = models.IntegerField(default=0)
     soft_score = models.IntegerField(default=0)
     
+    # المقاييس السلوكية الجديدة
+    adherence_score = models.FloatField(null=True, blank=True)
+    withdrawal_score = models.FloatField(null=True, blank=True)
+    completion_speed_ratio = models.FloatField(null=True, blank=True)
+    persistence_index = models.FloatField(null=True, blank=True)
+
     # التغذية الراجعة (Feedback) - متوافقة مع الـ Tags في HTML
     feedback_summary = models.TextField(null=True, blank=True) # الرسالة التحفيزية (أداء رائع!)
     strengths = models.TextField(null=True, blank=True) # يتم تخزينها كنص مفصول بفاصلة: "تنظيم، سرعة، دقة"
@@ -182,7 +178,6 @@ class Evaluation(models.Model):
     
     evaluated_at = models.DateTimeField(auto_now_add=True)
 
-    # دالة لتحويل نص "نقاط القوة" إلى قائمة ليعرضها الـ Template كـ Tags
     @property
     def strengths_list(self):
         if self.strengths:

@@ -32,7 +32,7 @@
             <div class="user-control-panel" onclick="toggleUserMenu(event)">
                 <span class="white-drop-arrow">▼</span>
                 <div class="user-meta">
-                    <span class="user-name-label">{{ request.user.first_name|default:"نورة" }}</span>
+                    <span class="user-name-label">{{ request.user.company_name|default:"شركة جديدة" }}</span>
                     <span class="user-role-label">مسؤول التوظيف</span>
                 </div>
                 <div class="user-initials-avatar">

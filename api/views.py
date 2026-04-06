@@ -1,4 +1,4 @@
-import json
+import json, requests, re, os
 import google.generativeai as genai
 from datetime import timedelta
 
@@ -11,7 +11,9 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
+<<<<<<< HEAD
 import google.generativeai as genai
+=======
 from django.db.models import Q, Avg
 from django.http import HttpResponse
 from django.conf import settings
@@ -19,6 +21,7 @@ from django.conf import settings
 from rest_framework import viewsets, request
 from .models import User, Task, Submission, Evaluation
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
+>>>>>>> 6f5f09593507123e6936bdea5060e4c7d2c700d6
 
 # -----------------------------------------
 # -----------------------------------------
@@ -317,7 +320,6 @@ def candidate_review_view(request):
 
     # 5. فلترة حسب البحث بالاسم
     if search_query:
-        from django.db.models import Q
         evaluations = evaluations.filter(
             Q(submission__user__first_name__icontains=search_query) |
             Q(submission__user__last_name__icontains=search_query)
@@ -444,7 +446,8 @@ def task_session_view(request, task_id):
         try:
             current_session_seconds = int(request.POST.get('time_spent', 0))
             submission.time_spent += current_session_seconds
-        except: pass
+        except: 
+            pass
 
         # 2. التحقق من صحة البيانات (القيود التي وضعناها في الـ Model)
         try:
@@ -463,8 +466,8 @@ def task_session_view(request, task_id):
             submission.is_draft = True
             submission.draft_saves_count += 1
             submission.save()
-            messages.success(request, "تم حفظ المسودة بنجاح.")
-            return redirect('task_list')
+            messages.success(request, "تم حفظ عملك كمسودة، يمكنك العودة في أي وقت.")
+            return redirect('task_list') # الخروج للقائمة
 
         elif action == 'submit_final':
             # التأكد من وجود ملف أو نص عند التسليم النهائي
@@ -476,10 +479,6 @@ def task_session_view(request, task_id):
             submission.status = 'submitted'
             submission.is_draft = False
             submission.save()
-            
-            # استدعاء تقييم الذكاء الاصطناعي (Gemini) تلقائياً بعد الحفظ
-            # evaluate_submission_with_gemini(submission.id) 
-
             messages.success(request, "تم تسليم المهمة بنجاح، فخورون بجهدك!")
             return redirect('task_list')
 
@@ -496,8 +495,10 @@ def withdraw_task(request, task_id):
         reason = request.POST.get('reason')
         submission.withdrawal_reason = reason if reason else "لم يتم ذكر سبب محدد"
         submission.submitted_at = timezone.now()
-        
         submission.save()
+
+        # 🔥 حساب المقاييس السلوكية عند الانسحاب
+        submission.calculate_behavioral_metrics()
         messages.info(request, "تم تسجيل انسحابك من المهمة بنجاح.")
         
     return redirect('task_list')
@@ -507,54 +508,89 @@ def withdraw_task(request, task_id):
 # -----------------------------------------
 
 def evaluate_submission_with_gemini(submission_id):
-    submission = Submission.objects.get(id=submission_id)
-    task = submission.task
-    
-    # إعداد المفتاح (يفضل وضعه في settings.py لاحقاً)
-    #genai.configure(api_key="AIzaSy...")
-    
-    # اختيار الموديل السريع والمجاني
-    model = genai.GenerativeModel('gemini-1.5-flash',
-                              generation_config={"response_mime_type": "application/json"})
-    
-    prompt = f"""
-    بصفتك مقيم تقني في منصة 'خبرة'، قيم هذه الإجابة:
-    المهمة: {task.title}
-    الوصف: {task.description}
-    إجابة الخريج: {submission.answer_text}
-    الوقت الفعلي المستغرق: {submission.time_spent // 60} دقيقة.
-    عدد مرات حفظ المسودة: {submission.draft_saves_count} مرة.
-
-    (ملاحظة للمقيم: كثرة المسودات مع وقت طويل قد تدل على دقة عالية أو تردد، 
-    وقلة المسودات مع وقت قصير جداً قد تدل على سرعة أو استعجال).
-    
-    رد بصيغة JSON فقط بالعربية:
-    {{
-      "score": "رقم من 100",
-      "feedback_summary": "رسالة تحفيزية",
-      "strengths": "3 نقاط قوة مفصولة بفاصلة",
-      "improvements": "نقطتي تطوير مفصولة بفاصلة"
-    }}
-    """
-
     try:
-        response = model.generate_content(prompt)
-        result = json.loads(response.text)
+        submission = Submission.objects.get(id=submission_id)
+        task_type = submission.task.task_type
         
-        # حفظ النتائج في قاعدة البيانات
-        evaluation, created = Evaluation.objects.update_or_create(
-            submission=submission,
-            defaults={
-                'score': int(result.get('score', 0)),
-                'feedback_summary': result.get('feedback_summary', ''),
-                'strengths': result.get('strengths', ''),
-                'improvements': result.get('improvements', ''),
-                'ai_raw_response': response.text
-            }
-        )
-        return evaluation
+        # 1. الإعدادات (يفضل وضع المفتاح في settings.py لاحقاً)
+        API_KEY = os.getenv('GEMINI_API_KEY') 
+        print(f"DEBUG: API Key used is: {API_KEY[:5]}****")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
+        
+        if not API_KEY:
+            print("❌ خطأ: لم يتم العثور على مفتاح API في ملف .env")
+            return None
+        
+        # تحديد البرومبت بناءً على النوع
+        if task_type == 'code':
+            role = "مبرمج"
+            criteria = "صحة المنطق، كفاءة الكود، ونظافة التنسيق."
+        elif task_type == 'design':
+            role = "مصمم UI/UX خبير"
+            criteria = "تجربة المستخدم، تناسق الألوان، والإبداع."
+        elif task_type == 'text':
+            role = "محرر محتوى محترف"
+            criteria = "قوة الأسلوب، القواعد اللغوية، ووضوح الرسالة."
+        else:
+            # احتياطياً في حال وجد نوع غير معروف
+            role = "خبير تقني"
+            criteria = "الدقة والمهنية في التنفيذ."
+
+        # 2. تجهيز البرومبت بناءً على بيانات الطالب الحقيقية
+        prompt = f"""
+        بصفتك {role}، قيم إجابة الطالب التالية للمهمة '{submission.task.title}':
+        إجابة الطالب: {submission.text_answer}
+        
+        معايير التقييم الأساسية: {criteria}
+        
+        أعطني النتيجة بصيغة JSON حصراً تحتوي على:
+        score (رقم من 100), feedback, strengths (قائمة), improvements (قائمة).
+        """
+
+        payload = {
+            "contents": [{
+                "parts": [{"text": prompt}]
+            }]
+        }
+
+        print(f"DEBUG Payload: {json.dumps(payload, indent=2)}")
+        headers = {'Content-Type': 'application/json'}
+
+        # 3. الاتصال بـ Gemini
+        response = requests.post(url, headers=headers, data=json.dumps(payload))
+        
+        if response.status_code == 200:
+            res_json = response.json()
+            raw_text = res_json['candidates'][0]['content']['parts'][0]['text']
+
+            json_match = re.search(r'\{.*\}', raw_text, re.DOTALL)
+            if json_match:
+                result = json.loads(json_match.group())
+            
+                # تحويل القوائم إلى نصوص مفصولة بفاصلة
+                strengths_str = ", ".join(result.get('strengths', []))
+                improvements_str = ", ".join(result.get('improvements', []))
+
+                evaluation, created = Evaluation.objects.update_or_create(
+                    submission=submission,
+                    defaults={
+                        'score': int(result.get('score', 0)),
+                        'feedback_summary': result.get('feedback', ''),
+                        'strengths': strengths_str,
+                        'improvements': improvements_str,
+                        'ai_raw_response': raw_text
+                    }
+                )
+                return evaluation
+            else:
+                print ("لم يتم العثور على JSON في رد الذكاء الاصطناعي")
+
+        else:
+            print(f"Gemini API Error: {response.status_code}")
+            return None
+
     except Exception as e:
-        print(f"Gemini Error: {e}")
+        print(f"Error in evaluation: {e}")
         return None
 
 
