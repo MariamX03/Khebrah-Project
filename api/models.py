@@ -2,8 +2,8 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
-from django.core.validators import FileExtensionValidator # جديد
-from django.core.exceptions import ValidationError # جديد
+from django.core.validators import FileExtensionValidator 
+from django.core.exceptions import ValidationError
 
 
 # دالة مخصصة للتحقق من حجم الملف (الحد الأقصى 5 ميجابايت)
