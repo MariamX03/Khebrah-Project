@@ -2,6 +2,8 @@ import json, requests, re, os
 import google.generativeai as genai
 from datetime import timedelta
 
+from django.db.models import Sum
+
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
@@ -484,17 +486,87 @@ def withdraw_task(request, task_id):
     submission = get_object_or_404(Submission, user=request.user, task_id=task_id)
     
     if request.method == 'POST':
+        # 1. تحديث الحالة والسبب
         submission.status = 'withdrawn'
         reason = request.POST.get('reason')
         submission.withdrawal_reason = reason if reason else "لم يتم ذكر سبب محدد"
         submission.submitted_at = timezone.now()
         submission.save()
 
-        # 🔥 حساب المقاييس السلوكية عند الانسحاب
+        # 2. استدعاء دالة روان (لتحسب الدرجة بناءً على التواريخ)
         submission.calculate_behavioral_metrics()
-        messages.info(request, "تم تسجيل انسحابك من المهمة بنجاح.")
+
+        # 3. (اختياري) إذا أردتِ تطبيق خصمك الإضافي الخاص (مثلاً 25 نقطة للانسحاب المتأخر)
+        # يمكنك تعديل الـ withdrawal_score يدوياً هنا بعد حسبة روان
+        evaluation = submission.evaluation
+        # هنا دمجنا عملك: لو روان أعطت درجة منخفضة، نؤكد ذلك بخصم إضافي لو كان الوقت متأخراً
+        if evaluation.withdrawal_score <= 5: 
+             process_withdrawal_logic(submission, 'late')
+
+        messages.info(request, "تم تسجيل معدل الانضباط وتحديث سجلك المهني.")
         
-    return redirect('task_list')
+    return redirect('graduate_dashboard')
+
+
+
+@login_required
+def graduate_dashboard_view(request):
+    if request.user.role != 'graduate':
+        return redirect('home')
+
+    # جلب جميع المحاولات
+    submissions = Submission.objects.filter(user=request.user).select_related('task', 'evaluation').order_by('-created_at')
+
+    # تقسيم المهام حسب الحالات
+    completed_tasks = submissions.filter(status='submitted')
+    draft_tasks = submissions.filter(status='draft')
+    withdrawn_tasks = submissions.filter(status='withdrawn')
+
+    # 1. حسبة رصيد الإنجاز (كل 4 ساعات من time_spent = يوم خبرة)
+    # استخدمنا time_spent لأنه الحقل الموجود في قاعدة بياناتك
+    total_hours = completed_tasks.aggregate(Sum('time_spent'))['time_spent__sum'] or 0
+    experience_days = total_hours / 4
+
+    # 2. حسبة مؤشر التقدم (بناءً على أيام الخبرة)
+    goal_days = 30 
+    progress_percent = min(int((experience_days / goal_days) * 100), 100)
+
+    # 3. جلب الإحصائيات المتبقية للعرض
+    total_completed = completed_tasks.count()
+    latest_eval = Evaluation.objects.filter(submission__user=request.user).last()
+
+    context = {
+        'completed_tasks': completed_tasks,
+        'draft_tasks': draft_tasks,
+        'withdrawn_tasks': withdrawn_tasks,
+        'progress_percent': progress_percent,
+        'total_completed': total_completed,
+        'experience_days': experience_days,
+        'latest_eval': latest_eval,
+    }
+    return render(request, 'graduate/dashboard.html', context)
+
+
+# دالة لمعالجة "معدل الانضباط" عند اتخاذ قرار الانسحاب
+def process_withdrawal_logic(submission, stage):
+    """
+    تُستدعى هذه الدالة عند قيام الطالب بالانسحاب لتحديد الخصم من مؤشر الاحترافية.
+    stage: 'early', 'mid', 'late'
+    """
+    penalties = {
+        'early': 2,   # انسحاب مبكر (خسارة بسيطة)
+        'mid': 10,    # انسحاب منتصف الطريق (خسارة متوسطة)
+        'late': 25    # انسحاب متأخر (خسارة كبيرة)
+    }
+    
+    penalty = penalties.get(stage, 5)
+    
+    # تحديث مؤشر الاحترافية في التقييم المرتبط بالانسحاب
+    if hasattr(submission, 'evaluation'):
+        submission.evaluation.withdrawal_score -= penalty
+        submission.evaluation.save()
+
+
 
 # -----------------------------------------
 # Gemini

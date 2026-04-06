@@ -42,6 +42,7 @@ urlpatterns = [
     path('task/session/<int:task_id>/', views.task_session_view, name='task_session'),
     path('task/withdraw/<int:task_id>/', views.withdraw_task, name='withdraw_task'),
     path('profile/', views.profile_view, name='profile'),
+    path('graduate/progress/', views.graduate_dashboard_view, name='graduate_progress'),
 ]
 
 # ربط ملفات الميديا والستايل

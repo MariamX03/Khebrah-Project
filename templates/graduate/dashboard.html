@@ -1,0 +1,145 @@
+{% extends 'graduate/base_graduate.html' %}
+{% load static %}
+
+{% block title %}سجل الإنجازات المهنية - خبرة{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/graduate/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="results-wrapper">
+
+    <section class="hero-progress">
+        <h1 class="hero-title">مرحباً بك، {{ request.user.first_name|default:request.user.username }}</h1>
+        <p class="hero-subtitle">تحليل الأداء المهني ومستوى الخبرة التراكمية في منصة خبرة.</p>
+        
+        <div class="progress-container">
+            <div class="progress-fill" style="--progress-width: {{ progress_percent|default:0 }}%;"></div>
+        </div>
+        
+        <div class="progress-stats">
+            <span>الإنجاز العام: {{ progress_percent|default:0 }}%</span>
+            <span>رصيد الخبرة: {{ experience_days|floatformat:0 }} أيام</span>
+            <span>المهام المكتملة: {{ total_completed|default:0 }}</span>
+        </div>
+
+        {% if latest_eval and latest_eval.feedback_summary %}
+        <div class="ai-insight">
+            <div class="ai-text">
+                <strong>توجيه مهني:</strong> {{ latest_eval.feedback_summary|truncatewords:20 }}
+            </div>
+        </div>
+        {% else %}
+        <div class="ai-insight">
+            <div class="ai-text">
+                ✨ <strong>تحفيز:</strong> ابدأ الآن؛ فالساعة التي تمنحها لمهارتك اليوم، هي التي ستصنع الفارق غداً.
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <div class="behavioral-status-bar">
+        <div class="status-item">
+            <span class="status-label">معدل الالتزام</span>
+            <span class="status-value">{{ behavioral_stats.avg_adherence|default:0|floatformat:1 }}/10</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">سرعة التنفيذ</span>
+            <span class="status-value">{{ behavioral_stats.avg_speed|default:0|floatformat:1 }}/10</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">مؤشر المثابرة</span>
+            <span class="status-value">{{ behavioral_stats.avg_persistence|default:0|floatformat:0 }} حفظ</span>
+        </div>
+    </div>
+
+    <nav class="nav-tabs">
+        <div class="tab-link active" onclick="openTab(event, 'completed')">المهام المنجزة</div>
+        <div class="tab-link" onclick="openTab(event, 'withdrawn')">معدل الانضباط</div>
+        <div class="tab-link" onclick="openTab(event, 'drafts')">المسودات</div>
+    </nav>
+
+    <div id="completed" class="tab-content-item">
+        {% for sub in completed_tasks %}
+        <div class="task-history-card">
+            <div class="task-info">
+                <h3>{{ sub.task.title }}</h3>
+                <small>تاريخ التسليم: {{ sub.submitted_at|date:"Y/m/d" }}</small>
+            </div>
+            <div class="score-area">
+                <div class="status-pill status-complete">
+                    مكتملة {{ sub.evaluation.score }}%
+                </div>
+                {% if sub.evaluation.adherence_score %}
+                <span class="sub-metric">الالتزام: {{ sub.evaluation.adherence_score|floatformat:0 }}/10</span>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+            <div class="empty-state">لا توجد مهام مكتملة حالياً.</div>
+        {% endfor %}
+    </div>
+
+    <div id="withdrawn" class="tab-content-item section-hidden">
+        {% for sub in withdrawn_tasks %}
+        <div class="task-history-card">
+            <div class="task-info">
+                <h3>{{ sub.task.title }}</h3>
+                <p class="withdrawal-note"><strong>السبب:</strong> {{ sub.withdrawal_reason }}</p>
+            </div>
+            <div class="score-area">
+                {% if sub.evaluation.withdrawal_score >= 8 %}
+                    <div class="status-pill status-withdrawn-high">قرار احترافي 🛡️</div>
+                {% elif sub.evaluation.withdrawal_score >= 5 %}
+                    <div class="status-pill status-withdrawn-high">انسحاب مبكر</div>
+                {% else %}
+                    <div class="status-pill status-withdrawn-low">انسحاب متأخر ⚠️</div>
+                {% endif %}
+                
+                <span class="professional-index">الانضباط: {{ sub.evaluation.withdrawal_score|floatformat:0 }}/10</span>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">سجل الانضباط خالٍ من الملاحظات.</div>
+        {% endfor %}
+    </div>
+
+    <div id="drafts" class="tab-content-item section-hidden">
+        {% for sub in draft_tasks %}
+        <div class="task-history-card">
+            <div class="task-info">
+                <h3>{{ sub.task.title }}</h3>
+                <small>آخر تحديث: {{ sub.updated_at|date:"Y/m/d" }}</small>
+            </div>
+            <div class="score-area">
+                <a href="{% url 'task_session' sub.task.id %}" class="status-pill status-draft">
+                    استكمال التنفيذ ←
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">لا توجد مسودات حالية.</div>
+        {% endfor %}
+    </div>
+
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openTab(evt, tabName) {
+        var i, tabcontent, tablinks;
+        tabcontent = document.getElementsByClassName("tab-content-item");
+        for (i = 0; i < tabcontent.length; i++) {
+            tabcontent[i].classList.add("section-hidden");
+        }
+        tablinks = document.getElementsByClassName("tab-link");
+        for (i = 0; i < tablinks.length; i++) {
+            tablinks[i].classList.remove("active");
+        }
+        document.getElementById(tabName).classList.remove("section-hidden");
+        evt.currentTarget.classList.add("active");
+    }
+</script>
+{% endblock %}
