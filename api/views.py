@@ -13,18 +13,13 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
+import google.generativeai as genai
 from django.db.models import Q, Avg
 from django.http import HttpResponse
 from django.conf import settings
-
 from rest_framework import viewsets, request
 from .models import User, Task, Submission, Evaluation
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
-
-from dotenv import load_dotenv
-
-# تحميل المتغيرات من ملف .env
-load_dotenv()
 
 # -----------------------------------------
 # -----------------------------------------
@@ -432,7 +427,6 @@ def task_list_view(request):
         'current_diff': difficulty
     })
 
-
 @login_required
 def task_session_view(request, task_id):
     task = get_object_or_404(Task, id=task_id)
@@ -441,44 +435,56 @@ def task_session_view(request, task_id):
     if request.method == 'POST':
         action = request.POST.get('action') 
         
-        # تحديث البيانات المشتركة (النص، الملف، والوقت التراكمي)
+        # 1. استقبال البيانات وتجهيزها (دون حفظ)
         submission.text_answer = request.POST.get('answer_text')
-        if request.FILES.get('submission_file'):
-            submission.file_submission = request.FILES.get('submission_file')
+        new_file = request.FILES.get('submission_file')
+        if new_file:
+            submission.file_submission = new_file
 
         try:
             current_session_seconds = int(request.POST.get('time_spent', 0))
             submission.time_spent += current_session_seconds
-        except: 
-            pass
+        except: pass
 
-        # الحالة الأولى: حفظ وإغلاق (المسودة)
+        # 2. التحقق من صحة البيانات (القيود التي وضعناها في الـ Model)
+        try:
+            # هذا السطر سيفحص حجم وصيغة الملف المرفوع
+            submission.full_clean() 
+        except ValidationError as e:
+            # تحويل أخطاء الـ Model إلى رسائل تظهر للمستخدم
+            for field, errors in e.message_dict.items():
+                for error in errors:
+                    messages.error(request, error)
+            return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
+
+        # 3. معالجة الحفظ بناءً على نوع الزر
         if action == 'save_and_exit':
             submission.status = 'draft'
             submission.is_draft = True
             submission.draft_saves_count += 1
             submission.save()
-            messages.success(request, "تم حفظ عملك كمسودة، يمكنك العودة في أي وقت.")
-            return redirect('task_list') 
+            messages.success(request, "تم حفظ المسودة بنجاح.")
+            return redirect('task_list')
 
-        # الحالة الثانية: التسليم النهائي
         elif action == 'submit_final':
-            # (اختياري) التحقق من حجم الملف هنا
+            # التأكد من وجود ملف أو نص عند التسليم النهائي
+            if not submission.text_answer and not submission.file_submission:
+                messages.error(request, "لا يمكنك تسليم مهمة فارغة!")
+                return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
+
             submission.submitted_at = timezone.now()
             submission.status = 'submitted'
             submission.is_draft = False
             submission.save()
-
-            # ---  الاستدعاء التقييم من AI ---
-            evaluate_submission_with_gemini(submission.id)
-
-            # 🔥 حساب المقاييس السلوكية
-            submission.calculate_behavioral_metrics()
+            
+            # استدعاء تقييم الذكاء الاصطناعي (Gemini) تلقائياً بعد الحفظ
+            # evaluate_submission_with_gemini(submission.id) 
 
             messages.success(request, "تم تسليم المهمة بنجاح، فخورون بجهدك!")
             return redirect('task_list')
 
     return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
+
 
 # الانسحاب
 @login_required
