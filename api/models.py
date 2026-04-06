@@ -1,3 +1,6 @@
+import os
+import uuid
+from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.conf import settings
@@ -11,6 +14,13 @@ def validate_file_size(value):
     filesize = value.size
     if filesize > 5 * 1024 * 1024:  # 5MB
         raise ValidationError("حجم الملف كبير جداً! الحد الأقصى المسموح به هو 5 ميجابايت.")
+    
+# دالة لتوليد مسار واسم فريد للملف
+def get_file_path(instance, filename):
+    ext = filename.split('.')[-1] # جلب الامتداد (pdf أو zip)
+    filename = f"{uuid.uuid4()}.{ext}" # تغيير الاسم إلى UUID عشوائي
+    # تخزين الملف في مجلد يحمل تاريخ اليوم (مثلاً: submissions/2026/04/uuid.pdf)
+    return os.path.join('submissions', timezone.now().strftime('%Y/%m/%d'), filename)
 
 # 1. جدول المستخدمين المخصص
 class User(AbstractUser):
@@ -141,12 +151,13 @@ class Submission(models.Model):
     text_answer = models.TextField(null=True, blank=True)
 
     # إضافة الـ Validators
+    # التعديل هنا في حقل upload_to
     file_submission = models.FileField(
-        upload_to='submissions/%Y/%m/', 
+        upload_to=get_file_path, # نمرر الدالة التي أنشأناها هنا
         null=True, 
         blank=True,
         validators=[
-            FileExtensionValidator(allowed_extensions=['pdf', 'zip']), # الصيغ المقترحة
+            FileExtensionValidator(allowed_extensions=['pdf', 'zip']),
             validate_file_size # الحجم المقترح
         ],
         help_text="المسموح: PDF أو ZIP فقط بحد أقصى 5MB"
