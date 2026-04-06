@@ -2,6 +2,14 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
+from django.core.validators import FileExtensionValidator
+from django.core.exceptions import ValidationError 
+
+# دالة مخصصة للتحقق من حجم الملف (الحد الأقصى 5 ميجابايت)
+def validate_file_size(value):
+    filesize = value.size
+    if filesize > 5 * 1024 * 1024:  # 5MB
+        raise ValidationError("حجم الملف كبير جداً! الحد الأقصى المسموح به هو 5 ميجابايت.")
 
 # 1. جدول المستخدمين المخصص
 class User(AbstractUser):
@@ -113,10 +121,10 @@ class Submission(models.Model):
         ('expired', 'Expired'),
         ('withdrawn', 'Withdrawn'),
     ]
-
+    
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='submissions')
-    
+
     # حالة المهمة
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
     
@@ -131,7 +139,18 @@ class Submission(models.Model):
 
     # مخرجات التسليم
     text_answer = models.TextField(null=True, blank=True)
-    file_submission = models.FileField(upload_to='submissions/', null=True, blank=True) 
+
+    # إضافة الـ Validators
+    file_submission = models.FileField(
+        upload_to='submissions/%Y/%m/', 
+        null=True, 
+        blank=True,
+        validators=[
+            FileExtensionValidator(allowed_extensions=['pdf', 'zip']), # الصيغ المقترحة
+            validate_file_size # الحجم المقترح
+        ],
+        help_text="المسموح: PDF أو ZIP فقط بحد أقصى 5MB"
+    )
     
     # حالات خاصة
     withdrawal_reason = models.TextField(null=True, blank=True)
@@ -141,6 +160,7 @@ class Submission(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.task.title} ({self.status})"
+
 
 # 4. جدول التقييمات
 class Evaluation(models.Model):
