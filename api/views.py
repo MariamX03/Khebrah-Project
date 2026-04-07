@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
-from django.db.models import Q, Avg
+from django.db.models import Q, Avg, Sum
 from django.http import HttpResponse
 from django.conf import settings
 
@@ -439,10 +439,11 @@ def task_session_view(request, task_id):
     if request.method == 'POST':
         action = request.POST.get('action') 
         
-        # تحديث البيانات المشتركة (النص، الملف، والوقت التراكمي)
+        # 1. استقبال البيانات وتجهيزها (دون حفظ)
         submission.text_answer = request.POST.get('answer_text')
-        if request.FILES.get('submission_file'):
-            submission.file_submission = request.FILES.get('submission_file')
+        new_file = request.FILES.get('submission_file')
+        if new_file:
+            submission.file_submission = new_file
 
         try:
             current_session_seconds = int(request.POST.get('time_spent', 0))
@@ -450,7 +451,19 @@ def task_session_view(request, task_id):
         except: 
             pass
 
-        # الحالة الأولى: حفظ وإغلاق (المسودة)
+        # 2. التحقق من صحة البيانات (القيود التي وضعناها في الـ Model)
+        try:
+            # هذا السطر سيفحص حجم وصيغة الملف المرفوع
+            submission.full_clean() 
+        except ValidationError as e:
+            # تحويل أخطاء الـ Model إلى رسائل تظهر للمستخدم
+            for field, errors in e.message_dict.items():
+                for error in errors:
+                    messages.error(request, error)
+            return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
+
+
+        # 3. معالجة الحفظ بناءً على نوع الزر
         if action == 'save_and_exit':
             submission.status = 'draft'
             submission.is_draft = True
@@ -459,18 +472,22 @@ def task_session_view(request, task_id):
             messages.success(request, "تم حفظ عملك كمسودة، يمكنك العودة في أي وقت.")
             return redirect('task_list') 
 
-        # الحالة الثانية: التسليم النهائي
+        # التسليم النهائي
         elif action == 'submit_final':
-            # (اختياري) التحقق من حجم الملف هنا
+            # التأكد من وجود ملف أو نص عند التسليم النهائي
+            if not submission.text_answer and not submission.file_submission:
+                messages.error(request, "لا يمكنك تسليم مهمة فارغة!")
+                return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
+
             submission.submitted_at = timezone.now()
             submission.status = 'submitted'
             submission.is_draft = False
             submission.save()
 
-            # ---  الاستدعاء التقييم من AI ---
+            # الاستدعاء التقييم من AI 
             evaluate_submission_with_gemini(submission.id)
 
-            # 🔥 حساب المقاييس السلوكية
+            #  حساب المقاييس السلوكية
             submission.calculate_behavioral_metrics()
 
             messages.success(request, "تم تسليم المهمة بنجاح، فخورون بجهدك!")
@@ -490,11 +507,78 @@ def withdraw_task(request, task_id):
         submission.submitted_at = timezone.now()
         submission.save()
 
-        # 🔥 حساب المقاييس السلوكية عند الانسحاب
+        #  حساب المقاييس السلوكية عند الانسحاب
         submission.calculate_behavioral_metrics()
+
+        # 3. (اختياري) إذا أردتِ تطبيق خصمك الإضافي الخاص (مثلاً 25 نقطة للانسحاب المتأخر)
+        # يمكنك تعديل الـ withdrawal_score يدوياً هنا بعد حسبة روان
+        evaluation = submission.evaluation
+        # هنا دمجنا عملك: لو روان أعطت درجة منخفضة، نؤكد ذلك بخصم إضافي لو كان الوقت متأخراً
+        if evaluation.withdrawal_score <= 5: 
+             process_withdrawal_logic(submission, 'late')
+
         messages.info(request, "تم تسجيل انسحابك من المهمة بنجاح.")
         
     return redirect('task_list')
+
+
+@login_required
+def graduate_dashboard_view(request):
+    if request.user.role != 'graduate':
+        return redirect('home')
+
+    # جلب جميع المحاولات
+    submissions = Submission.objects.filter(user=request.user).select_related('task', 'evaluation').order_by('-created_at')
+
+    # تقسيم المهام حسب الحالات
+    completed_tasks = submissions.filter(status='submitted')
+    draft_tasks = submissions.filter(status='draft')
+    withdrawn_tasks = submissions.filter(status='withdrawn')
+
+    # 1. حسبة رصيد الإنجاز (كل 4 ساعات من time_spent = يوم خبرة)
+    # استخدمنا time_spent لأنه الحقل الموجود في قاعدة بياناتك
+    total_hours = completed_tasks.aggregate(Sum('time_spent'))['time_spent__sum'] or 0
+    experience_days = total_hours / 4
+
+    # 2. حسبة مؤشر التقدم (بناءً على أيام الخبرة)
+    goal_days = 30 
+    progress_percent = min(int((experience_days / goal_days) * 100), 100)
+
+    # 3. جلب الإحصائيات المتبقية للعرض
+    total_completed = completed_tasks.count()
+    latest_eval = Evaluation.objects.filter(submission__user=request.user).last()
+
+    context = {
+        'completed_tasks': completed_tasks,
+        'draft_tasks': draft_tasks,
+        'withdrawn_tasks': withdrawn_tasks,
+        'progress_percent': progress_percent,
+        'total_completed': total_completed,
+        'experience_days': experience_days,
+        'latest_eval': latest_eval,
+    }
+    return render(request, 'graduate/dashboard.html', context)
+
+
+# دالة لمعالجة "معدل الانضباط" عند اتخاذ قرار الانسحاب
+def process_withdrawal_logic(submission, stage):
+    """
+    تُستدعى هذه الدالة عند قيام الطالب بالانسحاب لتحديد الخصم من مؤشر الاحترافية.
+    stage: 'early', 'mid', 'late'
+    """
+    penalties = {
+        'early': 2,   # انسحاب مبكر (خسارة بسيطة)
+        'mid': 10,    # انسحاب منتصف الطريق (خسارة متوسطة)
+        'late': 25    # انسحاب متأخر (خسارة كبيرة)
+    }
+    
+    penalty = penalties.get(stage, 5)
+    
+    # تحديث مؤشر الاحترافية في التقييم المرتبط بالانسحاب
+    if hasattr(submission, 'evaluation'):
+        submission.evaluation.withdrawal_score -= penalty
+        submission.evaluation.save()
+
 
 # -----------------------------------------
 # Gemini
