@@ -1,10 +1,10 @@
 import os
 import uuid
-from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
+from datetime import timedelta
 from django.core.validators import FileExtensionValidator 
 from django.core.exceptions import ValidationError
 
@@ -129,10 +129,10 @@ class Submission(models.Model):
         ('expired', 'Expired'),
         ('withdrawn', 'Withdrawn'),
     ]
-    
+
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='submissions')
-
+    
     # حالة المهمة
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
     
@@ -149,7 +149,7 @@ class Submission(models.Model):
 
     # مخرجات التسليم
     text_answer = models.TextField(null=True, blank=True)
-
+    
     # إضافة الـ Validators
     # التعديل هنا في حقل upload_to
     file_submission = models.FileField(
@@ -171,6 +171,99 @@ class Submission(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.task.title} ({self.status})"
+
+    # -----------------------------
+    #   دوال حساب المقاييس
+    # -----------------------------
+
+    # 1. الالتزام بالمواعيد
+    def calc_adherence_score(self):
+        if not self.submitted_at or not self.task.deadline:
+            return 0
+        
+        task_deadline = self.task.deadline
+        submission_date = self.submitted_at.date()
+
+        delta = self.task.deadline - self.submitted_at.date()
+
+        if delta.days >= 1:
+            return 10
+        elif delta.days == 0:
+            return 7
+        else:
+            return 0
+
+    # 2. احترافية الانسحاب
+    def calc_withdrawal_score(self):
+        if self.status == 'withdrawn' and self.start_time:
+            total_days = (self.task.deadline - self.start_time.date()).days
+            used_days = (timezone.now().date() - self.start_time.date()).days
+
+            if total_days <= 0:
+                return 0
+
+            ratio = used_days / total_days
+
+            if ratio <= 0.1:
+                return 10
+            elif ratio >= 0.9:
+                return 2
+            else:
+                return 5
+
+        if self.status == 'expired':
+            return 0
+
+        return None
+
+    # 3. سرعة الإنجاز
+    def calc_completion_speed(self):
+        if not self.submitted_at or not self.start_time or not self.task.estimated_time:
+            return None
+        
+        actual_duration = self.submitted_at - self.start_time
+        estimated_duration = self.task.estimated_time
+
+        try:
+            ratio = actual_duration.total_seconds() / estimated_duration.total_seconds()
+            
+            if 0.7 <= ratio <= 1.1:
+                return 10  # التزام ممتاز بالوقت
+            elif ratio < 0.5:
+                return 6   # سرعة مبالغ فيها قد تشير لعدم الدقة
+            else:
+                return 4   # تأخير عن الوقت المقدر
+        except ZeroDivisionError:
+            return 0
+
+
+
+    # 4. المثابرة
+    def calc_persistence_index(self):
+        return self.draft_saves_count
+
+    
+
+
+    # -----------------------------
+    #   دالة تجميع وتخزين المقاييس
+    # -----------------------------
+    def calculate_behavioral_metrics(self):
+        evaluation, created = Evaluation.objects.get_or_create(submission=self)
+
+        evaluation.adherence_score = self.calc_adherence_score()
+        evaluation.withdrawal_score = self.calc_withdrawal_score()
+        evaluation.completion_speed_ratio = self.calc_completion_speed()
+        evaluation.persistence_index = self.calc_persistence_index()
+
+        # مثال لحساب soft_score
+        scores = [
+            evaluation.adherence_score or 0,
+            evaluation.withdrawal_score or 0,
+        ]
+        evaluation.soft_score = sum(scores)
+
+        evaluation.save()
 
 # 4. جدول التقييمات
 class Evaluation(models.Model):

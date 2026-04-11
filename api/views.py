@@ -2,8 +2,6 @@ import json, requests, re, os
 import google.generativeai as genai
 from datetime import timedelta
 
-from django.db.models import Sum
-
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
@@ -13,13 +11,18 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
-import google.generativeai as genai
-from django.db.models import Q, Avg
+from django.db.models import Q, Avg, Sum
 from django.http import HttpResponse
 from django.conf import settings
+
 from rest_framework import viewsets, request
 from .models import User, Task, Submission, Evaluation
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
+
+from dotenv import load_dotenv
+
+# تحميل المتغيرات من ملف .env
+load_dotenv()
 
 # -----------------------------------------
 # -----------------------------------------
@@ -427,6 +430,7 @@ def task_list_view(request):
         'current_diff': difficulty
     })
 
+
 @login_required
 def task_session_view(request, task_id):
     task = get_object_or_404(Task, id=task_id)
@@ -444,7 +448,8 @@ def task_session_view(request, task_id):
         try:
             current_session_seconds = int(request.POST.get('time_spent', 0))
             submission.time_spent += current_session_seconds
-        except: pass
+        except: 
+            pass
 
         # 2. التحقق من صحة البيانات (القيود التي وضعناها في الـ Model)
         try:
@@ -457,15 +462,17 @@ def task_session_view(request, task_id):
                     messages.error(request, error)
             return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
 
+
         # 3. معالجة الحفظ بناءً على نوع الزر
         if action == 'save_and_exit':
             submission.status = 'draft'
             submission.is_draft = True
             submission.draft_saves_count += 1
             submission.save()
-            messages.success(request, "تم حفظ المسودة بنجاح.")
-            return redirect('task_list')
+            messages.success(request, "تم حفظ عملك كمسودة، يمكنك العودة في أي وقت.")
+            return redirect('task_list') 
 
+        # التسليم النهائي
         elif action == 'submit_final':
             # التأكد من وجود ملف أو نص عند التسليم النهائي
             if not submission.text_answer and not submission.file_submission:
@@ -476,15 +483,17 @@ def task_session_view(request, task_id):
             submission.status = 'submitted'
             submission.is_draft = False
             submission.save()
-            
-            # استدعاء تقييم الذكاء الاصطناعي (Gemini) تلقائياً بعد الحفظ
-            # evaluate_submission_with_gemini(submission.id) 
+
+            # الاستدعاء التقييم من AI 
+            evaluate_submission_with_gemini(submission.id)
+
+            #  حساب المقاييس السلوكية
+            submission.calculate_behavioral_metrics()
 
             messages.success(request, "تم تسليم المهمة بنجاح، فخورون بجهدك!")
             return redirect('task_list')
 
     return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
-
 
 # الانسحاب
 @login_required
@@ -492,14 +501,13 @@ def withdraw_task(request, task_id):
     submission = get_object_or_404(Submission, user=request.user, task_id=task_id)
     
     if request.method == 'POST':
-        # 1. تحديث الحالة والسبب
         submission.status = 'withdrawn'
         reason = request.POST.get('reason')
         submission.withdrawal_reason = reason if reason else "لم يتم ذكر سبب محدد"
         submission.submitted_at = timezone.now()
         submission.save()
 
-        # 2. استدعاء دالة روان (لتحسب الدرجة بناءً على التواريخ)
+        #  حساب المقاييس السلوكية عند الانسحاب
         submission.calculate_behavioral_metrics()
 
         # 3. (اختياري) إذا أردتِ تطبيق خصمك الإضافي الخاص (مثلاً 25 نقطة للانسحاب المتأخر)
@@ -509,10 +517,9 @@ def withdraw_task(request, task_id):
         if evaluation.withdrawal_score <= 5: 
              process_withdrawal_logic(submission, 'late')
 
-        messages.info(request, "تم تسجيل معدل الانضباط وتحديث سجلك المهني.")
+        messages.info(request, "تم تسجيل انسحابك من المهمة بنجاح.")
         
-    return redirect('graduate_dashboard')
-
+    return redirect('task_list')
 
 
 @login_required
@@ -571,7 +578,6 @@ def process_withdrawal_logic(submission, stage):
     if hasattr(submission, 'evaluation'):
         submission.evaluation.withdrawal_score -= penalty
         submission.evaluation.save()
-
 
 
 # -----------------------------------------
