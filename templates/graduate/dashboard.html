@@ -1,7 +1,7 @@
 {% extends 'graduate/base_graduate.html' %}
 {% load static %}
 
-{% block title %}سجل الإنجازات المهنية - خبرة{% endblock %}
+{% block title %}تقرير الكفاءة المهنية - خبرة{% endblock %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/graduate/dashboard.css' %}">
@@ -11,133 +11,144 @@
 <main class="results-wrapper">
 
     <section class="hero-progress">
-        <h1 class="hero-title">مرحباً بك، {{ request.user.first_name|default:request.user.username }}</h1>
-        <p class="hero-subtitle">تحليل الأداء المهني ومستوى الخبرة التراكمية في منصة خبرة.</p>
-        
-        <div class="progress-container">
-            <div class="progress-fill" style="--progress-width: {{ progress_percent|default:0 }}%;"></div>
-        </div>
-        
-        <div class="progress-stats">
-            <span>الإنجاز العام: {{ progress_percent|default:0 }}%</span>
-            <span>رصيد الخبرة: {{ experience_days|floatformat:0 }} أيام</span>
-            <span>المهام المكتملة: {{ total_completed|default:0 }}</span>
+        <div class="hero-header">
+            <h1 class="hero-title">
+                مرحباً بكِ، {{ request.user.first_name|default:request.user.username }} <span class="sparkle-icon">✨</span>
+            </h1>
+            <p class="hero-subtitle">مختصة واجهات المستخدم (UI/UX)</p>
         </div>
 
-        {% if latest_eval and latest_eval.feedback_summary %}
-        <div class="ai-insight">
-            <div class="ai-text">
-                <strong>توجيه مهني:</strong> {{ latest_eval.feedback_summary|truncatewords:20 }}
+        <div class="progress-container">
+            <div class="progress-fill" style="width: {{ progress_percent|default:0 }}%;"></div>
+        </div>
+        
+        <div class="progress-stats-grid">
+            <div class="stat-box">
+                <span class="stat-label">رصيد الخبرة المكتسب</span>
+                <strong class="stat-value">{{ experience_days|floatformat:0 }} أيام عمل</strong>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">إجمالي المشروعات المعتمدة</span>
+                <strong class="stat-value" style="color: #008037;">{{ total_completed|default:0 }} مهام</strong>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">معدل الإنجاز التراكمي</span>
+                <strong class="stat-value">{{ progress_percent|default:0 }}%</strong>
             </div>
         </div>
-        {% else %}
-        <div class="ai-insight">
-            <div class="ai-text">
-                ✨ <strong>تحفيز:</strong> ابدأ الآن؛ فالساعة التي تمنحها لمهارتك اليوم، هي التي ستصنع الفارق غداً.
-            </div>
-        </div>
-        {% endif %}
     </section>
 
-    <div class="behavioral-status-bar">
-        <div class="status-item">
-            <span class="status-label">معدل الالتزام</span>
-            <span class="status-value">{{ behavioral_stats.avg_adherence|default:0|floatformat:1 }}/10</span>
+    <section class="core-analytics">
+        <div class="analytics-card">
+            <h3 style="margin-bottom: 25px; font-weight: 700;">مصفوفة الكفاءة السلوكية 🕸️</h3>
+            <div style="width: 100%; max-width: 350px;">
+                <canvas id="skillsRadarChart"></canvas>
+            </div>
         </div>
-        <div class="status-item">
-            <span class="status-label">سرعة التنفيذ</span>
-            <span class="status-value">{{ behavioral_stats.avg_speed|default:0|floatformat:1 }}/10</span>
+        
+        <div class="analytics-card">
+            <h3 style="margin-bottom: 30px; font-weight: 700;">تزكية مريم المهنية (AI) ✨</h3>
+            <div class="ai-endorsement-box">
+                {% if latest_eval and latest_eval.feedback_summary %}
+                    "{{ latest_eval.feedback_summary|truncatewords:40 }}"
+                {% else %}
+                    <p style="font-style: normal; color: #a0aec0;">بانتظار استكمال مهامك الأولى لصياغة التزكية المهنية الرسمية.</p>
+                {% endif %}
+            </div>
         </div>
-        <div class="status-item">
-            <span class="status-label">مؤشر المثابرة</span>
-            <span class="status-value">{{ behavioral_stats.avg_persistence|default:0|floatformat:0 }} حفظ</span>
-        </div>
-    </div>
+    </section>
 
     <nav class="nav-tabs">
-        <div class="tab-link active" onclick="openTab(event, 'completed')">المهام المنجزة</div>
-        <div class="tab-link" onclick="openTab(event, 'withdrawn')">معدل الانضباط</div>
-        <div class="tab-link" onclick="openTab(event, 'drafts')">المسودات</div>
+        <div class="tab-link active" onclick="openTab(event, 'completed')">معرض الأعمال المعتمدة</div>
+        <div class="tab-link" onclick="openTab(event, 'withdrawn')">سجل الانضباط المهني</div>
+        <div class="tab-link" onclick="openTab(event, 'drafts')">مسودات قيد التنفيذ</div>
     </nav>
 
     <div id="completed" class="tab-content-item">
-        {% for sub in completed_tasks %}
-        <div class="task-history-card">
-            <div class="task-info">
-                <h3>{{ sub.task.title }}</h3>
-                <small>تاريخ التسليم: {{ sub.submitted_at|date:"Y/m/d" }}</small>
-            </div>
-            <div class="score-area">
-                <div class="status-pill status-complete">
-                    مكتملة {{ sub.evaluation.score }}%
+        <div class="portfolio-grid">
+            {% for sub in completed_tasks %}
+            <div class="task-card-pro" onclick="showModal('{{ sub.id }}')">
+                <div class="card-header-top">
+                    <div style="text-align: right;">
+                        <span class="type-tag">{{ sub.task.get_task_type_display }}</span>
+                        <h3 style="margin: 5px 0; font-size: 1.2rem; color: #2d3748;">{{ sub.task.title }}</h3>
+                    </div>
+                    <div class="score-pill">{{ sub.evaluation.score }}%</div>
                 </div>
-                {% if sub.evaluation.adherence_score %}
-                <span class="sub-metric">الالتزام: {{ sub.evaluation.adherence_score|floatformat:0 }}/10</span>
-                {% endif %}
+
+                <div style="margin: 10px 0;">
+                    {% if sub.evaluation.adherence_score >= 8 %}
+                        <span class="professional-tag">🎯 التزام احترافي</span>
+                    {% endif %}
+                </div>
+
+                <div class="card-footer-bottom">
+                    <span style="color: #94a3b8;">{{ sub.submitted_at|date:"Y/m/d" }} 🗓️</span>
+                    <span style="color: #008037; font-weight: bold;">عرض التحليل المتقدم ←</span>
+                </div>
             </div>
+            {% empty %}
+                <div class="empty-state-box">
+                    <p>لا توجد أعمال مكتملة في سجلك حالياً.</p>
+                </div>
+            {% endfor %}
         </div>
-        {% empty %}
-            <div class="empty-state">لا توجد مهام مكتملة حالياً.</div>
-        {% endfor %}
     </div>
 
     <div id="withdrawn" class="tab-content-item section-hidden">
-        {% for sub in withdrawn_tasks %}
-        <div class="task-history-card">
-            <div class="task-info">
-                <h3>{{ sub.task.title }}</h3>
-                <p class="withdrawal-note"><strong>السبب:</strong> {{ sub.withdrawal_reason }}</p>
-            </div>
-            <div class="score-area">
-                {% if sub.evaluation.withdrawal_score >= 8 %}
-                    <div class="status-pill status-withdrawn-high">قرار احترافي 🛡️</div>
-                {% elif sub.evaluation.withdrawal_score >= 5 %}
-                    <div class="status-pill status-withdrawn-high">انسحاب مبكر</div>
-                {% else %}
-                    <div class="status-pill status-withdrawn-low">انسحاب متأخر ⚠️</div>
-                {% endif %}
-                
-                <span class="professional-index">الانضباط: {{ sub.evaluation.withdrawal_score|floatformat:0 }}/10</span>
-            </div>
+        <div class="empty-state-box">
+            <p>لا توجد ملاحظات مسجلة في سجل الانضباط المهني حالياً.</p>
         </div>
-        {% empty %}
-        <div class="empty-state">سجل الانضباط خالٍ من الملاحظات.</div>
-        {% endfor %}
     </div>
 
     <div id="drafts" class="tab-content-item section-hidden">
-        {% for sub in draft_tasks %}
-        <div class="task-history-card">
-            <div class="task-info">
-                <h3>{{ sub.task.title }}</h3>
-                <small>آخر تحديث: {{ sub.updated_at|date:"Y/m/d" }}</small>
-            </div>
-            <div class="score-area">
-                <a href="{% url 'task_session' sub.task.id %}" class="status-pill status-draft">
-                    استكمال التنفيذ ←
-                </a>
-            </div>
+        <div class="portfolio-grid">
+            {% for sub in draft_tasks %}
+                <div class="task-card-pro" style="border-style: dashed; border-color: #cbd5e0; min-height: 150px;">
+                    <h3 style="color: #4a5568;">{{ sub.task.title }}</h3>
+                    <a href="{% url 'task_session' sub.task.id %}" style="color: #008037; font-weight: bold; display: block; margin-top: 15px;">متابعة العمل الآن ←</a>
+                </div>
+            {% empty %}
+                <div class="empty-state-box">
+                    <p>لا توجد مسودات حالية قيد التنفيذ.</p>
+                </div>
+            {% endfor %}
         </div>
-        {% empty %}
-        <div class="empty-state">لا توجد مسودات حالية.</div>
-        {% endfor %}
     </div>
 
 </main>
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+    // إعداد الرادار
+    const radarCtx = document.getElementById('skillsRadarChart').getContext('2d');
+    new Chart(radarCtx, {
+        type: 'radar',
+        data: {
+            labels: ['الالتزام', 'السرعة', 'المثابرة', 'الجودة التقنية'],
+            datasets: [{
+                label: 'مؤشر الكفاءة السلوكية',
+                data: {{ radar_data|safe }},
+                backgroundColor: 'rgba(0, 128, 55, 0.08)',
+                borderColor: '#008037',
+                borderWidth: 2.5,
+                pointBackgroundColor: '#008037'
+            }]
+        },
+        options: { 
+            scales: { r: { suggestedMin: 0, suggestedMax: 10, ticks: { display: false }, grid: { color: '#edf2f7' } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+
     function openTab(evt, tabName) {
-        var i, tabcontent, tablinks;
-        tabcontent = document.getElementsByClassName("tab-content-item");
-        for (i = 0; i < tabcontent.length; i++) {
-            tabcontent[i].classList.add("section-hidden");
-        }
-        tablinks = document.getElementsByClassName("tab-link");
-        for (i = 0; i < tablinks.length; i++) {
-            tablinks[i].classList.remove("active");
-        }
+        let i, contents, links;
+        contents = document.getElementsByClassName("tab-content-item");
+        for (i = 0; i < contents.length; i++) contents[i].classList.add("section-hidden");
+        links = document.getElementsByClassName("tab-link");
+        for (i = 0; i < links.length; i++) links[i].classList.remove("active");
         document.getElementById(tabName).classList.remove("section-hidden");
         evt.currentTarget.classList.add("active");
     }

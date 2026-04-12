@@ -236,11 +236,22 @@ class Submission(models.Model):
         except ZeroDivisionError:
             return 0
 
-
-
     # 4. المثابرة
     def calc_persistence_index(self):
         return self.draft_saves_count
+    
+
+    # 5. ميثود لجلب البيانات جاهزة للنافذة المنبثقة
+    def get_modal_data(self):
+        return {
+            'title': self.task.title,
+            'type': self.task.get_task_type_display(),
+            'answer': self.text_answer or "محتوى مرفق (ملف)",
+            'feedback': self.evaluation.feedback_summary if hasattr(self, 'evaluation') else "لا يوجد تحليل بعد",
+            'score': self.evaluation.score if hasattr(self, 'evaluation') else 0,
+            'strengths': self.evaluation.strengths_list if hasattr(self, 'evaluation') else [],
+            'improvements': self.evaluation.improvements_list if hasattr(self, 'evaluation') else [],
+        }
 
     
 

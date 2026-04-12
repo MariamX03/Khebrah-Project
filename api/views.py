@@ -527,35 +527,37 @@ def graduate_dashboard_view(request):
     if request.user.role != 'graduate':
         return redirect('home')
 
-    # جلب جميع المحاولات
     submissions = Submission.objects.filter(user=request.user).select_related('task', 'evaluation').order_by('-created_at')
+    
+    # حساب أيام الخبرة
+    total_hours = submissions.filter(status='submitted').aggregate(Sum('time_spent'))['time_spent__sum'] or 0
+    experience_days = total_hours / 3600 / 4 # تحويل من ثواني لساعات ثم لأيام عمل (4 ساعات)
 
-    # تقسيم المهام حسب الحالات
-    completed_tasks = submissions.filter(status='submitted')
-    draft_tasks = submissions.filter(status='draft')
-    withdrawn_tasks = submissions.filter(status='withdrawn')
+    # حساب المتوسطات للرادار (هنا الربط مع دوال روان)
+    avg_stats = Evaluation.objects.filter(submission__user=request.user).aggregate(
+        avg_adh=Avg('adherence_score'),
+        avg_spd=Avg('completion_speed_ratio'),
+        avg_per=Avg('persistence_index'),
+        avg_tech=Avg('score')
+    )
 
-    # 1. حسبة رصيد الإنجاز (كل 4 ساعات من time_spent = يوم خبرة)
-    # استخدمنا time_spent لأنه الحقل الموجود في قاعدة بياناتك
-    total_hours = completed_tasks.aggregate(Sum('time_spent'))['time_spent__sum'] or 0
-    experience_days = total_hours / 4
-
-    # 2. حسبة مؤشر التقدم (بناءً على أيام الخبرة)
-    goal_days = 30 
-    progress_percent = min(int((experience_days / goal_days) * 100), 100)
-
-    # 3. جلب الإحصائيات المتبقية للعرض
-    total_completed = completed_tasks.count()
-    latest_eval = Evaluation.objects.filter(submission__user=request.user).last()
+    # تجهيز بيانات الرادار (بحد أقصى 10 لكل مقياس)
+    radar_data = [
+        float(avg_stats['avg_adh'] or 0),
+        float(avg_stats['avg_spd'] or 0),
+        min(float(avg_stats['avg_per'] or 0), 10), # المثابرة قد تزيد عن 10، لذا نحدها
+        float((avg_stats['avg_tech'] or 0) / 10)   # تحويل النسبة المئوية لمقياس من 10
+    ]
 
     context = {
-        'completed_tasks': completed_tasks,
-        'draft_tasks': draft_tasks,
-        'withdrawn_tasks': withdrawn_tasks,
-        'progress_percent': progress_percent,
-        'total_completed': total_completed,
+        'completed_tasks': submissions.filter(status='submitted'),
+        'draft_tasks': submissions.filter(status='draft'),
+        'withdrawn_tasks': submissions.filter(status='withdrawn'),
+        'progress_percent': min(int((experience_days / 30) * 100), 100),
         'experience_days': experience_days,
-        'latest_eval': latest_eval,
+        'total_completed': submissions.filter(status='submitted').count(),
+        'latest_eval': Evaluation.objects.filter(submission__user=request.user).last(),
+        'radar_data': json.dumps(radar_data), # نحولها لـ JSON ليفهمها الـ JavaScript
     }
     return render(request, 'graduate/dashboard.html', context)
 

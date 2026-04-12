@@ -1,95 +1,136 @@
 /* إعدادات الصفحة العامة */
 .results-wrapper {
-    max-width: 1100px;
+    max-width: 1200px;
     margin: 30px auto;
     padding: 0 20px;
     font-family: 'Cairo', sans-serif;
+    direction: rtl;
 }
 
-/* قسم تتبع التقدم الرئيسي */
+/* قسم تتبع التقدم الرئيسي (الهيرو) */
 .hero-progress {
     background: #fff;
     border-radius: 20px;
-    padding: 30px;
+    padding: 35px;
     border: 1px solid #e2e8f0;
-    margin-bottom: 20px;
+    margin-bottom: 25px;
+    text-align: center;
 }
 
 .hero-title {
-    color: #2d3748;
-    font-size: 1.8rem;
-    margin-bottom: 5px;
+    color: #1a202c;
+    font-size: 2.4rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.sparkle-icon {
+    color: #FFD700;
+    text-shadow: 0 0 12px rgba(255, 215, 0, 0.7), 0 0 20px rgba(255, 215, 0, 0.4);
 }
 
 .hero-subtitle {
     color: #718096;
+    font-size: 1.1rem;
+    font-weight: 600;
     margin-bottom: 20px;
 }
 
+/* شريط التقدم وإحصائيات الليدر */
 .progress-container {
     background: #edf2f7;
     border-radius: 50px;
     height: 12px;
-    position: relative;
-    margin: 20px 0;
+    margin: 25px 0;
+    overflow: hidden;
 }
 
 .progress-fill {
-    width: var(--progress-width);
     background: linear-gradient(90deg, #008037, #28a745);
     height: 100%;
     border-radius: 50px;
-    transition: width 1s ease-in-out;
+    transition: width 1.5s ease-in-out;
 }
 
-.progress-stats {
-    display: flex;
-    justify-content: space-between;
-    font-weight: 700;
-    color: #4a5568;
-    font-size: 0.95rem;
-}
-
-/* شريط المقاييس السلوكية الأفقي */
-.behavioral-status-bar {
-    display: flex;
-    justify-content: space-around;
+/* 1. موازنة الهيدر */
+.progress-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* تجعلها 3 أعمدة متساوية */
+    gap: 0;
     background: #f8fafc;
+    border-radius: 15px;
     border: 1px solid #edf2f7;
-    border-radius: 12px;
-    padding: 15px;
-    margin-bottom: 25px;
+    margin-top: 25px;
 }
 
-.status-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
+.stat-box {
+    padding: 20px;
+    text-align: center;
+    border-left: 1px solid #edf2f7;
 }
 
-.status-label {
-    font-size: 0.75rem;
+.stat-box:last-child {
+    border-left: none; /* إزالة الخط الأخير */
+}
+
+.stat-box:not(:last-child) {
+    border-left: 2px solid #edf2f7;
+}
+
+.stat-label {
+    display: block;
     color: #a0aec0;
-    font-weight: 600;
+    font-size: 0.85rem;
+    margin-bottom: 5px;
 }
 
-.status-value {
-    font-size: 1.1rem;
+.stat-value {
+    font-size: 1.3rem;
     font-weight: 800;
     color: #2d3748;
 }
 
-/* التبويبات */
+/* قسم التحليلات (الرادار والتزكية) */
+.core-analytics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    margin-top: 30px 0;
+}
+
+.analytics-card {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 20px;
+    border: 1px solid #edf2f7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+}
+
+.ai-endorsement-box {
+    text-align: center;
+    font-size: 1.15rem;
+    color: #4a5568;
+    line-height: 1.8;
+    font-style: italic;
+}
+
+/* التبويبات والمعرض */
 .nav-tabs {
     display: flex;
-    gap: 10px;
-    margin-bottom: 25px;
+    gap: 12px;
+    margin-top: 45px;
+    border-bottom: 2px solid #edf2f7;
+    padding-bottom: 10px;
 }
 
 .tab-link {
     cursor: pointer;
-    padding: 10px 25px;
+    padding: 12px 25px;
     border-radius: 10px;
     font-weight: 700;
     color: #718096;
@@ -101,62 +142,38 @@
     color: #fff;
 }
 
-/* بطاقات المهام والكبسولات المرحة */
-.task-history-card {
+.portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 25px;
+    padding: 25px 0;
+}
+
+.task-card-pro {
     background: #fff;
+    border: 1px solid #e2e8f0;
     border-radius: 15px;
     padding: 20px;
-    margin-bottom: 12px;
-    border: 1px solid #edf2f7;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-shadow: none !important;
-}
-
-.task-info h3 {
-    margin: 0;
-    color: #2d3748;
-    font-size: 1.2rem;
-    font-weight: 700;
-}
-
-.score-area {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: 5px;
+    gap: 15px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
 }
 
-.status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-weight: 700;
-    font-size: 0.85rem;
-    text-decoration: none;
-}
-
-/* ألوان الحالات المختلفة */
-.status-complete { background: #e6fffa; color: #008037; border: 1px solid #b2f5ea; }
-.status-withdrawn-high { background: #f0fff4; color: #38a169; border: 1px solid #c6f6d5; } /* انسحاب مبكر/احترافي */
-.status-withdrawn-low { background: #fff5f5; color: #e53e3e; border: 1px solid #fed7d7; }  /* انسحاب متأخر */
-.status-draft { background: #fffaf0; color: #dd6b20; border: 1px solid #feebc8; }
-
-.sub-metric, .professional-index {
-    font-size: 0.75rem;
-    color: #a0aec0;
-}
-
-.ai-insight {
-    background: #f0fff4;
-    border-right: 4px solid #38a169;
-    padding: 15px;
-    border-radius: 10px;
-    margin-top: 20px;
+.task-card-pro:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.06);
+    border-color: #008037;
 }
 
 .section-hidden { display: none; }
-.empty-state { text-align: center; color: #a0aec0; padding: 40px; }
+
+.empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #a0aec0;
+    padding: 80px;
+    background: #fff;
+    border-radius: 20px;
+    border: 1px dashed #e2e8f0;
+}
