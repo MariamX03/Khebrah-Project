@@ -12,3 +12,4 @@ urlpatterns = [
     # هنا فقط روابط الـ API التلقائية
     path('', include(router.urls)),
 ]
+

@@ -79,7 +79,7 @@
                         <p class="ai-feedback">{{ evaluation.feedback|truncatechars:120 }}</p>
                         <div class="card-btns">
                             <button class="btn-interview">دعوة للمقابلة</button>
-                            <button class="btn-more">عرض المزيد</button>
+                            <button class="btn-more" data-bs-toggle="modal" data-bs-target="#modal-{{ evaluation.id }}">عرض الحل</button>
                         </div>
                     </div>
                     {% empty %}
@@ -116,4 +116,77 @@
             </section>
         </main>
     </div>
+
+    
+
+
+        {% for evaluation in evaluations %}
+            <div class="modal fade" id="modal-{{ evaluation.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">مراجعة حل: {{ evaluation.submission.user.get_full_name }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+
+                        <div class="modal-body text-end">
+                            {% if evaluation.submission.text_answer %}
+                                <div class="mb-4">
+                                    <h6 class="fw-bold" style="color: #2eaa5e;">إجابة المرشح النصية 📝:</h6>
+                                    <div class="p-3 bg-light border rounded" style="white-space: pre-wrap; background-color: #fcfcfc;">
+                                        {{ evaluation.submission.text_answer }}
+                                    </div>
+                                </div>
+                                <hr>
+                            {% endif %}
+
+                            {% if evaluation.submission.file_submission %}
+                                <div class="mb-4">
+                                    <h6 class="fw-bold" style="color: #2eaa5e;">ملف الحل المرفق 📁 :</h6>
+                                    
+                                    {% with ext=evaluation.submission.file_submission.name|lower %}
+                                        {% if ".pdf" in ext %}
+                                            <embed src="{{ evaluation.submission.file_submission.url }}" type="application/pdf" width="100%" height="500px" class="rounded border" />
+                                        
+                                        {% elif ".zip" in ext %}
+                                            <div class="alert alert-warning d-flex align-items-center justify-content-between py-3">
+                                                <div class="d-flex align-items-center">
+                                                    <span class="fs-4 me-2">📦</span>
+                                                    <span>يحتوي هذا الحل على مشروع كامل مضغوط (ZIP).</span>
+                                                </div>
+                                                <a href="{{ evaluation.submission.file_submission.url }}" class="btn btn-primary btn-sm px-3">تحميل الملف للمراجعة</a>
+                                            </div>
+
+                                        {% elif ".c" in ext or ".py" in ext or ".java" in ext or ".cpp" in ext or ".sql" in ext or ".html" in ext %}
+                                            <div class="code-preview-container border rounded bg-dark p-2" dir="ltr">
+                                                <pre style="margin-bottom: 0;"><code class="language-{% if '.py' in ext %}python{% elif '.c' in ext %}c{% elif '.java' in ext %}java{% else %}clike{% endif %}">{{ evaluation.submission.get_file_content }}</code></pre>
+                                            </div>
+                                        {% endif %}
+                                    {% endwith %}
+                                </div>
+                            {% endif %}
+
+                            <hr>
+                            <div class="ai-analysis-box p-3" style="background-color: #f8f9ff; border-right: 4px solid #2eaa5e; border-radius: 4px;">
+                                <h6 class="fw-bold" style="color: #2eaa5e;">تقييم الذكاء الاصطناعي ✨:</h6>
+                                <div class="mb-2">
+                                    <span class="badge bg-success">الدرجة: {{ evaluation.score }}%</span>
+                                </div>
+                                <p class="fst-italic mb-0" style="color: #4a5568; line-height: 1.6;">
+                                    {{ evaluation.feedback }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+
+<script>
+    // هذا الكود يراقب فتح أي مودال ويقوم بتلوين الكود داخله فوراً
+    document.addEventListener('shown.bs.modal', function (event) {
+        Prism.highlightAll();
+    });
+</script>
+
 {% endblock %}

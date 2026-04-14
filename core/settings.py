@@ -161,5 +161,7 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True # الجلسة تنتهي بمجرد إغ
 SESSION_COOKIE_AGE = 3600  # يخرج المستخدم بعد ساعة
 SESSION_SAVE_EVERY_REQUEST = True # لتجديد الوقت مع كل حركة يقوم بها في الموقع
 
-
 OPENAI_API_KEY = 'your-api-key-here'
+
+# السماح للمتصفح بعرض المحتوى داخل إطارات من نفس الموقع
+X_FRAME_OPTIONS = 'SAMEORIGIN'

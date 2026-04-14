@@ -151,16 +151,17 @@ class Submission(models.Model):
     text_answer = models.TextField(null=True, blank=True)
     
     # إضافة الـ Validators
-    # التعديل هنا في حقل upload_to
     file_submission = models.FileField(
-        upload_to=get_file_path, # نمرر الدالة التي أنشأناها هنا
+        upload_to=get_file_path, 
         null=True, 
         blank=True,
         validators=[
-            FileExtensionValidator(allowed_extensions=['pdf', 'zip']),
-            validate_file_size # الحجم المقترح
+            FileExtensionValidator(allowed_extensions=[
+                'pdf', 'zip', 'c', 'cpp', 'py', 'java', 'sql', 'html', 'css', 'js'
+            ]),
+            validate_file_size 
         ],
-        help_text="المسموح: PDF أو ZIP فقط بحد أقصى 5MB"
+        help_text="المسموح: PDF, ZIP, أو ملفات برمجية (C, Python, Java, etc) بحد أقصى 5MB"
     )
     
     # حالات خاصة
@@ -254,7 +255,28 @@ class Submission(models.Model):
         }
 
     
+    def get_file_content(self):
+    #"دالة تقرأ الملف البرمجي وترجعه كنص لعرضه في Prism.js"
+        if not self.file_submission:
+            return ""
 
+        # قائمة بالامتدادات التي نقبل قراءتها كنص وتلوينها
+        text_extensions = ['.py', '.c', '.cpp', '.java', '.html', '.css', '.js', '.sql', '.txt']
+        import os
+        ext = os.path.splitext(self.file_submission.name)[1].lower()
+
+        # إذا كان الملف ليس من الأنواع النصية (مثل PDF أو ZIP)، لا تحاول قراءته
+        if ext not in text_extensions:
+            return "هذا الملف مخصص للتحميل أو العرض كوثيقة، وليس للعرض البرمجي المباشر."
+
+        try:
+            # نفتح الملف للقراءة الثنائية أولاً للتعامل مع أي تشفير
+            with self.file_submission.open('rb') as f:
+                content = f.read()
+                return content.decode('utf-8')
+        except (UnicodeDecodeError, Exception):
+            return "تعذر فك تشفير محتوى الملف. تأكد من حفظه بتنسيق UTF-8."
+    
 
     # -----------------------------
     #   دالة تجميع وتخزين المقاييس
@@ -275,6 +297,7 @@ class Submission(models.Model):
         evaluation.soft_score = sum(scores)
 
         evaluation.save()
+
 
 # 4. جدول التقييمات
 class Evaluation(models.Model):

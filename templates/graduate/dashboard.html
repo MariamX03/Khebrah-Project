@@ -67,7 +67,7 @@
     <div id="completed" class="tab-content-item">
         <div class="portfolio-grid">
             {% for sub in completed_tasks %}
-            <div class="task-card-pro" onclick="showModal('{{ sub.id }}')">
+            <div class="task-card-pro" data-bs-toggle="modal" data-bs-target="#modal-{{ sub.id }}">
                 <div class="card-header-top">
                     <div style="text-align: right;">
                         <span class="type-tag">{{ sub.task.get_task_type_display }}</span>
@@ -152,5 +152,86 @@
         document.getElementById(tabName).classList.remove("section-hidden");
         evt.currentTarget.classList.add("active");
     }
+    // أضيفي هذا السطر هنا أيضاً لضمان العمل في حال لم يلقطه ملف الـ Base
+    document.addEventListener('shown.bs.modal', function () {
+        Prism.highlightAll();
+    });
 </script>
+
+{% for sub in completed_tasks %}
+    <div class="modal fade" id="modal-{{ sub.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content text-end">
+                <div class="modal-header">
+                    <h5 class="modal-title">تفاصيل المهمة: {{ sub.task.title }}</h5>
+                    <button type="button" class="btn-close ms-0 me-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body text-end">
+                    {% if sub.text_answer %}
+                        <div class="mb-4">
+                            <h6 class="fw-bold" style="color: #2eaa5e;">إجابة الخريج النصية 📝 :</h6>
+                            <div class="p-3 bg-light border rounded">
+                                {{ sub.text_answer|linebreaks }}
+                            </div>
+                        </div>
+                        <hr>
+                    {% endif %}
+
+                    {% if sub.file_submission %}
+                        <div class="mb-3">
+                            <h6 class="fw-bold" style="color: #2eaa5e;">الملف المرفق 📁 :</h6>
+                            
+                            {% with ext=sub.file_submission.name|lower %}
+                                {% if ".pdf" in ext %}
+                                    <embed src="{{ sub.file_submission.url }}" type="application/pdf" width="100%" height="500px" class="rounded border" />
+                                
+                                {% elif ".zip" in ext %}
+                                    <div class="alert alert-info d-flex align-items-center justify-content-between py-3">
+                                        <span>📦 يحتوي هذا الحل على ملف مضغوط (ZIP).</span>
+                                        <a href="{{ sub.file_submission.url }}" class="btn btn-sm btn-primary">تحميل الملف للمراجعة</a>
+                                    </div>
+
+                                {% elif ".c" in ext or ".py" in ext or ".java" in ext or ".cpp" in ext or ".sql" in ext or ".html" in ext %}
+                                    <div class="code-preview-container border rounded bg-dark p-2" dir="ltr">
+                                        <pre style="margin-bottom: 0;"><code class="language-{% if '.py' in ext %}python{% elif '.c' in ext %}c{% elif '.java' in ext %}java{% else %}clike{% endif %}">{{ sub.get_file_content }}</code></pre>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+                    {% endif %}
+
+                    {% if sub.evaluation %}
+                        <hr>
+                        <div class="ai-feedback-section p-3" style="background-color: #f8f9ff; border-right: 4px solid #2eaa5e;">
+                            <h6 class="fw-bold" style="color: #2eaa5e;">تقييم الذكاء الاصطناعي ✨:</h6>
+                            <div class="mb-2">
+                                <span class="badge bg-success">الدرجة: {{ sub.evaluation.score }}%</span>
+                            </div>
+                            <p class="fst-italic mb-0">{{ sub.evaluation.feedback }}</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endfor %}
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // نراقب جميع أزرار فتح المودال
+        var modals = document.querySelectorAll('.modal');
+        modals.forEach(function(modal) {
+            modal.addEventListener('shown.bs.modal', function() {
+                // نبحث عن كود البرمجة داخل المودال الذي فُتح فقط
+                var codeBlock = modal.querySelector('pre code');
+                if (codeBlock) {
+                    console.log("تلوين الكود في المودال...");
+                    Prism.highlightElement(codeBlock);
+                }
+            });
+        });
+    });
+</script>
+
 {% endblock %}
