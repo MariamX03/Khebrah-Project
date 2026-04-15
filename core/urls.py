@@ -41,11 +41,19 @@ urlpatterns = [
     path('task/start/<int:task_id>/', views.start_task, name='start_task'),
     path('task/session/<int:task_id>/', views.task_session_view, name='task_session'),
     path('task/withdraw/<int:task_id>/', views.withdraw_task, name='withdraw_task'),
-    path('profile/', views.profile_view, name='profile'),
+    path('profile/', views.graduate_profile, name='graduate_profile'),
     path('graduate/progress/', views.graduate_dashboard_view, name='graduate_progress'),
+
+    path('task/loading/<int:submission_id>/', views.loading_page_view, name='loading_page'),
+    path('task/check-status/<int:submission_id>/', views.check_analysis_status, name='check_status'),
+    path('task/result/<int:submission_id>/', views.task_result_view, name='task_result'),
+
+    path('check-evaluation/<int:submission_id>/', views.check_evaluation_status, name='check_evaluation_status'),
+    path('task/retry/<int:submission_id>/', views.retry_evaluation_view, name='retry_evaluation'),
 ]
 
 # ربط ملفات الميديا والستايل
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+  

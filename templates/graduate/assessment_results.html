@@ -1,7 +1,7 @@
 {% extends 'graduate/base_graduate.html' %}
 {% load static %}
 {% load i18n %}
-{% block title %}قائمة المهام - منصة خبرة{% endblock %}
+{% block title %}نتائج التقييم - منصة خبرة{% endblock %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/graduate/assessment_results.css' %}">
@@ -10,7 +10,7 @@
 {% block content %}
 <main class="results-wrapper">
 
-    <h1 class="page-title">🎉 تم تقييم مهمتك بنجاح!</h1>
+    <h1 class="page-title">تم تقييم مهمتك بنجاح!</h1>
 
     <div class="achievement-card">
         <div class="circle-score">
@@ -28,65 +28,122 @@
         </div>
 
         <div class="motivational">
-            🚀 {{ evaluation.feedback_summary|default:"أداء جيد! استمر في تطوير مهاراتك للوصول للاحتراف." }}
+             {{ evaluation.feedback_summary|default:"أداء جيد! استمر في تطوير مهاراتك." }}
         </div>
     </div>
 
     <div class="time-stats-bar">
         <div class="stat-item">
-            <span>⏱️ الوقت المستغرق:</span>
-            <strong>{{ evaluation.submission.format_time_spent }}</strong>
+            <span> الالتزام بالوقت:</span>
+            <strong>{{ evaluation.adherence_score|default:"0" }}/10</strong>
         </div>
         <div class="stat-item">
-            <span>🎯 الكفاءة الزمنية:</span>
-            <strong style="color: {% if evaluation.is_efficient %}#28a745{% else %}#ffc107{% endif %};">
-                {% if evaluation.is_efficient %}ممتازة{% else %}متوسطة{% endif %}
+            <span> سرعة الإنجاز:</span>
+            <strong>{{ evaluation.completion_speed_ratio|default:"0" }}/10</strong>
+        </div>
+        <div class="stat-item">
+            <span> مؤشر المثابرة:</span>
+            <strong>
+                {% if evaluation.persistence_index > 0 %}
+                    {{ evaluation.persistence_index }}
+                {% else %}
+                    تركيز عالي (تسليم مباشر) ✨
+                {% endif %}
             </strong>
         </div>
     </div>
 
     <div class="review-section">
         <button type="button" class="btn-review-toggle" onclick="document.getElementById('myAnswer').classList.toggle('show-answer')">
-            👁️ استعراض ما قمت بتسليمه
+             استعراض ما قمت بتسليمه
         </button>
         <div id="myAnswer" class="answer-preview">
-            <pre>{{ evaluation.submission.answer_text }}</pre>
-            {% if evaluation.submission.submission_file %}
-                <a href="{{ evaluation.submission.submission_file.url }}" class="file-link">📁 تحميل الملف المسلم</a>
+            <pre>{{ evaluation.submission.text_answer|linebreaks }}</pre>
+            {% if evaluation.submission.file_submission %}
+                <a href="{{ evaluation.submission.file_submission.url }}" class="file-link" target="_blank" > تحميل الملف المسلم</a>
             {% endif %}
         </div>
     </div>
 
-    <div class="feedback modern">
-        <h3>💪 نقاط تميزك (بناءً على تقييم AI)</h3>
-        <div class="tags">
-            {% if evaluation.strengths %}
-                {% for strength in evaluation.strengths_list %}
-                    <span>{{ strength }}</span>
-                {% endfor %}
-            {% else %}
-                <span>سيتم تحديد النقاط فور اكتمال التحليل</span>
-            {% endif %}
-        </div>
+    <div id="evaluation-status-container">
+        {% if evaluation.strengths_list or evaluation.score > 0 %}
+            <div class="feedback modern">
+                <h3> نقاط تميزك (بناءً على تقييم AI)</h3>
+                <div class="tags">
+                    {% for strength in evaluation.strengths_list %}
+                        <span>{{ strength }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="feedback soft">
+                <h3> فرص تطوير إضافية</h3>
+                <div class="tags">
+                    {% for improvement in evaluation.improvements_list %}
+                        <span>{{ improvement }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <div class="feedback modern" style="border: 2px dashed #2eaa5e; text-align: center; padding: 30px;">
+                <div class="spinner-border text-success mb-3" role="status"></div>
+                <h3 style="color: #2eaa5e;">الذكاء الاصطناعي يحلل إجابتك الآن...</h3>
+                <p>قد يستغرق الأمر بضع ثوانٍ بسبب ضغط الطلبات، سيتم تحديث النتائج تلقائياً </p>
+            </div>
+        {% endif %}
     </div>
 
-    <div class="feedback soft">
-        <h3>📈 فرص تطوير إضافية</h3>
-        <div class="tags">
-            {% if evaluation.improvements %}
-                {% for improvement in evaluation.improvements_list %}
-                    <span>{{ improvement }}</span>
-                {% endfor %}
-            {% else %}
-                <span>استمر في المحاولة لتحسين أدائك</span>
-            {% endif %}
-        </div>
-    </div>
+    <div class="results-actions">
+        <a href="{% url 'retry_evaluation' evaluation.submission.id %}" class="action-btn btn-retry">
+             إعادة طلب التقييم
+        </a>
 
-    <div style="text-align: center; margin-top: 30px;">
-        <a href="{% url 'task_list' %}" class="start-btn" style="text-decoration: none; padding: 12px 25px;">العودة لقائمة المهام</a>
+        <a href="{% url 'task_list' %}" class="action-btn btn-tasks">
+             قائمة المهام
+        </a>
+
+        <a href="{% url 'graduate_progress' %}" class="action-btn btn-dashboard">
+             لوحة التحكم الرئيسية
+        </a>
     </div>
 
 </main>
 {% endblock %}
 
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    {% if not evaluation.strengths_list %}
+        const submissionId = "{{ evaluation.submission.id }}";
+        
+        let attempts = 0;
+        const maxAttempts = 18; 
+
+        function checkStatus() {
+            attempts++;
+    
+            if (attempts > maxAttempts) {
+                const container = document.getElementById('evaluation-status-container');
+                container.innerHTML = `
+                    <div class="feedback soft" style="border: 2px solid #e53e3e; text-align: center; padding: 20px;">
+                        <h3 style="color: #e53e3e;">⚠️ عذراً، استغرق التحليل وقتاً أطول من المتوقع</h3>
+                        <p>تم استلام إجابتك بنجاح، ولكن نظام التقييم مشغول حالياً. يمكنك العودة لاحقاً لرؤية النتائج في لوحة التحكم.</p>
+                        <a href="{% url 'task_list' %}" class="btn btn-primary">العودة للمهام</a>
+                    </div>`;
+                return; 
+            }
+
+            fetch(`/check-evaluation/${submissionId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.ready) {
+                        location.reload(); 
+                    } else {
+                        setTimeout(checkStatus, 5000); 
+                    }
+                });
+        }
+        checkStatus();
+    {% endif %}
+});
+</script>
+{% endblock %}

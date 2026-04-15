@@ -1,237 +1,285 @@
-{% extends 'graduate/base_graduate.html' %}
-{% load static %}
-
-{% block title %}تقرير الكفاءة المهنية - خبرة{% endblock %}
-
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/graduate/dashboard.css' %}">
-{% endblock %}
-
-{% block content %}
-<main class="results-wrapper">
-
+{% extends 'graduate/base_graduate.html' %} {% load static %} {% block title %}
+  تقرير الكفاءة المهنية - خبرة
+{% endblock %} {% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/graduate/dashboard.css' %}" />
+{% endblock %} {% block content %}
+  <main class="results-wrapper">
     <section class="hero-progress">
-        <div class="hero-header">
-            <h1 class="hero-title">
-                مرحباً بكِ، {{ request.user.first_name|default:request.user.username }} <span class="sparkle-icon">✨</span>
-            </h1>
-            <p class="hero-subtitle">مختصة واجهات المستخدم (UI/UX)</p>
-        </div>
+      <div class="hero-header">
+        <h1 class="hero-title">
+          مرحباً بكِ، {{ request.user.first_name|default:request.user.username }}
+        </h1>
+      </div>
 
-        <div class="progress-container">
-            <div class="progress-fill" style="width: {{ progress_percent|default:0 }}%;"></div>
+      <div class="progress-container">
+        <div class="progress-fill" style="width: {{ progress_percent|default:0 }}%;"></div>
+      </div>
+
+      <div class="progress-stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">رصيد الخبرة المكتسب</span>
+          <strong class="stat-value">{{ experience_days|floatformat:0 }} أيام عمل</strong>
         </div>
-        
-        <div class="progress-stats-grid">
-            <div class="stat-box">
-                <span class="stat-label">رصيد الخبرة المكتسب</span>
-                <strong class="stat-value">{{ experience_days|floatformat:0 }} أيام عمل</strong>
-            </div>
-            <div class="stat-box">
-                <span class="stat-label">إجمالي المشروعات المعتمدة</span>
-                <strong class="stat-value" style="color: #008037;">{{ total_completed|default:0 }} مهام</strong>
-            </div>
-            <div class="stat-box">
-                <span class="stat-label">معدل الإنجاز التراكمي</span>
-                <strong class="stat-value">{{ progress_percent|default:0 }}%</strong>
-            </div>
+        <div class="stat-box">
+          <span class="stat-label">إجمالي المشروعات المعتمدة</span>
+          <strong class="stat-value" style="color: #008037">{{ total_completed|default:0 }} مهام</strong>
         </div>
+        <div class="stat-box">
+          <span class="stat-label">معدل الإنجاز التراكمي</span>
+          <strong class="stat-value">{{ progress_percent|default:0 }}%</strong>
+        </div>
+      </div>
     </section>
 
     <section class="core-analytics">
-        <div class="analytics-card">
-            <h3 style="margin-bottom: 25px; font-weight: 700;">مصفوفة الكفاءة السلوكية 🕸️</h3>
-            <div style="width: 100%; max-width: 350px;">
-                <canvas id="skillsRadarChart"></canvas>
-            </div>
+      <div class="analytics-card">
+        <h3 style="margin-bottom: 25px; font-weight: 700">الكفاءة السلوكية</h3>
+        <div style="width: 100%; max-width: 350px">
+          <canvas id="skillsRadarChart"></canvas>
         </div>
-        
-        <div class="analytics-card">
-            <h3 style="margin-bottom: 30px; font-weight: 700;">تزكية مريم المهنية (AI) ✨</h3>
-            <div class="ai-endorsement-box">
-                {% if latest_eval and latest_eval.feedback_summary %}
-                    "{{ latest_eval.feedback_summary|truncatewords:40 }}"
-                {% else %}
-                    <p style="font-style: normal; color: #a0aec0;">بانتظار استكمال مهامك الأولى لصياغة التزكية المهنية الرسمية.</p>
-                {% endif %}
+      </div>
+
+      <div class="analytics-card">
+        <h3 style="margin-bottom: 30px; font-weight: 700;">التزكية المهنية (AI) </h3>
+        <div id="endorsement-container" class="ai-endorsement-box p-3 rounded" style="background: #fdfdfd; border: 1px dashed #2eaa5e;">
+          {% if overall_endorsement and 'ابدأ مهامك' not in overall_endorsement %}
+            <p class="mb-0" style="font-style: italic; color: #4a5568; line-height: 1.6;">"{{ overall_endorsement }}"</p>
+          {% else %}
+            <div id="endorsement-loading" class="text-center p-2">
+              <div class="spinner-grow spinner-grow-sm text-success" role="status"></div>
+              <p class="mb-0 mt-2" style="font-size: 0.9rem; color: #718096;">جاري تحديث تزكيتك المهنية بناءً على أدائك الأخير...</p>
             </div>
+          {% endif %}
         </div>
+      </div>
     </section>
 
     <nav class="nav-tabs">
-        <div class="tab-link active" onclick="openTab(event, 'completed')">معرض الأعمال المعتمدة</div>
-        <div class="tab-link" onclick="openTab(event, 'withdrawn')">سجل الانضباط المهني</div>
-        <div class="tab-link" onclick="openTab(event, 'drafts')">مسودات قيد التنفيذ</div>
+      <div class="tab-link active" onclick="openTab(event, 'completed')">معرض الأعمال المعتمدة</div>
+      <div class="tab-link" onclick="openTab(event, 'withdrawn')">سجل الانضباط المهني</div>
+      <div class="tab-link" onclick="openTab(event, 'drafts')">مسودات قيد التنفيذ</div>
     </nav>
 
     <div id="completed" class="tab-content-item">
-        <div class="portfolio-grid">
-            {% for sub in completed_tasks %}
-            <div class="task-card-pro" data-bs-toggle="modal" data-bs-target="#modal-{{ sub.id }}">
-                <div class="card-header-top">
-                    <div style="text-align: right;">
-                        <span class="type-tag">{{ sub.task.get_task_type_display }}</span>
-                        <h3 style="margin: 5px 0; font-size: 1.2rem; color: #2d3748;">{{ sub.task.title }}</h3>
-                    </div>
-                    <div class="score-pill">{{ sub.evaluation.score }}%</div>
-                </div>
-
-                <div style="margin: 10px 0;">
-                    {% if sub.evaluation.adherence_score >= 8 %}
-                        <span class="professional-tag">🎯 التزام احترافي</span>
-                    {% endif %}
-                </div>
-
-                <div class="card-footer-bottom">
-                    <span style="color: #94a3b8;">{{ sub.submitted_at|date:"Y/m/d" }} 🗓️</span>
-                    <span style="color: #008037; font-weight: bold;">عرض التحليل المتقدم ←</span>
-                </div>
+      <div class="portfolio-grid">
+        {% for sub in completed_tasks %}
+          <div class="task-card-pro" data-bs-toggle="modal" data-bs-target="#modal-{{ sub.id }}">
+            <div class="card-header-top">
+              <div style="text-align: right">
+                <span class="type-tag">{{ sub.task.get_task_type_display }}</span>
+                <h3 style="margin: 5px 0; font-size: 1.2rem; color: #2d3748">{{ sub.task.title }}</h3>
+              </div>
+              <div class="score-pill">{{ sub.evaluation.score }}%</div>
             </div>
-            {% empty %}
-                <div class="empty-state-box">
-                    <p>لا توجد أعمال مكتملة في سجلك حالياً.</p>
-                </div>
-            {% endfor %}
-        </div>
+
+            <div style="margin: 10px 0">
+              {% if sub.evaluation.adherence_score >= 8 %}
+                <span class="professional-tag"> التزام احترافي</span>
+              {% endif %}
+            </div>
+
+            <div class="card-footer-bottom">
+              <span style="color: #94a3b8">{{ sub.submitted_at|date:'Y/m/d' }} 🗓️</span>
+              <span style="color: #008037; font-weight: bold">عرض التحليل المتقدم ←</span>
+            </div>
+          </div>
+        {% empty %}
+          <div class="empty-state-box">
+            <p>لا توجد أعمال مكتملة في سجلك حالياً.</p>
+          </div>
+        {% endfor %}
+      </div>
     </div>
 
     <div id="withdrawn" class="tab-content-item section-hidden">
-        <div class="empty-state-box">
-            <p>لا توجد ملاحظات مسجلة في سجل الانضباط المهني حالياً.</p>
-        </div>
+      <div class="empty-state-box">
+        <p>لا توجد ملاحظات مسجلة في سجل الانضباط المهني حالياً.</p>
+      </div>
     </div>
 
     <div id="drafts" class="tab-content-item section-hidden">
-        <div class="portfolio-grid">
-            {% for sub in draft_tasks %}
-                <div class="task-card-pro" style="border-style: dashed; border-color: #cbd5e0; min-height: 150px;">
-                    <h3 style="color: #4a5568;">{{ sub.task.title }}</h3>
-                    <a href="{% url 'task_session' sub.task.id %}" style="color: #008037; font-weight: bold; display: block; margin-top: 15px;">متابعة العمل الآن ←</a>
-                </div>
-            {% empty %}
-                <div class="empty-state-box">
-                    <p>لا توجد مسودات حالية قيد التنفيذ.</p>
-                </div>
-            {% endfor %}
-        </div>
+      <div class="portfolio-grid">
+        {% for sub in draft_tasks %}
+          <div class="task-card-pro" style="border-style: dashed; border-color: #cbd5e0; min-height: 150px">
+            <h3 style="color: #4a5568">{{ sub.task.title }}</h3>
+            <a href="{% url 'task_session' sub.task.id %}" style="
+            color: #008037;
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+          ">متابعة العمل الآن ←</a>
+          </div>
+        {% empty %}
+          <div class="empty-state-box">
+            <p>لا توجد مسودات حالية قيد التنفيذ.</p>
+          </div>
+        {% endfor %}
+      </div>
     </div>
+  </main>
+{% endblock %} {% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+  // إعداد الرادار
+  const radarCtx = document.getElementById('skillsRadarChart').getContext('2d');
+  new Chart(radarCtx, {
+      type: 'radar',
+      data: {
+          labels: ['الالتزام', 'السرعة', 'المثابرة', 'الجودة التقنية'],
+          datasets: [{
+              label: 'مؤشر الكفاءة السلوكية',
+              data: {{ radar_data|safe }},
+              backgroundColor: 'rgba(0, 128, 55, 0.08)',
+              borderColor: '#008037',
+              borderWidth: 2.5,
+              pointBackgroundColor: '#008037'
+          }]
+      },
+      options: {
+          scales: { r: { suggestedMin: 0, suggestedMax: 10, ticks: { display: false }, grid: { color: '#edf2f7' } } },
+          plugins: { legend: { display: false } }
+      }
+  });
 
-</main>
-{% endblock %}
+  function openTab(evt, tabName) {
+      let i, contents, links;
+      contents = document.getElementsByClassName("tab-content-item");
+      for (i = 0; i < contents.length; i++) contents[i].classList.add("section-hidden");
+      links = document.getElementsByClassName("tab-link");
+      for (i = 0; i < links.length; i++) links[i].classList.remove("active");
+      document.getElementById(tabName).classList.remove("section-hidden");
+      evt.currentTarget.classList.add("active");
+  }
+  // أضيفي هذا السطر هنا أيضاً لضمان العمل في حال لم يلقطه ملف الـ Base
+  document.addEventListener('shown.bs.modal', function () {
+      Prism.highlightAll();
+  });
 
-{% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-    // إعداد الرادار
-    const radarCtx = document.getElementById('skillsRadarChart').getContext('2d');
-    new Chart(radarCtx, {
-        type: 'radar',
-        data: {
-            labels: ['الالتزام', 'السرعة', 'المثابرة', 'الجودة التقنية'],
-            datasets: [{
-                label: 'مؤشر الكفاءة السلوكية',
-                data: {{ radar_data|safe }},
-                backgroundColor: 'rgba(0, 128, 55, 0.08)',
-                borderColor: '#008037',
-                borderWidth: 2.5,
-                pointBackgroundColor: '#008037'
-            }]
-        },
-        options: { 
-            scales: { r: { suggestedMin: 0, suggestedMax: 10, ticks: { display: false }, grid: { color: '#edf2f7' } } },
-            plugins: { legend: { display: false } }
-        }
-    });
+  function checkEndorsement() {
+    // افترضنا أنك ستنشئ Endpoint في views.py يعيد التزكية الحالية
+    fetch('/api/get-latest-endorsement/') 
+        .then(response => response.json())
+        .then(data => {
+            if (data.is_generated) {
+                const container = document.getElementById('endorsement-container');
+                container.innerHTML = `<p class="mb-0" style="font-style: italic; color: #4a5568; line-height: 1.6;">"${data.text}"</p>`;
+            } else {
+                setTimeout(checkEndorsement, 10000); // افحص كل 10 ثواني
+            }
+        });
+}
 
-    function openTab(evt, tabName) {
-        let i, contents, links;
-        contents = document.getElementsByClassName("tab-content-item");
-        for (i = 0; i < contents.length; i++) contents[i].classList.add("section-hidden");
-        links = document.getElementsByClassName("tab-link");
-        for (i = 0; i < links.length; i++) links[i].classList.remove("active");
-        document.getElementById(tabName).classList.remove("section-hidden");
-        evt.currentTarget.classList.add("active");
-    }
-    // أضيفي هذا السطر هنا أيضاً لضمان العمل في حال لم يلقطه ملف الـ Base
-    document.addEventListener('shown.bs.modal', function () {
-        Prism.highlightAll();
-    });
+// ابدأ الفحص إذا كان النص الحالي هو نص الانتظار
+if (document.getElementById('endorsement-loading')) {
+    checkEndorsement();
+}
 </script>
 
-{% for sub in completed_tasks %}
-    <div class="modal fade" id="modal-{{ sub.id }}" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content text-end">
-                <div class="modal-header">
-                    <h5 class="modal-title">تفاصيل المهمة: {{ sub.task.title }}</h5>
-                    <button type="button" class="btn-close ms-0 me-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+  {% for sub in completed_tasks %}
+    <div class="modal fade" id="modal-{{ sub.id }}" tabindex="-1" aria-labelledby="modalLabel-{{ sub.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            
+            <div class="modal-header border-0 p-4" style="background: linear-gradient(135deg, #008037 0%, #2eaa5e 100%); color: white;">
+                <div class="d-flex align-items-center w-100">
+                    <div class="flex-grow-1 text-end">
+                        <span class="badge bg-white text-success mb-2">{{ sub.task.get_task_type_display }}</span>
+                        <h5 class="modal-title fw-bold" id="modalLabel-{{ sub.id }}">{{ sub.task.title }}</h5>
+                        <small class="opacity-75">تم التسليم في: {{ sub.submitted_at|date:"Y/m/d" }}</small>
+                    </div>
+                    <div class="ms-3 text-center bg-white rounded-circle d-flex align-items-center justify-content-center shadow" style="width: 80px; height: 80px;">
+                        <div class="text-success">
+                            <div class="fw-bold h4 mb-0">{{ sub.evaluation.score }}%</div>
+                            <small style="font-size: 0.6rem;">تقييم AI</small>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white ms-0 me-2" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4 text-end" dir="rtl">
+                <div class="row g-3 mb-4 text-center">
+                    <div class="col-4">
+                        <div class="p-3 border rounded-4 bg-light">
+                            <div class="h3 mb-1"></div>
+                            <small class="text-muted d-block mb-1">الالتزام</small>
+                            <strong class="text-dark">{{ sub.evaluation.adherence_score|default:"0" }}/10</strong>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 border rounded-4 bg-light">
+                            <div class="h3 mb-1"></div>
+                            <small class="text-muted d-block mb-1">السرعة</small>
+                            <strong class="text-dark">{{ sub.evaluation.completion_speed_ratio|default:"0" }}/10</strong>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 border rounded-4 bg-light">
+                            <div class="h3 mb-1"></div>
+                            <small class="text-muted d-block mb-1">المثابرة</small>
+                            <strong class="text-dark">{{ sub.evaluation.persistence_index|floatformat:0 }}</strong>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="modal-body text-end">
-                    {% if sub.text_answer %}
-                        <div class="mb-4">
-                            <h6 class="fw-bold" style="color: #2eaa5e;">إجابة الخريج النصية 📝 :</h6>
-                            <div class="p-3 bg-light border rounded">
-                                {{ sub.text_answer|linebreaks }}
-                            </div>
-                        </div>
-                        <hr>
-                    {% endif %}
+                <div class="ai-summary-card p-3 rounded-4 mb-4" style="background-color: #f0fdf4; border-right: 5px solid #2eaa5e;">
+                    <h6 class="fw-bold mb-2"><span class="me-2"></span>ملخص الأداء التقني:</h6>
+                    <p class="text-muted small mb-3" style="line-height: 1.6;">
+                        {{ sub.evaluation.feedback_summary|default:"التقييم قيد المعالجة، يرجى الانتظار..."|truncatewords:40 }}
+                    </p>
+                    
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for strength in sub.evaluation.strengths_list|slice:":3" %}
+                            <span class="badge rounded-pill bg-white text-success border border-success font-weight-normal">
+                                 {{ strength }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                </div>
 
-                    {% if sub.file_submission %}
-                        <div class="mb-3">
-                            <h6 class="fw-bold" style="color: #2eaa5e;">الملف المرفق 📁 :</h6>
-                            
-                            {% with ext=sub.file_submission.name|lower %}
-                                {% if ".pdf" in ext %}
-                                    <embed src="{{ sub.file_submission.url }}" type="application/pdf" width="100%" height="500px" class="rounded border" />
-                                
-                                {% elif ".zip" in ext %}
-                                    <div class="alert alert-info d-flex align-items-center justify-content-between py-3">
-                                        <span>📦 يحتوي هذا الحل على ملف مضغوط (ZIP).</span>
-                                        <a href="{{ sub.file_submission.url }}" class="btn btn-sm btn-primary">تحميل الملف للمراجعة</a>
-                                    </div>
-
-                                {% elif ".c" in ext or ".py" in ext or ".java" in ext or ".cpp" in ext or ".sql" in ext or ".html" in ext %}
-                                    <div class="code-preview-container border rounded bg-dark p-2" dir="ltr">
-                                        <pre style="margin-bottom: 0;"><code class="language-{% if '.py' in ext %}python{% elif '.c' in ext %}c{% elif '.java' in ext %}java{% else %}clike{% endif %}">{{ sub.get_file_content }}</code></pre>
-                                    </div>
-                                {% endif %}
-                            {% endwith %}
-                        </div>
-                    {% endif %}
-
-                    {% if sub.evaluation %}
-                        <hr>
-                        <div class="ai-feedback-section p-3" style="background-color: #f8f9ff; border-right: 4px solid #2eaa5e;">
-                            <h6 class="fw-bold" style="color: #2eaa5e;">تقييم الذكاء الاصطناعي ✨:</h6>
-                            <div class="mb-2">
-                                <span class="badge bg-success">الدرجة: {{ sub.evaluation.score }}%</span>
-                            </div>
-                            <p class="fst-italic mb-0">{{ sub.evaluation.feedback }}</p>
-                        </div>
-                    {% endif %}
+                <div class="submission-preview mb-4">
+                    <h6 class="fw-bold mb-2"> معاينة العمل المسلم:</h6>
+                    <div class="bg-dark text-light p-3 rounded-3 small" dir="ltr" style="max-height: 120px; overflow: hidden; position: relative;">
+                        <pre class="mb-0"><code>{{ sub.text_answer|default:"(محتوى مرفق في ملف)"|truncatechars:200 }}</code></pre>
+                        <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 40px; background: linear-gradient(transparent, #212529);"></div>
+                    </div>
                 </div>
             </div>
+
+            <div class="modal-footer border-0 p-4 pt-0">
+                <div class="row w-100 g-2">
+                    <div class="col-md-8">
+                        <a href="{% url 'task_result' sub.id %}" class="btn btn-success w-100 py-2 fw-bold shadow-sm" style="border-radius: 12px;">
+                             عرض تقرير الأداء التفصيلي والتحليلات
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="button" class="btn btn-outline-secondary w-100 py-2 shadow-sm" data-bs-dismiss="modal" style="border-radius: 12px;">
+                            إغلاق
+                        </button>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
-{% endfor %}
+</div>
+  {% endfor %}
 
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // نراقب جميع أزرار فتح المودال
-        var modals = document.querySelectorAll('.modal');
-        modals.forEach(function(modal) {
-            modal.addEventListener('shown.bs.modal', function() {
-                // نبحث عن كود البرمجة داخل المودال الذي فُتح فقط
-                var codeBlock = modal.querySelector('pre code');
-                if (codeBlock) {
-                    console.log("تلوين الكود في المودال...");
-                    Prism.highlightElement(codeBlock);
-                }
-            });
-        });
+  <script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // نراقب جميع أزرار فتح المودال
+    var modals = document.querySelectorAll(".modal");
+    modals.forEach(function (modal) {
+      modal.addEventListener("shown.bs.modal", function () {
+        // نبحث عن كود البرمجة داخل المودال الذي فُتح فقط
+        var codeBlock = modal.querySelector("pre code");
+        if (codeBlock) {
+          console.log("تلوين الكود في المودال...");
+          Prism.highlightElement(codeBlock);
+        }
+      });
     });
+  });
 </script>
-
 {% endblock %}

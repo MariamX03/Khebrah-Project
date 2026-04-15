@@ -1,0 +1,64 @@
+{% extends 'graduate/base_graduate.html' %}
+{% load static %}
+
+{% block content %}
+<div class="loading-container" style="text-align: center; padding: 100px 20px;">
+    <div class="ai-loader">
+        <div class="spinner"></div>
+    </div>
+    <h2 style="color: #2c3e50; margin-top: 20px;">جاري تحليل إجابتك بواسطة الذكاء الاصطناعي...</h2>
+    <p style="color: #7f8c8d;">نحن نقوم الآن بتقييم مهاراتك التقنية والشخصية بناءً على المعايير المطلوبة.</p>
+</div>
+
+<style>
+    .spinner {
+        width: 80px;
+        height: 80px;
+        border: 10px solid #f3f3f3;
+        border-top: 10px solid #008037; /* لون مشروعك الأساسي */
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+</style>
+
+<script>
+    const messages = [
+        "جاري استخراج البيانات من إجابتك...",
+        "يقوم الذكاء الاصطناعي بتقييم المنطق...",
+        "حساب مقاييس الاحترافية والالتزام...",
+        "تجهيز تقرير المهارات النهائي..."
+    ];
+    let msgIndex = 0;
+    const textElem = document.getElementById('loading-text');
+
+    // تغيير النص كل 3 ثوانٍ لإبقاء المستخدم متفاعلاً
+    setInterval(() => {
+        msgIndex = (msgIndex + 1) % messages.length;
+        textElem.innerText = messages[msgIndex];
+    }, 3000);
+
+    // الوظيفة الأساسية: فحص هل انتهى الـ AI من التقييم أم لا
+    function checkStatus() {
+        // تأكد أن الاسم هنا 'check_status' ليطابق الـ urls.py
+        fetch("{% url 'check_status' submission.id %}")
+            .then(response => response.json())
+            .then(data => {
+                if (data.is_ready) {
+                    // عند اكتمال التقييم، نتوجه لصفحة النتيجة
+                    // تأكد أن الاسم هنا 'task_result' ليطابق الـ urls.py
+                    window.location.href = "{% url 'task_result' submission.id %}";
+                }
+            })
+            .catch(error => console.error('Error fetching status:', error));
+    }
+
+    // فحص الحالة كل 2 ثانية
+    const statusInterval = setInterval(checkStatus, 2000);
+</script>
+{% endblock %}

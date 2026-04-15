@@ -113,3 +113,27 @@
     border-radius: 15px;
     font-size: 0.8rem;
 }
+.results-actions {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 40px;
+    margin-bottom: 20px;
+}
+.action-btn {
+    padding: 12px 25px;
+    border-radius: 12px;
+    font-weight: bold;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    cursor: pointer;
+}
+.btn-retry { background-color: #ffc107; color: #000; }
+.btn-tasks { background-color: #f8f9fa; color: #2eaa5e; border: 1px solid #2eaa5e; }
+.btn-dashboard { background-color: #2eaa5e; color: #fff; }
+.action-btn:hover { transform: translateY(-2px); opacity: 0.9; }

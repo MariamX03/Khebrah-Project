@@ -177,3 +177,50 @@
     border-radius: 20px;
     border: 1px dashed #e2e8f0;
 }
+
+/* تنسيق شبكة إحصائيات السلوك داخل المودال */
+.behavior-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    background: #f8fafc;
+    padding: 15px;
+    border-radius: 12px;
+}
+
+.small-stat {
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* تحسين شكل المودال وتقسيمه */
+.modal-xl {
+    max-width: 90% !important; /* لضمان مساحة عرض كافية للجانبين [cite: 40] */
+}
+
+.border-start {
+    border-right: 1px solid #dee2e6 !important; /* لأننا في نظام RTL */
+    border-left: none !important;
+}
+
+.code-preview-container pre {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+/* الحاوية التي تجمع المهارات */
+.skills-tags {
+    display: flex;
+    flex-wrap: wrap; /* هذا السطر هو الحل السحري */
+    gap: 8px; /* مسافة بسيطة بين البطاقات */
+    justify-content: flex-start; /* لتبدأ من اليمين بشكل منظم */
+    width: 100%; /* لضمان عدم تجاوز العرض المحدد */
+}
+
+/* بطاقة المهارة نفسها */
+.skills-tags .badge {
+    white-space: normal; /* للسماح للنص الطويل داخل البطاقة بالنزول لسطر جديد إذا لزم الأمر */
+    text-align: right;
+    max-width: 100%; /* لضمان عدم خروج البطاقة الواحدة عن عرض القسم */
+}

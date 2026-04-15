@@ -1,5 +1,8 @@
 import json, requests, re, os
 import google.generativeai as genai
+import time 
+import threading
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 from datetime import timedelta
 
 from django.shortcuts import redirect, render, get_object_or_404
@@ -11,8 +14,8 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
-from django.db.models import Q, Avg, Sum
-from django.http import HttpResponse
+from django.db.models import Q, Avg, Sum, Count
+from django.http import HttpResponse, JsonResponse
 from django.conf import settings
 
 from rest_framework import viewsets, request
@@ -484,14 +487,22 @@ def task_session_view(request, task_id):
             submission.is_draft = False
             submission.save()
 
-            # الاستدعاء التقييم من AI 
-            evaluate_submission_with_gemini(submission.id)
-
             #  حساب المقاييس السلوكية
-            submission.calculate_behavioral_metrics()
+            try:
+                submission.calculate_behavioral_metrics()
+            except Exception as e:
+                print(f"Error in behavioral metrics: {e}")
+
+            
+            task_thread = threading.Thread(
+                target=evaluate_submission_with_gemini, 
+                args=(submission.id,)
+            )
+            task_thread.start()
+          
 
             messages.success(request, "تم تسليم المهمة بنجاح، فخورون بجهدك!")
-            return redirect('task_list')
+            return redirect('loading_page', submission_id=submission.id)
 
     return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
 
@@ -541,6 +552,8 @@ def graduate_dashboard_view(request):
         avg_tech=Avg('score')
     )
 
+    overall_endorsement = get_ai_overall_endorsement(request.user)
+
     # تجهيز بيانات الرادار (بحد أقصى 10 لكل مقياس)
     radar_data = [
         float(avg_stats['avg_adh'] or 0),
@@ -558,6 +571,7 @@ def graduate_dashboard_view(request):
         'total_completed': submissions.filter(status='submitted').count(),
         'latest_eval': Evaluation.objects.filter(submission__user=request.user).last(),
         'radar_data': json.dumps(radar_data), # نحولها لـ JSON ليفهمها الـ JavaScript
+        'overall_endorsement': overall_endorsement,
     }
     return render(request, 'graduate/dashboard.html', context)
 
@@ -581,25 +595,75 @@ def process_withdrawal_logic(submission, stage):
         submission.evaluation.withdrawal_score -= penalty
         submission.evaluation.save()
 
+# --- الدوال لصفحة الانتظار ---
+@login_required
+def loading_page_view(request, submission_id):
+    submission = get_object_or_404(Submission, id=submission_id, user=request.user)
+    return render(request, 'graduate/loading.html', {'submission': submission})
+
+@login_required
+def check_analysis_status(request, submission_id):
+    is_ready = Evaluation.objects.filter(submission_id=submission_id).exists()
+    return JsonResponse({'is_ready': is_ready})
+
+@login_required
+def task_result_view(request, submission_id):
+    submission = get_object_or_404(Submission, id=submission_id, user=request.user)
+    evaluation = get_object_or_404(Evaluation, submission=submission)
+    return render(request, 'graduate/assessment_results.html', {
+        'submission': submission,
+        'evaluation': evaluation
+    })
+
+#هل التقييم موجود في قاعدة البيانات أم لا؟
+@login_required
+def check_evaluation_status(request, submission_id):
+    evaluation = Evaluation.objects.filter(submission_id=submission_id).first()
+    is_ready = False
+    if evaluation and evaluation.score > 0 and evaluation.strengths:
+        is_ready = True
+
+    return JsonResponse({'ready': is_ready})
 
 # -----------------------------------------
 # Gemini
 # -----------------------------------------
+class GeminiBusyError(Exception):
+    pass
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=4, max=10),
+    retry=retry_if_exception_type(GeminiBusyError), # يحاول فقط إذا كان السيرفر مشغولاً
+    reraise=True # إذا فشل بعد 3 محاولات، يرمي الخطأ الأخير
+)
 
 def evaluate_submission_with_gemini(submission_id):
     try:
-        submission = Submission.objects.get(id=submission_id)
+        submission = Submission.objects.select_related('task').get(id=submission_id)
         task_type = submission.task.task_type
-        
-        # 1. الإعدادات (يفضل وضع المفتاح في settings.py لاحقاً)
         API_KEY = os.getenv('GEMINI_API_KEY') 
-        print(f"DEBUG: API Key used is: {API_KEY[:5]}****")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
         
         if not API_KEY:
             print("❌ خطأ: لم يتم العثور على مفتاح API في ملف .env")
             return None
         
+        # --- التعديل هنا: جلب المحتوى من النص ومن الملف ---
+        text_content = submission.text_answer or ""
+        file_content = submission.get_file_content() # استدعاء الدالة التي كتبتها في الـ Model
+        
+        # دمج المحتوى ليكون جاهزاً للـ AI
+        # نضع فواصل واضحة ليفهم الـ AI الفرق بين النص المكتوب والكود المرفوع
+        full_student_answer = f"""
+        النص المكتوب من قبل الطالب:
+        {text_content}
+        
+        محتوى الملف المرفق (إن وجد):
+        {file_content}
+        """
+        # -----------------------------------------------
+
         # تحديد البرومبت بناءً على النوع
         if task_type == 'code':
             role = "مبرمج"
@@ -618,7 +682,7 @@ def evaluate_submission_with_gemini(submission_id):
         # 2. تجهيز البرومبت بناءً على بيانات الطالب الحقيقية
         prompt = f"""
         بصفتك {role}، قيم إجابة الطالب التالية للمهمة '{submission.task.title}':
-        إجابة الطالب: {submission.text_answer}
+        إجابة الطالب: {full_student_answer}
         
         معايير التقييم الأساسية: {criteria}
         
@@ -631,17 +695,16 @@ def evaluate_submission_with_gemini(submission_id):
                 "parts": [{"text": prompt}]
             }]
         }
-
-        print(f"DEBUG Payload: {json.dumps(payload, indent=2)}")
         headers = {'Content-Type': 'application/json'}
 
         # 3. الاتصال بـ Gemini
-        response = requests.post(url, headers=headers, data=json.dumps(payload))
-        
-        if response.status_code == 200:
-            res_json = response.json()
-            raw_text = res_json['candidates'][0]['content']['parts'][0]['text']
+        response = requests.post(url, headers=headers, data=json.dumps(payload), timeout=30)
+        print(response.text)
 
+        if response.status_code == 200:
+            raw_text = response.json()['candidates'][0]['content']['parts'][0]['text']
+            
+            
             json_match = re.search(r'\{.*\}', raw_text, re.DOTALL)
             if json_match:
                 result = json.loads(json_match.group())
@@ -649,11 +712,13 @@ def evaluate_submission_with_gemini(submission_id):
                 # تحويل القوائم إلى نصوص مفصولة بفاصلة
                 strengths_str = ", ".join(result.get('strengths', []))
                 improvements_str = ", ".join(result.get('improvements', []))
+                ai_score = int(result.get('score', 0))
 
                 evaluation, created = Evaluation.objects.update_or_create(
                     submission=submission,
                     defaults={
                         'score': int(result.get('score', 0)),
+                        'technical_score': ai_score,
                         'feedback_summary': result.get('feedback', ''),
                         'strengths': strengths_str,
                         'improvements': improvements_str,
@@ -664,13 +729,83 @@ def evaluate_submission_with_gemini(submission_id):
             else:
                 print ("لم يتم العثور على JSON في رد الذكاء الاصطناعي")
 
+        elif response.status_code == 503:
+            # خيار 1: إرجاع رسالة تنبيه للمستخدم لإعادة المحاولة
+            print("Gemini is busy (503). Retrying might help.")
+            raise GeminiBusyError("Gemini is overloaded")
         else:
-            print(f"Gemini API Error: {response.status_code}")
+            print(f"Error {response.status_code}: {response.text}")
             return None
 
     except Exception as e:
         print(f"Error in evaluation: {e}")
         return None
+    
+    finally:
+        print(f"--- انتهت محاولة تقييم المهمة {submission_id} ---")
+
+
+def get_ai_overall_endorsement(user):
+    stats = Evaluation.objects.filter(submission__user=user).aggregate(
+        avg_score=Avg('score'),
+        avg_adh=Avg('adherence_score'),
+        avg_spd=Avg('completion_speed_ratio'),
+        total_tasks=Count('id')
+    )
+
+    if not stats['total_tasks'] or stats['total_tasks'] == 0:
+        return "ابدأ مهامك الأولى لنقوم بتحليل مهارتك وصياغة تزكية مهنية لك."
+
+    # تجهيز البرومبت بناءً على معايير "لوحة التحليلات الجوهرية" 
+    prompt = f"""
+    بناءً على أداء الخريج في {stats['total_tasks']} مهام:
+    - متوسط الدرجة التقنية: {stats['avg_score']}%
+    - مؤشر الالتزام بالمواعيد: {stats['avg_adh']}/10
+    - مؤشر السرعة: {stats['avg_spd']}/10
+    
+    اكتب تزكية مهنية قصيرة وجذابة (AI Endorsement) تصف شخصيته المهنية بناءً على هذه البيانات.
+    اجعل النص ملهماً وموجزاً جداً بصيغة الغائب.
+    """
+
+    try:
+        # استدعاء Gemini (تأكدي من استخدام نفس منطق الاستدعاء السابق لديك)
+        API_KEY = os.getenv('GEMINI_API_KEY')
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
+        payload = {"contents": [{"parts": [{"text": prompt}]}]}
+        headers = {'Content-Type': 'application/json'}
+        
+        response = requests.post(url, headers=headers, data=json.dumps(payload))
+        
+        if response.status_code == 200:
+            res_json = response.json()
+            # هنا نقوم بتعريف ai_text الذي كان يسبب الخطأ
+            ai_text = res_json['candidates'][0]['content']['parts'][0]['text'].strip()
+            return ai_text
+        else:
+            return "يظهر هذا الخريج التزاماً عالياً وجودة تقنية متميزة في تنفيذ المهام." # رد احتياطي في حال فشل الـ API
+            
+    except Exception as e:
+        print(f"Error: {e}")
+        return "خبير واعد يمتلك مهارات تحليلية وتقنية متوازنة." # رد احتياطي عند حدوث خطأ
+
+
+@login_required
+def retry_evaluation_view(request, submission_id):
+    # جلب التسليم الخاص بالمستخدم الحالي
+    submission = get_object_or_404(Submission, id=submission_id, user=request.user)
+    
+    # حذف التقييم القديم (إن وجد) للسماح بإعادة التقييم
+    Evaluation.objects.filter(submission=submission).delete()
+    
+    # تشغيل التقييم في الخلفية لكي لا تتعطل الصفحة
+    thread = threading.Thread(target=evaluate_submission_with_gemini, args=(submission.id,))
+    thread.start()
+    
+    # رسالة تنبيه للمستخدم
+    messages.info(request, "بدأت عملية إعادة التقييم، يرجى الانتظار قليلاً.")
+    
+    # العودة لصفحة النتائج التي ستقوم الآن بالـ Polling (التحقق المستمر)
+    return redirect('task_result', submission_id=submission.id)
 
 
 def landing_page(request):
@@ -680,8 +815,8 @@ def account_selection(request):
     return render(request, 'account_selection.html')
 
 @login_required
-def profile_view(request):
-    return render(request, 'company/company_profile.html')
+def graduate_profile(request):
+    return render(request, 'graduate_profile.html')
 
 # -----------------------------------------
 # 5. REST API
@@ -698,3 +833,4 @@ class TaskViewSet(viewsets.ModelViewSet):
 class SubmissionViewSet(viewsets.ModelViewSet):
     queryset = Submission.objects.all()
     serializer_class = SubmissionSerializer
+

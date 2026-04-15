@@ -262,7 +262,6 @@ class Submission(models.Model):
 
         # قائمة بالامتدادات التي نقبل قراءتها كنص وتلوينها
         text_extensions = ['.py', '.c', '.cpp', '.java', '.html', '.css', '.js', '.sql', '.txt']
-        import os
         ext = os.path.splitext(self.file_submission.name)[1].lower()
 
         # إذا كان الملف ليس من الأنواع النصية (مثل PDF أو ZIP)، لا تحاول قراءته
@@ -282,6 +281,7 @@ class Submission(models.Model):
     #   دالة تجميع وتخزين المقاييس
     # -----------------------------
     def calculate_behavioral_metrics(self):
+        from api.models import Evaluation
         evaluation, created = Evaluation.objects.get_or_create(submission=self)
 
         evaluation.adherence_score = self.calc_adherence_score()
@@ -295,6 +295,13 @@ class Submission(models.Model):
             evaluation.withdrawal_score or 0,
         ]
         evaluation.soft_score = sum(scores)
+
+        evaluation.soft_skills_details = {
+        'adherence': evaluation.adherence_score,
+        'speed': evaluation.completion_speed_ratio,
+        'persistence': evaluation.persistence_index,
+        'withdrawal': evaluation.withdrawal_score
+        }
 
         evaluation.save()
 
