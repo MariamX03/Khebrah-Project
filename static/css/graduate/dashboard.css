@@ -224,3 +224,16 @@
     text-align: right;
     max-width: 100%; /* لضمان عدم خروج البطاقة الواحدة عن عرض القسم */
 }
+
+.custom-img-btn {
+    background-color: #ffffff; /* لون خبرة الأخضر */
+    color: #008037;
+    border: none;
+    transition: all 0.3s ease;
+}
+
+.custom-img-btn:hover {
+    background-color: #005a26; /* لون أغمق عند مرور الماوس */
+    color: #ffffff;
+    transform: scale(1.05); /* تكبير بسيط جداً */
+}

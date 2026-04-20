@@ -95,3 +95,17 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
     color: var(--deep-green); font-weight: 800; font-size: 15px; 
 }
 .gold-star { color: var(--khebrah-gold) !important; font-size: 18px; }
+
+
+.custom-img-btn {
+    background-color: #ffffff; /* لون خبرة الأخضر */
+    color: #008037;
+    border: none;
+    transition: all 0.3s ease;
+}
+
+.custom-img-btn:hover {
+    background-color: #005a26; /* لون أغمق عند مرور الماوس */
+    color: #ffffff;
+    transform: scale(1.05); /* تكبير بسيط جداً */
+}

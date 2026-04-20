@@ -2,6 +2,7 @@
   تقرير الكفاءة المهنية - خبرة
 {% endblock %} {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/graduate/dashboard.css' %}" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
 {% endblock %} {% block content %}
   <main class="results-wrapper">
     <section class="hero-progress">
@@ -118,6 +119,14 @@
     </div>
   </main>
 {% endblock %} {% block extra_js %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
   // إعداد الرادار
@@ -237,13 +246,84 @@ if (document.getElementById('endorsement-loading')) {
                     </div>
                 </div>
 
-                <div class="submission-preview mb-4">
-                    <h6 class="fw-bold mb-2"> معاينة العمل المسلم:</h6>
-                    <div class="bg-dark text-light p-3 rounded-3 small" dir="ltr" style="max-height: 120px; overflow: hidden; position: relative;">
-                        <pre class="mb-0"><code>{{ sub.text_answer|default:"(محتوى مرفق في ملف)"|truncatechars:200 }}</code></pre>
-                        <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 40px; background: linear-gradient(transparent, #212529);"></div>
-                    </div>
+
+
+
+                
+                <div class="submission-preview mb-4 text-end" dir="rtl">
+                    {% if sub.text_answer %}
+                        <h6 class="fw-bold mb-2 text-dark">إجابتك النصية:</h6>
+                        <div class="p-3 rounded-4 mb-4" style="background-color: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.95rem; line-height: 1.7; color: #334155;">
+                            {{ sub.text_answer|linebreaks }}
+                        </div>
+                    {% endif %}
+
+
+
+
+
+                    {% if sub.file_submission %}
+                        <h6 class="fw-bold mb-2 text-dark">معاينة الملف المرفق:</h6>
+                        
+                        {% with file_name=sub.file_submission.name|lower %}
+                            
+                            {% if ".png" in file_name or ".jpg" in file_name or ".jpeg" in file_name %}
+                                <div class="text-center p-2 rounded-4 border bg-white shadow-sm">
+                                    <img src="{{ sub.file_submission.url }}" 
+                                        class="img-fluid rounded-3" 
+                                        style="max-height: 450px; width: auto; border: 1px solid #eee;">
+                                    <div class="mt-2">
+                                        <a href="{{ sub.file_submission.url }}" target="_blank" class="btn btn-sm custom-img-btn fw-bold">
+                                            فتح الصورة في نافذة جديدة ↗
+                                        </a>
+                                    </div>
+                                </div>
+
+                            {% elif file_name|slice:"-4:" == ".pdf" %}
+                                <div class="rounded-4 overflow-hidden border shadow-sm" style="height: 500px;">
+                                    <embed src="{{ sub.file_submission.url }}" type="application/pdf" width="100%" height="100%" />
+                                </div>
+
+                            {% elif ".py" in file_name or ".c" in file_name or ".java" in file_name or ".sql" in file_name or ".js" in file_name or ".html" in file_name %}
+                                <div class="bg-dark rounded-4 overflow-hidden shadow-lg border-0" dir="ltr">
+                                    <div class="d-flex justify-content-between align-items-center px-3 py-2" style="background: #1e1e1e; border-bottom: 1px solid #333;">
+                                        <div class="d-flex gap-1">
+                                            <span style="width:10px; height:10px; background:#ff5f56; border-radius:50%"></span>
+                                            <span style="width:10px; height:10px; background:#ffbd2e; border-radius:50%"></span>
+                                            <span style="width:10px; height:10px; background:#27c93f; border-radius:50%"></span>
+                                        </div>
+                                        <small class="text-secondary opacity-75" style="font-family: 'Consolas', monospace; font-size: 0.8rem;">
+                                            {{ sub.file_submission.name|cut:"submissions/" }}
+                                        </small>
+                                    </div>
+                                    <div style="max-height: 400px; overflow-y: auto; background: #1e1e1e;">
+                                        <pre class="mb-0 line-numbers"><code class="language-{% if '.py' in file_name %}python{% elif '.c' in file_name %}c{% elif '.java' in file_name %}java{% elif '.sql' in file_name %}sql{% else %}javascript{% endif %}">{{ sub.get_file_content }}</code></pre>
+                                    </div>
+                                </div>
+
+                            {% else %}
+                                <div class="alert alert-light border-2 d-flex justify-content-between align-items-center rounded-4 p-3">
+                                    <div class="d-flex align-items-center">
+                                        <span class="h4 mb-0 me-3">📁</span>
+                                        <div>
+                                            <div class="fw-bold text-dark">ملف مجمع (ZIP) أو غير مدعوم للمعاينة المباشرة</div>
+                                            <small class="text-muted">يمكنك تحميل الملف لمراجعته</small>
+                                        </div>
+                                    </div>
+                                    <a href="{{ sub.file_submission.url }}" class="btn btn-success rounded-3 px-4" download>تحميل الملف</a>
+                                </div>
+                            {% endif %}
+
+                        {% endwith %}
+                    {% endif %}
+
+
+
+
+
+
                 </div>
+
             </div>
 
             <div class="modal-footer border-0 p-4 pt-0">

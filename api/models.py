@@ -158,6 +158,7 @@ class Submission(models.Model):
         validators=[
             FileExtensionValidator(allowed_extensions=[
                 'pdf', 'zip', 'c', 'cpp', 'py', 'java', 'sql', 'html', 'css', 'js'
+                'jpg', 'jpeg', 'png'
             ]),
             validate_file_size 
         ],
