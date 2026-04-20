@@ -157,14 +157,14 @@ class Submission(models.Model):
         blank=True,
         validators=[
             FileExtensionValidator(allowed_extensions=[
-                'pdf', 'zip', 'c', 'cpp', 'py', 'java', 'sql', 'html', 'css', 'js'
-                'jpg', 'jpeg', 'png'
+                'pdf', 'zip', 'c', 'cpp', 'py', 'java', 'sql', 'html', 'css', 'js',
+                'jpg', 'jpeg', 'png' 
             ]),
             validate_file_size 
         ],
-        help_text="المسموح: PDF, ZIP, أو ملفات برمجية (C, Python, Java, etc) بحد أقصى 5MB"
+        help_text="المسموح: ملفات PDF، ملفات مضغوطة ZIP، صور (JPG, JPEG, PNG)، أو ملفات برمجية بحد أقصى 5MB"
     )
-    
+
     # حالات خاصة
     withdrawal_reason = models.TextField(null=True, blank=True)
 

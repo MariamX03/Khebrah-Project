@@ -245,10 +245,6 @@ if (document.getElementById('endorsement-loading')) {
                         {% endfor %}
                     </div>
                 </div>
-
-
-
-
                 
                 <div class="submission-preview mb-4 text-end" dir="rtl">
                     {% if sub.text_answer %}
@@ -257,10 +253,6 @@ if (document.getElementById('endorsement-loading')) {
                             {{ sub.text_answer|linebreaks }}
                         </div>
                     {% endif %}
-
-
-
-
 
                     {% if sub.file_submission %}
                         <h6 class="fw-bold mb-2 text-dark">معاينة الملف المرفق:</h6>
@@ -292,9 +284,6 @@ if (document.getElementById('endorsement-loading')) {
                                             <span style="width:10px; height:10px; background:#ffbd2e; border-radius:50%"></span>
                                             <span style="width:10px; height:10px; background:#27c93f; border-radius:50%"></span>
                                         </div>
-                                        <small class="text-secondary opacity-75" style="font-family: 'Consolas', monospace; font-size: 0.8rem;">
-                                            {{ sub.file_submission.name|cut:"submissions/" }}
-                                        </small>
                                     </div>
                                     <div style="max-height: 400px; overflow-y: auto; background: #1e1e1e;">
                                         <pre class="mb-0 line-numbers"><code class="language-{% if '.py' in file_name %}python{% elif '.c' in file_name %}c{% elif '.java' in file_name %}java{% elif '.sql' in file_name %}sql{% else %}javascript{% endif %}">{{ sub.get_file_content }}</code></pre>
@@ -316,11 +305,6 @@ if (document.getElementById('endorsement-loading')) {
 
                         {% endwith %}
                     {% endif %}
-
-
-
-
-
 
                 </div>
 

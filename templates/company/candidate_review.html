@@ -118,9 +118,6 @@
         </main>
     </div>
 
-    
-
-
         {% for evaluation in evaluations %}
             <div class="modal fade" id="modal-{{ evaluation.id }}" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-lg">
@@ -144,10 +141,6 @@
                             {% if evaluation.submission.file_submission %}
                                 <div class="mb-4">
                                     <h6 class="fw-bold mb-2 text-dark">ملف الحل المرفق 📁 :</h6>
-                                    
-
-
-
 
 
                                     {% with ext=evaluation.submission.file_submission.name|lower %}
@@ -178,16 +171,23 @@
                                             </div>
 
                                         {% elif ".c" in ext or ".py" in ext or ".java" in ext or ".cpp" in ext or ".sql" in ext or ".html" in ext %}
-                                            <div class="code-preview-container border rounded bg-dark p-2" dir="ltr">
-                                                <pre style="margin-bottom: 0;"><code class="language-{% if '.py' in ext %}python{% elif '.c' in ext %}c{% elif '.java' in ext %}java{% else %}clike{% endif %}">{{ evaluation.submission.get_file_content }}</code></pre>
+                                            <div class="bg-dark rounded-4 overflow-hidden shadow-lg border-0 mt-2" dir="ltr">
+                                                <div class="d-flex justify-content-between align-items-center px-3 py-2" style="background: #1e1e1e; border-bottom: 1px solid #333;">
+                                                    <div class="d-flex gap-1">
+                                                        <span style="width:10px; height:10px; background:#ff5f56; border-radius:50%"></span>
+                                                        <span style="width:10px; height:10px; background:#ffbd2e; border-radius:50%"></span>
+                                                        <span style="width:10px; height:10px; background:#27c93f; border-radius:50%"></span>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div style="max-height: 450px; overflow-y: auto; background: #1e1e1e;">
+                                                    <pre class="mb-0 line-numbers"><code class="language-{% if '.py' in ext %}python{% elif '.c' in ext %}c{% elif '.java' in ext %}java{% elif '.sql' in ext %}sql{% else %}clike{% endif %}">{{ evaluation.submission.get_file_content }}</code></pre>
+                                                </div>
                                             </div>
+
                                         {% endif %}
 
                                     {% endwith %}
-
-
-
-
 
                                 </div>
                             {% endif %}
