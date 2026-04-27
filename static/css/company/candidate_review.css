@@ -109,3 +109,90 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
     color: #ffffff;
     transform: scale(1.05); /* تكبير بسيط جداً */
 }
+
+/* تنسيقات تجميع المهام */
+.task-group-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--deep-green);
+    border-right: 5px solid var(--primary-green);
+    padding-right: 15px;
+    margin-bottom: 20px;
+    background: #fff;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border-radius: 0 10px 10px 0;
+}
+
+/* اللوحة الجانبية Side Panel */
+.candidate-side-panel {
+    width: 400px !important;
+    border-radius: 25px 0 0 25px;
+    box-shadow: 10px 0 30px rgba(0,0,0,0.1);
+}
+
+.clickable-name {
+    cursor: pointer;
+    transition: color 0.3s ease;
+}
+
+.clickable-name:hover {
+    color: var(--primary-green);
+    text-decoration: underline;
+}
+
+.profile-preview-header {
+    text-align: center;
+    padding: 20px 0;
+}
+
+.avatar-placeholder {
+    width: 80px;
+    height: 80px;
+    background: var(--primary-green);
+    color: white;
+    font-size: 32px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    margin: 0 auto 15px;
+}
+
+.btn-full-profile {
+    width: 100%;
+    background: var(--deep-green);
+    color: white;
+    border-radius: 10px;
+    padding: 12px;
+    font-weight: 700;
+}
+
+/* بطاقات الذكاء الاصطناعي Insight Cards */
+.insight-label {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 6px;
+    display: inline-block;
+}
+
+.top-tech { background: #ebf8ff; color: #2b6cb0; }
+.reliability { background: #f0fff4; color: #2f855a; }
+.gem { background: #faf5ff; color: #6b46c1; }
+
+.insight-text {
+    font-size: 14px;
+    color: #4a5568;
+    font-style: italic;
+    margin-top: 10px;
+    line-height: 1.5;
+}
+
+.ai-one-liner {
+    font-size: 13px;
+    color: #718096;
+    margin-top: 5px;
+    font-weight: 600;
+}

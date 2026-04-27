@@ -29,6 +29,7 @@ class User(AbstractUser):
         ('company', 'Company'),
         ('admin', 'Admin'),
     ]
+    full_name = models.CharField(max_length=200, null=True, blank=True, verbose_name="الاسم الكامل")
     
     company_name = models.CharField(max_length=150, null=True, blank=True)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='graduate')
@@ -354,7 +355,80 @@ class PortfolioEntry(models.Model):
         ('public', 'Public'),
         ('private', 'Private'),
     ]
+
     submission = models.OneToOneField(Submission, on_delete=models.CASCADE, related_name='portfolio_entry')
     summary = models.TextField(null=True, blank=True)
     visibility = models.CharField(max_length=10, choices=VISIBILITY_CHOICES, default='public')
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+# 6. المهارات التقنية (لغات وإطارات عمل)
+class Skill(models.Model):
+    CATEGORY_CHOICES = [
+        ('lang', 'Programming Language'),  # ستظهر بالأزرق
+        ('frame', 'Framework/Tech'),       # ستظهر بالأخضر
+    ]
+    name = models.CharField(max_length=50, unique=True)
+    category = models.CharField(max_length=10, choices=CATEGORY_CHOICES)
+
+    def __str__(self):
+        return f"{self.name} ({self.category})"
+    
+# 7. الاهتمامات الوظيفية
+class Interest(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    def __str__(self):
+        return self.name
+    
+# 7. ملف الخريج (التوسعة الأساسية للمعلومات)
+class GraduateProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
+    
+    # المعلومات الأساسية (Editable Info)
+    full_name = models.CharField(max_length=255, null=True, blank=True)
+    bio = models.TextField(null=True, blank=True, help_text="لتحليل Gemini")
+    location = models.CharField(max_length=100, null=True, blank=True)
+    
+    # روابط التواصل
+    linkedin_url = models.URLField(null=True, blank=True)
+    github_url = models.URLField(null=True, blank=True)
+    website_url = models.URLField(null=True, blank=True)
+
+    # المهارات واللغات
+    skills = models.ManyToManyField(Skill, blank=True)
+    career_interests = models.ManyToManyField(Interest, blank=True)
+    
+    work_preference = models.CharField(max_length=20, null=True, blank=True) # Remote, On-site..
+    job_type_preference = models.CharField(max_length=20, null=True, blank=True) # Full-time, Internship..
+    
+    
+    def is_complete(self):
+        return all([
+            self.full_name,
+            self.bio,
+            self.skills.exists(),
+            self.career_interests.exists(),      
+            self.education.exists()    
+        ])
+    
+    def __str__(self):
+        return f"Profile: {self.user.username}"
+
+# 8. الخلفية الأكاديمية (علاقة 1 إلى متعدد)
+class Education(models.Model):
+    profile = models.ForeignKey(GraduateProfile, on_delete=models.CASCADE, related_name='education')
+    university = models.CharField(max_length=200)
+    specialization = models.CharField(max_length=200)
+    graduation_year = models.IntegerField()
+
+# 9. المشاريع الخارجية والشهادات
+class ExternalProject(models.Model):
+    profile = models.ForeignKey(GraduateProfile, on_delete=models.CASCADE, related_name='external_projects')
+    title = models.CharField(max_length=200)
+    description = models.TextField()
+    link = models.URLField(null=True, blank=True)
+
+
+    
+

@@ -57,55 +57,106 @@
             <section class="results-area">
                 <h2 class="section-main-title">المرشحون المتقدمون</h2>
                 
-                <div class="candidates-grid">
-                    {% for evaluation in evaluations %}
-                    <div class="candidate-rect-card">
-                        <div class="card-upper">
-                            <div class="user-meta">
-                                <h4 class="name">{{ evaluation.submission.user.get_full_name }}</h4>
-                                <span class="task-name">مهمة: {{ evaluation.submission.task.title }}</span>
+                {% regroup evaluations by submission.task as task_list %}
+
+                {% for task in task_list %}
+                    <div class="task-group-section mb-5">
+                        <h3 class="task-group-title">
+                            <i class="fas fa-tasks ml-2"></i> مهمة: {{ task.grouper.title }}
+                        </h3>
+                        
+                        <div class="candidates-grid">
+                            {% for evaluation in task.list %}
+                            <div class="candidate-rect-card">
+                                <div class="card-upper">
+                                    <div class="user-meta">
+                                        <h4 class="name clickable-name" 
+                                            data-bs-toggle="offcanvas" 
+                                            data-bs-target="#offcanvasCandidate-{{ evaluation.submission.user.id }}">
+                                            {{ evaluation.submission.user.get_full_name }}
+                                        </h4>
+                                        <span class="task-status">تم التسليم بنجاح</span>
+                                    </div>
+                                    <div class="score-circle {% if evaluation.technical_score >= 90 %}gold-glow{% elif evaluation.technical_score >= 75 %}green-glow{% else %}gray-glow{% endif %}">
+                                        <span class="val">{{ evaluation.technical_score }}%</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="ai-analysis-tag">
+                                    <span class="tag"><i class="fas fa-magic"></i> تحليل الذكاء الاصطناعي:</span>
+                                    <p class="ai-one-liner">"{{ evaluation.ai_summary|default:'مرشح واعد يتميز بدقة في تنفيذ المتطلبات التقنية.' }}"</p>
+                                </div>
+
+                                <div class="card-btns">
+                                    <button class="btn-more" data-bs-toggle="modal" data-bs-target="#modal-{{ evaluation.id }}">عرض الحل</button>
+                                </div>
                             </div>
-                            <div class="score-circle 
-                                {% if evaluation.technical_score >= 90 %}gold-glow
-                                {% elif evaluation.technical_score >= 75 %}green-glow
-                                {% else %}gray-glow{% endif %}">
-                                <span class="val">{{ evaluation.technical_score }}%</span>
-                                {% if evaluation.technical_score >= 96 %}<i class="crown">👑</i>{% endif %}
+
+                            <div class="offcanvas offcanvas-start candidate-side-panel" tabindex="-1" id="offcanvasCandidate-{{ evaluation.submission.user.id }}">
+                                <div class="offcanvas-header">
+                                    <h5 class="offcanvas-title">ملف المرشح</h5>
+                                    <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
+                                </div>
+                                <div class="offcanvas-body">
+                                    <div class="profile-preview-header">
+                                        <div class="avatar-placeholder">{{ evaluation.submission.user.first_name|first }}</div>
+                                        <h4>{{ evaluation.submission.user.get_full_name }}</h4>
+                                        <p>{{ evaluation.submission.user.profile.major|default:"علوم حاسب" }}</p>
+                                    </div>
+                                    <hr>
+                                    <div class="info-section">
+                                        <h6>المهارات التقنية</h6>
+                                        <div class="skills-tags">
+                                            {% for skill in evaluation.submission.user.profile.skills.all %}
+                                                <span class="s-tag">{{ skill.name }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <div class="info-section mt-4">
+                                        <h6>التعليم</h6>
+                                        <p class="small-text">{{ evaluation.submission.user.profile.university|default:"جامعة القصيم" }}</p>
+                                    </div>
+                                    <a href="{% url 'graduate_progress'%}" class="btn btn-full-profile mt-4">فتح الملف الكامل</a>
+                                </div>
                             </div>
-                        </div>
-                        <div class="ai-tags">
-                            <span class="tag">AI Verified</span>
-                            <span class="tag">إنجاز متقن</span>
-                        </div>
-                        <p class="ai-feedback">{{ evaluation.feedback|truncatechars:120 }}</p>
-                        <div class="card-btns">
-                            <button class="btn-interview">دعوة للمقابلة</button>
-                            <button class="btn-more" data-bs-toggle="modal" data-bs-target="#modal-{{ evaluation.id }}">عرض الحل</button>
+                            {% endfor %}
                         </div>
                     </div>
-                    {% empty %}
-                    <p>لا يوجد مرشحون حالياً لهذه المهمة.</p>
-                    {% endfor %}
-                </div>
+                {% empty %}
+                    <p class="text-center py-5">لا يوجد مرشحون حالياً لهذه المهمة.</p>
+                {% endfor %}
 
                 {% if ai_suggestions %}
                 <div class="ai-suggestions-divider">
-                    <span class="divider-text">اقتراحات الذكاء الاصطناعي للمهمة</span>
+                    <span class="divider-text">اقتراحات الذكاء الاصطناعي الذكية</span>
                 </div>
 
                 <div class="candidates-grid">
                     {% for suggestion in ai_suggestions %}
                     <div class="candidate-rect-card suggested-card">
-                        <div class="card-upper">
+                        <div class="insight-header">
+                            {% if forloop.counter == 1 %}
+                                <span class="insight-label top-tech">الأكثر مهارة (Top Technical Match)</span>
+                            {% elif forloop.counter == 2 %}
+                                <span class="insight-label reliability">الأكثر التزاماً (Most Reliable)</span>
+                            {% else %}
+                                <span class="insight-label gem">الجوهرة الخفية (Hidden Gem)</span>
+                            {% endif %}
+                        </div>
+                        <div class="card-upper mt-2">
                             <div class="user-meta">
                                 <h4 class="name">{{ suggestion.get_full_name }} <span class="gold-star">★</span></h4>
-                                <span class="task-name">مهارة مطابقة: {{ suggestion.profile.top_skill }}</span>
+                                <p class="insight-text">
+                                    {% if forloop.counter == 1 %}
+                                        "بناءً على دقة الكود في المهمة الحالية، يعتبر هذا المرشح الأقوى تقنياً."
+                                    {% elif forloop.counter == 2 %}
+                                        "سلم المهمة قبل الموعد بـ 24 ساعة، مع سجل التزام 100% في المهام السابقة."
+                                    {% else %}
+                                        "على الرغم من أن درجته متوسطة، إلا أن أسلوبه في حل المشكلة مبتكر وغير تقليدي."
+                                    {% endif %}
+                                </p>
                             </div>
                         </div>
-                        <div class="ai-tags">
-                            <span class="tag-suggest">ترشيح ذكي</span>
-                        </div>
-                        <p class="ai-feedback">{{ suggestion.profile.bio|truncatechars:110|default:"مرشح يمتلك مهارات تقنية عالية تتناسب مع متطلبات هذه المهمة." }}</p>
                         <div class="card-btns">
                             <button class="btn-interview">إرسال دعوة</button>
                             <button class="btn-more">الملف الشخصي</button>

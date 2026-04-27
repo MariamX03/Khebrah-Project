@@ -1,9 +1,15 @@
-{% extends 'graduate/base_graduate.html' %} {% load static %} {% block title %}
+{% extends 'graduate/base_graduate.html' %} 
+{% load static %} 
+{% block title %}
   تقرير الكفاءة المهنية - خبرة
-{% endblock %} {% block extra_css %}
+{% endblock %} 
+
+{% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/graduate/dashboard.css' %}" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
-{% endblock %} {% block content %}
+{% endblock %} 
+
+{% block content %}
   <main class="results-wrapper">
     <section class="hero-progress">
       <div class="hero-header">

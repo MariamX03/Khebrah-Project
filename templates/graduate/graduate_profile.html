@@ -1,0 +1,326 @@
+{% extends 'graduate/base_graduate.html' %} 
+{% load static %} 
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/graduate/profile.css' %}">
+{% endblock %}
+
+{% block title %}الملف الشخصي | {{ request.user.username }}{% endblock %} 
+
+{% block content %}
+<section class="profile-hero">
+    <div class="container text-center">
+        <h1 class="hero-title">أهلاً بك، {{ request.user.first_name|default:request.user.username }} ✨</h1>
+        <p class="hero-subtitle">اجعل ملفك جاهزاً لتحليل الذكاء الاصطناعي واقتناص الفرص في منصة خبرة</p>
+    </div>
+</section>
+
+<div class="container mt-n5">
+    <form method="POST">
+        {% csrf_token %}
+        <div class="row">
+            
+            <div class="col-md-4">
+                <div class="profile-card sidebar-card shadow-sm border-light-green">
+                    <h4 class="section-title color-light-green"><i class="fas fa-user-circle"></i> الهوية المهنية</h4>
+                    <div class="text-center mb-4">
+                        <div class="profile-avatar-placeholder">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">الاسم الكامل</label>
+                    <input type="text" 
+                        class="form-control" 
+                        name="full_name" 
+                        value="{{ profile.full_name|default:request.user.full_name|default:'' }}" 
+                        placeholder="الاسم الكامل كما سيظهر في المنصة">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">الموقع</label>
+                        <input type="text" class="form-control" name="location" value="{{ profile.location|default:'' }}" placeholder="المدينة، الدولة">
+                    </div>
+                    <hr>
+                    <h6 class="text-muted mb-3">روابط التواصل</h6>
+                    <input type="url" class="form-control mb-2" name="linkedin" value="{{ profile.linkedin_url|default:'' }}" placeholder="LinkedIn URL">
+                    <input type="url" class="form-control mb-2" name="github" value="{{ profile.github_url|default:'' }}" placeholder="GitHub URL">
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                
+                <div class="profile-card shadow-sm border-green">
+                    <h4 class="section-title color-green"><i class="fas fa-pen-nib"></i> النبذة والاهتمامات</h4>
+                    <label class="form-label text-muted">النبذة الشخصية (مهمة لتحليل Gemini)</label>
+                    <textarea class="form-control mb-4" name="bio" rows="4" placeholder="تحدث عن خبراتك المهنية وشغفك التقني...">{{ profile.bio|default:'' }}</textarea>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted">نوع العمل المفضل</label>
+                            <select class="form-select mb-3" name="work_type">
+                                <option value="On-site" {% if profile.work_preference == 'On-site' %}selected{% endif %}>حضوري (On-site)</option>
+                                <option value="Remote" {% if profile.work_preference == 'Remote' %}selected{% endif %}>عن بعد (Remote)</option>
+                                <option value="Hybrid" {% if profile.work_preference == 'Hybrid' %}selected{% endif %}>هجين (Hybrid)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted">طبيعة الدوام</label>
+                            <select class="form-select mb-3" name="job_type">
+                                <option value="Full-time" {% if profile.job_type_preference == 'Full-time' %}selected{% endif %}>دوام كامل</option>
+                                <option value="Part-time" {% if profile.job_type_preference == 'Part-time' %}selected{% endif %}>دوام جزئي</option>
+                                <option value="Internship" {% if profile.job_type_preference == 'Internship' %}selected{% endif %}>تدريب (Internship)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-card shadow-sm border-light-green">
+                    <h4 class="section-title color-light-green"><i class="fas fa-code"></i> المهارات التقنية</h4>
+                    
+                    <div id="selected-skills" class="tags-container mb-3">
+                        {% for skill in profile.skills.all %}
+                            <span class="tag {% if skill.category == 'lang' %}tag-blue{% else %}tag-green{% endif %} active" 
+                                data-name="{{ skill.name }}" 
+                                data-type="skill" 
+                                data-cat="{{ skill.category }}" 
+                                style="cursor: pointer;">
+                                {{ skill.name }}
+                                <input type="hidden" name="skills[]" value="{{ skill.name }}">
+                                <i class="fas fa-times ms-1 small"></i>
+                            </span>
+                        {% endfor %}
+                    </div>
+
+                    <hr>
+                    <label class="form-label text-muted small fw-bold">انقر للإضافة إلى ملفك:</label>
+                    
+                    <div class="available-tags-group">
+                        <p class="mb-1 small text-secondary">اللغات البرمجية:</p>
+                        <div class="available-container"> 
+                            {% for skill in all_skills %}
+                                {% if skill.category == 'lang' %}
+                                    <button type="button" class="tag-btn-gray" 
+                                            data-name="{{ skill.name }}" 
+                                            data-type="skill" 
+                                            data-cat="lang"
+                                            style="{% if skill in profile.skills.all %}display:none;{% endif %}"> 
+                                        {{ skill.name }} 
+                                    </button>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        <p class="mb-1 small text-secondary mt-2">الإطارات والتقنيات:</p>
+                        <div class="available-container"> 
+                            {% for skill in all_skills %}
+                                {% if skill.category != 'lang' %}
+                                    <button type="button" class="tag-btn-gray" 
+                                            data-name="{{ skill.name }}" 
+                                            data-type="skill" 
+                                            data-cat="framework"
+                                            style="{% if skill in profile.skills.all %}display:none;{% endif %}"> 
+                                        {{ skill.name }} 
+                                    </button>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+            <div class="profile-card shadow-sm border-green">
+                <h4 class="section-title color-green"><i class="fas fa-star"></i> الاهتمامات الوظيفية</h4>
+                
+                <div class="selected-tags-container mb-3" id="selected-interests">
+                    {% for interest in profile.career_interests.all %}
+                        <span class="tag tag-yellow active" 
+                            data-name="{{ interest.name }}" 
+                            data-type="interest" 
+                            data-cat="general"
+                            style="cursor: pointer;">
+                            {{ interest.name }} 
+                            <input type="hidden" name="interests[]" value="{{ interest.name }}">
+                            <i class="fas fa-minus ms-1 remove-tag"></i>
+                        </span>
+                    {% endfor %}
+                </div>
+
+                <hr>
+
+                <label class="form-label text-muted small fw-bold">مجالات قد تهمك:</label>
+                <div class="available-container" id="available-interests">
+                    {% for interest in all_interests %}
+                        <button type="button" class="tag-btn-gray" 
+                                data-name="{{ interest.name }}" 
+                                data-type="interest" 
+                                data-cat="general"
+                                style="{% if interest in profile.career_interests.all %}display:none;{% endif %}">
+                            {{ interest.name }} <i class="fas fa-plus ms-1"></i>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+                <div class="profile-card shadow-sm border-light-green">
+                    <h4 class="section-title color-light-green"><i class="fas fa-graduation-cap"></i> الخلفية الأكاديمية</h4>
+                    <div id="education-list">
+                        {% for edu in profile.education.all %}
+                        <div class="row g-2 mb-3 align-items-end education-item">
+                            <div class="col-md-4">
+                                <label class="small text-muted">الجامعة</label>
+                                <input class="form-control" name="university[]" value="{{ edu.university }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted">التخصص</label>
+                                <input class="form-control" name="specialization[]" value="{{ edu.specialization }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small text-muted">سنة التخرج</label>
+                                <input class="form-control" name="grad_year[]" value="{{ edu.graduation_year }}">
+                            </div>
+                            <div class="col-md-1">
+                                <button type="button" class="btn btn-outline-danger btn-sm mb-1">✕</button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-purple mt-2" id="add-education">+ إضافة مؤهل تعليمي</button>
+                </div>
+
+                <div class="profile-card shadow-sm border-green">
+                    <h4 class="section-title color-green"><i class="fas fa-project-diagram"></i> المشاريع الخارجية والشهادات</h4>
+                    <div id="projects-list">
+                        {% for project in profile.external_projects.all %}
+                        <div class="project-item p-3 mb-3 border rounded">
+                            <input class="form-control mb-2 fw-bold" name="project_title[]" value="{{ project.title }}" placeholder="اسم المشروع أو الشهادة">
+                            <textarea class="form-control mb-2" name="project_desc[]" rows="2" placeholder="وصف بسيط">{{ project.description }}</textarea>
+                            <input class="form-control" name="project_link[]" value="{{ project.link }}" placeholder="رابط المشروع أو الشهادة">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-orange mt-2" id="add-project">+ إضافة عمل مستقل أو شهادة</button>
+                </div>
+
+                <div class="text-end mb-5">
+                    <button type="submit" class="btn btn-save-profile">
+                        حفظ وتحديث الملف الشخصي ✨
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+document.addEventListener('click', function(e) {
+    // 1. عند الضغط على زر رمادي (إضافة مهارة)
+    const addBtn = e.target.closest('.tag-btn-gray');
+    if (addBtn) {
+        const { name, type, cat } = addBtn.dataset;
+        
+        // تحديد الحاوية (مهارات أو اهتمامات)
+        const containerId = (type === 'skill') ? 'selected-skills' : 'selected-interests';
+        const targetContainer = document.getElementById(containerId);
+
+        if (targetContainer) {
+            // تحديد اللون بناءً على النوع والكاتيجوري
+            let colorClass = 'tag-yellow'; // افتراضي للاهتمامات
+            if (type === 'skill') {
+                colorClass = (cat === 'lang') ? 'tag-blue' : 'tag-green';
+            }
+
+            const newTag = `
+                <span class="tag ${colorClass} active" 
+                      data-name="${name}" 
+                      data-type="${type}" 
+                      data-cat="${cat}" 
+                      style="cursor: pointer;">
+                    ${name}
+                    
+                    <input type="hidden" name="${type}s[]" value="${name}">
+                    <i class="fas fa-times ms-1 small"></i>
+                </span>`;
+            
+            targetContainer.insertAdjacentHTML('beforeend', newTag);
+            addBtn.style.display = 'none'; // إخفاء الزر من الأسفل
+        }
+    }
+
+    // 2. عند الضغط على الوسم الملون (إزالة مهارة)
+    const activeTag = e.target.closest('.tag.active');
+    if (activeTag) {
+        const name = activeTag.getAttribute('data-name');
+        const type = activeTag.getAttribute('data-type');
+        
+        // البحث عن الزر الرمادي الأصلي لإعادة إظهاره
+        const btnToRestore = document.querySelector(`.tag-btn-gray[data-name="${name}"][data-type="${type}"]`);
+
+        if (btnToRestore) {
+            btnToRestore.style.display = 'inline-block';
+        }
+        
+        activeTag.remove(); // حذف الوسم الملون من الأعلى
+    }
+});
+
+// 4. منطق إضافة مؤهل تعليمي جديد
+const addEduBtn = document.getElementById('add-education');
+if (addEduBtn) {
+    addEduBtn.addEventListener('click', function() {
+        const wrapper = document.getElementById('education-list');
+        const html = `
+            <div class="row g-2 mb-3 align-items-end education-item">
+                <div class="col-md-4">
+                    <label class="small text-muted">الجامعة</label>
+                    <input class="form-control" name="university[]" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="small text-muted">التخصص</label>
+                    <input class="form-control" name="specialization[]" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="small text-muted">سنة التخرج</label>
+                    <input class="form-control" name="grad_year[]" required>
+                </div>
+                <div class="col-md-1">
+                    <button type="button" class="btn btn-outline-danger btn-sm mb-1 remove-btn">✕</button>
+                </div>
+            </div>`;
+        wrapper.insertAdjacentHTML('beforeend', html);
+    });
+}
+
+// 5. منطق إضافة مشروع أو شهادة جديدة (إضافي لضمان عمل القسم الآخر)
+const addProjectBtn = document.getElementById('add-project');
+if (addProjectBtn) {
+    addProjectBtn.addEventListener('click', function() {
+        const wrapper = document.getElementById('projects-list');
+        const html = `
+            <div class="project-item p-3 mb-3 border rounded">
+                <div class="text-end">
+                    <button type="button" class="btn btn-sm btn-link text-danger remove-btn">حذف</button>
+                </div>
+                <input class="form-control mb-2 fw-bold" name="project_title[]" placeholder="اسم المشروع أو الشهادة" required>
+                <textarea class="form-control mb-2" name="project_desc[]" rows="2" placeholder="وصف بسيط" required></textarea>
+                <input class="form-control" name="project_link[]" placeholder="رابط المشروع أو الشهادة">
+            </div>`;
+        wrapper.insertAdjacentHTML('beforeend', html);
+    });
+}
+
+// 6. منطق حذف العناصر (للتعليم والمشاريع)
+// نستخدم Delegation لكي يعمل الحذف على العناصر المضافة حديثاً
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('remove-btn')) {
+        // إذا كان الزر داخل تعليم، يحذف السطر. إذا كان داخل مشروع، يحذف الصندوق.
+        const item = e.target.closest('.education-item') || e.target.closest('.project-item');
+        if (item) {
+            item.remove();
+        }
+    }
+});
+</script>
+{% endblock %}

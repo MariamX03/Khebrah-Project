@@ -19,7 +19,7 @@ from django.http import HttpResponse, JsonResponse
 from django.conf import settings
 
 from rest_framework import viewsets, request
-from .models import User, Task, Submission, Evaluation
+from .models import User, Task, Submission, Evaluation, GraduateProfile, Skill, Education, ExternalProject, Interest
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
 
 from dotenv import load_dotenv
@@ -392,6 +392,12 @@ def task_list_view(request):
     # 1. التأكد من صلاحية المستخدم
     if request.user.role != 'graduate':
         return redirect('home')
+    
+    profile, created = GraduateProfile.objects.get_or_create(user=request.user)
+    
+    if not profile.is_complete():
+        messages.warning(request, "يجب إكمال ملفك الشخصي أولاً للوصول للمهام!")
+        return redirect('graduate_profile')
 
     # 2. جلب معرفات المهام المكتملة أو المنسحب منها لاستبعادها
     completed_task_ids = Submission.objects.filter(
@@ -816,8 +822,88 @@ def account_selection(request):
 
 @login_required
 def graduate_profile(request):
-    return render(request, 'graduate_profile.html')
+    # 1. جلب البروفايل أو إنشاؤه إذا كان المستخدم يدخل لأول مرة
+    profile, created = GraduateProfile.objects.get_or_create(user=request.user)
+    
+    if request.method == 'POST':
+        # 2. استقبال البيانات من الفورم (POST)
+        new_name = request.POST.get('full_name')
+        profile.full_name = new_name
+        user = request.user
+        user.full_name = new_name 
+        user.save()
 
+        profile.bio = request.POST.get('bio')
+        profile.location = request.POST.get('location')
+        profile.linkedin_url = request.POST.get('linkedin')
+        profile.github_url = request.POST.get('github')
+        
+        # استقبال خيارات الدوام (JSON)
+        profile.work_preference = request.POST.get('work_type')
+        profile.job_type_preference = request.POST.get('job_type')
+        profile.save()
+        # 3. معالجة المهارات (Skills) 
+        # ملاحظة: إذا كنتِ تستخدمين نظام الوسوم بالـ JavaScript، سنستقبل المهارات كقائمة
+        skill_names = request.POST.getlist('skills[]') 
+        if skill_names:
+            # مسح المهارات القديمة وإضافة الجديدة (أو تحديثها)
+            profile.skills.clear()
+            for name in skill_names:
+                skill_obj, _ = Skill.objects.get_or_create(name=name)
+                profile.skills.add(skill_obj)
+
+        interest_names = request.POST.getlist('interests[]')
+        if interest_names:
+            profile.career_interests.clear()
+            for name in interest_names:
+                int_obj, _ = Interest.objects.get_or_create(name=name)
+                profile.career_interests.add(int_obj)
+
+
+
+        universities = request.POST.getlist('university[]')
+        specializations = request.POST.getlist('specialization[]')
+        years = request.POST.getlist('grad_year[]')
+
+        # نحذف القديم عشان ما تتكرر البيانات كل ما ضغط "حفظ"
+        profile.education.all().delete()
+        for i in range(len(universities)):
+                if universities[i].strip(): # نتحقق إن الحقل مو فاضي
+                    Education.objects.create(
+                        profile=profile,
+                        university=universities[i],
+                        specialization=specializations[i],
+                        graduation_year=years[i] if years[i] else 2024 # قيمة افتراضية لو فضى
+                    )
+
+        p_titles = request.POST.getlist('project_title[]')
+        p_descs = request.POST.getlist('project_desc[]')
+        p_links = request.POST.getlist('project_link[]')
+
+        profile.external_projects.all().delete()
+
+        for i in range(len(p_titles)):
+            if p_titles[i].strip():
+                ExternalProject.objects.create(
+                    profile=profile,
+                    title=p_titles[i],
+                    description=p_descs[i],
+                    link=p_links[i]
+                )
+
+        messages.success(request, "تم تحديث ملفك الشخصي بنجاح!")
+        return redirect('graduate_profile')
+    
+    # 4. تجهيز البيانات للعرض في التمبلت
+    context = {
+        'profile': profile,
+        'all_skills': Skill.objects.all(), 
+        'all_interests': Interest.objects.all(),
+        'education': profile.education.all(),
+        'projects': profile.external_projects.all(),
+    }
+    
+    return render(request, 'graduate/graduate_profile.html', context)
 # -----------------------------------------
 # 5. REST API
 # -----------------------------------------

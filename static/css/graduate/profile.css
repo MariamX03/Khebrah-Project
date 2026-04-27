@@ -1,0 +1,180 @@
+/* التصميم العام للخلفية والهيدر */
+.profile-hero {
+    color: #1a5f35;
+    padding: 60px 0 100px;
+    border-radius: 0 0 40px 40px;
+}
+
+.hero-title {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.hero-subtitle {
+    opacity: 0.9;
+    font-size: 1.1rem;
+}
+
+/* رفع البطاقات فوق الهيدر */
+.mt-n5 {
+    margin-top: -60px !important;
+}
+
+/* تصميم البطاقات */
+.profile-card {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 25px;
+    border: none;
+    transition: transform 0.3s ease;
+}
+
+.section-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ألوان الأطراف للتمييز */
+.border-green { border-right: 6px solid #2e8232; }
+.border-light-green { border-right: 6px solid #38a73e; }
+.color-green { color: #2e8232; }
+.color-light-green { color: #38a73e; }
+
+/* تصميم الأفتار المؤقت */
+.profile-avatar-placeholder {
+    width: 110px;
+    height: 110px;
+    background: #f8f9fa;
+    border: 3px dashed #cbd5e0;
+    border-radius: 50%;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #a0aec0;
+    font-size: 1.5rem;
+}
+
+/* نظام الوسوم Tags */
+.tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    background: #fdfdfd;
+    border: 1px solid #edf2f7;
+    border-radius: 12px;
+}
+
+.tag {
+    padding: 6px 14px;
+    border-radius: 25px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+}
+
+.tag-blue { background: #e3f2fd; color: #1976d2; border: 1px solid #bbdefb; }
+.tag-green { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+
+.tag-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    padding: 5px;
+    font-size: 0.9rem;
+    flex-grow: 1;
+}
+
+/* الأزرار */
+.btn-save-profile {
+    background: #27ae60;
+    color: white;
+    padding: 15px 45px;
+    border-radius: 12px;
+    font-weight: 600;
+    border: none;
+    box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+    transition: 0.3s;
+}
+
+.btn-save-profile:hover {
+    background: #219150;
+    transform: translateY(-2px);
+    color: white;
+}
+
+.btn-outline-purple {
+    border-color: #9b59b6;
+    color: #9b59b6;
+}
+
+.btn-outline-purple:hover {
+    background: #9b59b6;
+    color: white;
+}
+
+/* أزرار الاختيار الرمادية */
+.tag-btn-gray {
+    background-color: #f1f3f5;
+    color: #495057;
+    border: 1px solid #dee2e6;
+    border-radius: 20px;
+    padding: 4px 12px;
+    margin: 4px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.tag-btn-gray:hover {
+    background-color: #e9ecef;
+    border-color: #adb5bd;
+}
+
+/* الوسوم المختارة النشطة */
+.tag.active {
+    display: inline-flex;
+    align-items: center;
+    animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.remove-tag { cursor: pointer; transition: 0.2s; }
+.remove-tag:hover { color: #ff4757; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* تأثير عند الوقوف على الوسم المختار للحذف */
+.tag.active:hover {
+    background-color: #ff7675 !important; /* يتحول للون أحمر خفيف عند الرغبة في الحذف */
+    color: white !important;
+    text-decoration: line-through; /* خط فوق الكلام للإشارة للحذف */
+    transform: translateY(-2px);
+}
+
+/* تأثير عند الوقوف على الزر الرمادي للإضافة */
+.tag-btn-gray:hover {
+    background-color: #27ae60; /* يتحول للأخضر عند الرغبة في الإضافة */
+    color: white;
+    border-color: #2ecc71;
+}
+
+.tag, .tag-btn-gray {
+    transition: all 0.2s ease;
+    user-select: none; /* منع تحديد النص عند الضغط المتكرر */
+}
