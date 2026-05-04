@@ -1,0 +1,156 @@
+/* استخدام المتغيرات المعرفة في مشروعك */
+:root {
+    --primary: #008037;
+    --primary-light: #2eaa5e;
+    --shadow: 0px 5px 15px rgba(0, 0, 0, 0.08);
+}
+
+.drafts-container {
+    padding: 30px 10px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* Header Styling */
+.drafts-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.page-main-title {
+    color: var(--primary);
+    font-size: 2rem;
+    font-weight: 800;
+    margin: 0;
+}
+
+.back-link-btn {
+    text-decoration: none;
+    color: var(--primary);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.3s;
+}
+
+.back-link-btn:hover {
+    color: var(--primary-light);
+    transform: translateX(-5px);
+}
+
+/* Card Grid */
+.drafts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 25px;
+}
+
+/* Individual Card */
+.draft-card-item {
+    background: #fff;
+    border: 2px dashed #bebebe;
+    border-radius: 18px;
+    padding: 25px;
+    position: relative;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+}
+
+.draft-card-item:hover {
+    border-color: var(--primary-light);
+    box-shadow: 0px 8px 24px rgba(46, 170, 94, 0.15);
+    transform: translateY(-8px);
+}
+
+.draft-badge {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: #fff8e1;
+    color: #f59e0b;
+    padding: 4px 12px;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.category-tag {
+    color: var(--primary-light);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.task-name {
+    color: #333;
+    font-size: 1.35rem;
+    margin: 12px 0;
+    min-height: 50px;
+}
+
+.date-info {
+    color: #888;
+    font-size: 0.9rem;
+    margin-bottom: 25px;
+}
+
+/* Button Styling */
+.action-btn-continue {
+    background: linear-gradient(298deg, #008037 100%, #2eaa5e 0%);
+    color: #fff;
+    text-decoration: none;
+    display: block;
+    text-align: center;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    transition: 0.3s;
+}
+
+.action-btn-continue:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 4px 12px rgba(0, 128, 55, 0.3);
+}
+
+.btn-arrow {
+    display: inline-block;
+    transition: 0.3s;
+    margin-right: 5px;
+}
+
+.action-btn-continue:hover .btn-arrow {
+    transform: translateX(-8px);
+}
+
+/* Empty State */
+.empty-state-container {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    background: #fff;
+    border-radius: 20px;
+    border: 2px dashed #bebebe;
+}
+
+.empty-visual img {
+    width: 150px;
+    margin-bottom: 20px;
+    opacity: 0.6;
+}
+
+.explore-tasks-btn {
+    display: inline-block;
+    margin-top: 20px;
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 35px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: bold;
+}

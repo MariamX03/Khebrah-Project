@@ -43,19 +43,55 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 }
 
 .candidate-rect-card {
-    background: white; border-radius: 25px; border: 1px solid var(--border-soft);
-    padding: 30px; display: flex; flex-direction: column; min-height: 280px;
+    background: white; 
+    border-radius: 25px; 
+    border: 1px solid var(--border-soft);
+    padding: 30px; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; /* لتوسيط العناصر أفقياً */
+    justify-content: space-between; /* لتوزيع المسافات بالتساوي عمودياً */
+    min-height: 300px;
+    transition: transform 0.3s ease;
 }
 
+.candidate-rect-card:hover {
+    transform: translateY(-5px); /* تأثير بسيط عند التمرير */
+}
+.card-upper-section {
+    margin-bottom: 15px;
+}
 .card-upper { display: flex; justify-content: space-between; margin-bottom: 20px; }
-.name { margin: 0; font-size: 20px; font-weight: 800; color: var(--text-dark); }
-.task-name { font-size: 13px; color: #a0aec0; font-weight: 600; }
+.name { 
+    margin: 0; 
+    font-size: 20px; 
+    font-weight: 800; 
+    color: var(--text-dark); 
+}
+.task-status {
+    font-size: 12px;
+    color: #10b981; /* لون أخضر هادئ لحالة التسليم */
+}
 
 /* 3. الدوائر والحالات اللونية */
-.score-circle {
-    width: 65px; height: 65px; border-radius: 50%; border: 4px solid #f0f4f1;
-    display: flex; align-items: center; justify-content: center; position: relative;
+.score-section {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
+
+.score-circle {
+    width: 80px; /* كبّرنا الحجم قليلاً لتناسب التصميم العمودي */
+    height: 80px; 
+    border-radius: 50%; 
+    border: 5px solid #f0f4f1;
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    margin: 10px 0;
+}
+
 .val { font-weight: 900; font-size: 18px; color: var(--text-dark); }
 .gold-glow { border-color: var(--khebrah-gold) !important; box-shadow: 0 0 15px rgba(255, 215, 0, 0.2); }
 .green-glow { border-color: var(--primary-green) !important; }
@@ -70,7 +106,11 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 .ai-feedback { font-size: 15px; color: #4a5568; line-height: 1.8; font-weight: 600; text-align: justify; margin-bottom: 20px; }
 
 /* 5. الأزرار (70% و 30%) */
-.card-btns { display: flex; gap: 12px; margin-top: auto; }
+.card-btns-section {
+    width: 100%; /* لجعله يأخذ عرض البطاقة */
+    margin-top: 20px;
+}
+.card-btns { display: flex; gap: 12px; margin-top: 20px; }
 .btn-interview { 
     flex: 0.7; background: var(--primary-green); color: white; border: none; 
     border-radius: 12px; padding: 14px 0; font-weight: 800; font-size: 14px; cursor: pointer;
@@ -79,8 +119,22 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 .btn-interview:hover { transform: scale(1.02); background: var(--deep-green); }
 
 .btn-more { 
-    flex: 0.3; background: #f8fafc; border: 1px solid #e2e8f0; 
-    border-radius: 12px; color: #64748b; font-weight: 700; font-size: 12px; cursor: pointer; 
+    width: 100%; /* الزر يأخذ عرض البطاقة لسهولة النقر */
+    padding: 10px;
+    background: #f8fafc; 
+    border: 1px solid #e2e8f0; 
+    border-radius: 12px; 
+    color: #64748b; 
+    font-weight: 700; 
+    font-size: 14px; 
+    cursor: pointer; 
+    transition: all 0.3s ease;
+}
+
+.btn-more:hover {
+    background: var(--primary-green);
+    color: white;
+    border-color: var(--primary-green);
 }
 
 /* 6. تعديلات الذكاء الاصطناعي (الفاصل المتصل والغامق والنجمة) */
@@ -129,6 +183,7 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
     width: 400px !important;
     border-radius: 25px 0 0 25px;
     box-shadow: 10px 0 30px rgba(0,0,0,0.1);
+    z-index: 9999 !important;
 }
 
 .clickable-name {
@@ -178,16 +233,24 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
     display: inline-block;
 }
 
-.top-tech { background: #ebf8ff; color: #2b6cb0; }
-.reliability { background: #f0fff4; color: #2f855a; }
-.gem { background: #faf5ff; color: #6b46c1; }
+.suggested-card {
+    border: 2px solid #e0f2fe;
+    background: linear-gradient(to bottom, #ffffff, #f8fafc);
+    position: relative;
+    overflow: hidden;
+}
+
+.insight-label.top-tech { background-color: #fef3c7; color: #92400e; }
+.insight-label.reliability { background-color: #d1fae5; color: #065f46; }
+.insight-label.gem { background-color: #ede9fe; color: #5b21b6; }
 
 .insight-text {
-    font-size: 14px;
-    color: #4a5568;
     font-style: italic;
+    font-size: 13px;
+    color: #64748b;
     margin-top: 10px;
-    line-height: 1.5;
+    border-right: 2px solid #cbd5e1;
+    padding-right: 10px;
 }
 
 .ai-one-liner {
@@ -195,4 +258,52 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
     color: #718096;
     margin-top: 5px;
     font-weight: 600;
+}
+
+.section-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--primary-green);
+    margin-bottom: 12px;
+    border-right: 3px solid var(--primary-green);
+    padding-right: 8px;
+}
+
+.border-bottom-dashed {
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+.small-text {
+    font-size: 13px;
+}
+
+.s-tag {
+    background: #f1f5f9;
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    margin: 2px;
+    display: inline-block;
+}
+
+.border-bottom-dashed {
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+.x-small { font-size: 11px; }
+
+.offcanvas-body {
+    overflow-y: auto !important; /* تفعيل التمرير العمودي */
+    height: 100vh;    /* التأكد من استغلال كامل طول الشاشة */
+    padding-bottom: 50px; /* مسافة إضافية في الأسفل لضمان ظهور آخر الأزرار */
+}
+
+/* اجعل الـ Offcanvas فوق كل شيء */
+.offcanvas.candidate-side-panel {
+    z-index: 1060 !important; /* قيمة أعلى من الهيدر الافتراضي */
+}
+
+/* تأكدي من أن الطبقة الشفافة (Backdrop) تظهر فوق الهيدر أيضاً */
+.offcanvas-backdrop {
+    z-index: 9998 !important;
 }

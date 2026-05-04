@@ -20,6 +20,26 @@
         
         /* إضافة هامش علوي بسيط لكي لا يلتصق المحتوى بالهيدر */
         .page-master-layout { margin-top: 30px; }
+
+        /* 1. رفع طبقة القائمة الجانبية (Offcanvas) */
+.offcanvas.candidate-side-panel {
+    z-index: 99999 !important; /* قيمة ضخمة لتتخطى أي هيدر */
+}
+
+/* 2. رفع طبقة النافذة المنبثقة (Modal - عرض الحل) */
+.modal {
+    z-index: 99999 !important;
+}
+
+/* 3. رفع طبقة الخلفية الشفافة (Backdrop) التي تظهر خلفهم */
+.offcanvas-backdrop, .modal-backdrop {
+    z-index: 99998 !important;
+}
+
+/* 4. معالجة الهيدر إذا كان يغطي الجزء العلوي من القائمة */
+.offcanvas-header {
+    padding-top: 20px;
+}
     </style>
 {% endblock %}
 
@@ -67,9 +87,9 @@
                         
                         <div class="candidates-grid">
                             {% for evaluation in task.list %}
-                            <div class="candidate-rect-card">
-                                <div class="card-upper">
-                                    <div class="user-meta">
+                                <div class="candidate-rect-card text-center">
+                                    <!-- 1. الاسم وحالة التسليم -->
+                                    <div class="card-upper-section">
                                         <h4 class="name clickable-name" 
                                             data-bs-toggle="offcanvas" 
                                             data-bs-target="#offcanvasCandidate-{{ evaluation.submission.user.id }}">
@@ -77,97 +97,130 @@
                                         </h4>
                                         <span class="task-status">تم التسليم بنجاح</span>
                                     </div>
-                                    <div class="score-circle {% if evaluation.technical_score >= 90 %}gold-glow{% elif evaluation.technical_score >= 75 %}green-glow{% else %}gray-glow{% endif %}">
-                                        <span class="val">{{ evaluation.technical_score }}%</span>
+
+                                    <!-- 2. دائرة الدرجة -->
+                                    <div class="score-section">
+                                        <div class="score-circle {% if evaluation.technical_score >= 90 %}gold-glow{% elif evaluation.technical_score >= 75 %}green-glow{% else %}gray-glow{% endif %}">
+                                            <span class="val">{{ evaluation.technical_score }}%</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- 3. زر عرض الحل -->
+                                    <div class="card-btns-section">
+                                        <button class="btn-more" data-bs-toggle="modal" data-bs-target="#modal-{{ evaluation.id }}">
+                                            عرض الحل
+                                        </button>
                                     </div>
                                 </div>
+                            {% endfor %}
+                            </div> <!-- إغلاق candidates-grid -->
+                            </div> <!-- إغلاق task-group-section -->
+                        {% empty %}
+                            <p class="text-center py-5">لا يوجد مرشحون حالياً لهذه المهمة.</p>
+                        {% endfor %}
+
+
+                        {% if ai_suggestions %}
+                        <div class="ai-suggestions-divider">
+                            <span class="divider-text">اقتراحات الذكاء الاصطناعي الذكية ✨</span>
+                        </div>
+
+                        <div class="candidates-grid">
+                            {% for suggestion in ai_suggestions %}
+                            <div class="candidate-rect-card suggested-card">
+                                <div class="insight-header">
+                                    <!-- كلاس الفئة Label Class يأتي ديناميكياً من الدالة -->
+                                    <span class="insight-label {{ suggestion.class }}">
+                                        {{ suggestion.label }}
+                                    </span>
+                                </div>
                                 
-                                <div class="ai-analysis-tag">
-                                    <span class="tag"><i class="fas fa-magic"></i> تحليل الذكاء الاصطناعي:</span>
-                                    <p class="ai-one-liner">"{{ evaluation.ai_summary|default:'مرشح واعد يتميز بدقة في تنفيذ المتطلبات التقنية.' }}"</p>
+                                <div class="card-upper mt-2">
+                                    <div class="user-meta">
+                                        <h4 class="name">{{ suggestion.user.get_full_name }} <span class="gold-star">★</span></h4>
+                                        <p class="insight-text">
+                                            "{{ suggestion.insight }}"
+                                        </p>
+                                    </div>
                                 </div>
 
                                 <div class="card-btns">
-                                    <button class="btn-more" data-bs-toggle="modal" data-bs-target="#modal-{{ evaluation.id }}">عرض الحل</button>
-                                </div>
-                            </div>
-
-                            <div class="offcanvas offcanvas-start candidate-side-panel" tabindex="-1" id="offcanvasCandidate-{{ evaluation.submission.user.id }}">
-                                <div class="offcanvas-header">
-                                    <h5 class="offcanvas-title">ملف المرشح</h5>
-                                    <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
-                                </div>
-                                <div class="offcanvas-body">
-                                    <div class="profile-preview-header">
-                                        <div class="avatar-placeholder">{{ evaluation.submission.user.first_name|first }}</div>
-                                        <h4>{{ evaluation.submission.user.get_full_name }}</h4>
-                                        <p>{{ evaluation.submission.user.profile.major|default:"علوم حاسب" }}</p>
-                                    </div>
-                                    <hr>
-                                    <div class="info-section">
-                                        <h6>المهارات التقنية</h6>
-                                        <div class="skills-tags">
-                                            {% for skill in evaluation.submission.user.profile.skills.all %}
-                                                <span class="s-tag">{{ skill.name }}</span>
-                                            {% endfor %}
-                                        </div>
-                                    </div>
-                                    <div class="info-section mt-4">
-                                        <h6>التعليم</h6>
-                                        <p class="small-text">{{ evaluation.submission.user.profile.university|default:"جامعة القصيم" }}</p>
-                                    </div>
-                                    <a href="{% url 'graduate_progress'%}" class="btn btn-full-profile mt-4">فتح الملف الكامل</a>
+                                    <!-- ربط الزر بصفحة البورتفوليو الجديدة التي أنشأناها للشركة -->
+                                    <a href="{% url 'view_candidate_portfolio' suggestion.user.id %}" class="btn-more text-decoration-none text-center d-flex align-items-center justify-content-center">
+                                        الملف الشخصي
+                                    </a>
                                 </div>
                             </div>
                             {% endfor %}
                         </div>
-                    </div>
-                {% empty %}
-                    <p class="text-center py-5">لا يوجد مرشحون حالياً لهذه المهمة.</p>
-                {% endfor %}
+                        {% endif %}
+                    </section>
+                </main>        
+                        
+                        
+                        <!-- نضع الـ Offcanvases هنا خارج كل الحاويات لضمان ظهورها فوق الهيدر -->
+                            {% for evaluation in evaluations %}
+                                    <div class="offcanvas offcanvas-start candidate-side-panel" tabindex="-1" id="offcanvasCandidate-{{ evaluation.submission.user.id }}" aria-labelledby="offcanvasLabel">
+                                        <div class="offcanvas-header border-bottom">
+                                            <h5 class="offcanvas-title fw-bold">ملف المرشح</h5>
+                                            <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
+                                        </div>
+                                        <div class="offcanvas-body">
+                                            <!-- الاسم والموقع -->
+                                            <div class="profile-main-info text-center mb-4">
+                                                <h4 class="fw-bold mb-1">{{ evaluation.submission.user.profile.full_name }}</h4>
+                                                <p class="text-muted small"><i class="fas fa-map-marker-alt"></i> {{ evaluation.submission.user.profile.location|default:"غير محدد" }}</p>
+                                                
+                                                <div class="social-links d-flex justify-content-center gap-3 mt-2">
+                                                    {% if evaluation.submission.user.profile.linkedin_url %}
+                                                        <a href="{{ evaluation.submission.user.profile.linkedin_url }}" target="_blank" class="text-primary"><i class="fab fa-linkedin fs-4"></i></a>
+                                                    {% endif %}
+                                                    {% if evaluation.submission.user.profile.github_url %}
+                                                        <a href="{{ evaluation.submission.user.profile.github_url }}" target="_blank" class="text-dark"><i class="fab fa-github fs-4"></i></a>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
 
-                {% if ai_suggestions %}
-                <div class="ai-suggestions-divider">
-                    <span class="divider-text">اقتراحات الذكاء الاصطناعي الذكية</span>
-                </div>
+                                            <hr>
 
-                <div class="candidates-grid">
-                    {% for suggestion in ai_suggestions %}
-                    <div class="candidate-rect-card suggested-card">
-                        <div class="insight-header">
-                            {% if forloop.counter == 1 %}
-                                <span class="insight-label top-tech">الأكثر مهارة (Top Technical Match)</span>
-                            {% elif forloop.counter == 2 %}
-                                <span class="insight-label reliability">الأكثر التزاماً (Most Reliable)</span>
-                            {% else %}
-                                <span class="insight-label gem">الجوهرة الخفية (Hidden Gem)</span>
-                            {% endif %}
-                        </div>
-                        <div class="card-upper mt-2">
-                            <div class="user-meta">
-                                <h4 class="name">{{ suggestion.get_full_name }} <span class="gold-star">★</span></h4>
-                                <p class="insight-text">
-                                    {% if forloop.counter == 1 %}
-                                        "بناءً على دقة الكود في المهمة الحالية، يعتبر هذا المرشح الأقوى تقنياً."
-                                    {% elif forloop.counter == 2 %}
-                                        "سلم المهمة قبل الموعد بـ 24 ساعة، مع سجل التزام 100% في المهام السابقة."
-                                    {% else %}
-                                        "على الرغم من أن درجته متوسطة، إلا أن أسلوبه في حل المشكلة مبتكر وغير تقليدي."
-                                    {% endif %}
-                                </p>
-                            </div>
-                        </div>
-                        <div class="card-btns">
-                            <button class="btn-interview">إرسال دعوة</button>
-                            <button class="btn-more">الملف الشخصي</button>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% endif %}
-            </section>
-        </main>
-    </div>
+                                            <!-- التعليم -->
+                                            <div class="info-section mb-4">
+                                                <h6 class="section-title">الخلفية الأكاديمية</h6>
+                                                {% for edu in evaluation.submission.user.profile.education.all %}
+                                                    <div class="edu-item mb-2 pb-2 border-bottom-dashed">
+                                                        <p class="mb-0 fw-bold small">{{ edu.university }}</p>
+                                                        <p class="small-text text-muted mb-0">{{ edu.specialization }} ({{ edu.graduation_year }})</p>
+                                                    </div>
+                                                {% empty %}
+                                                    <p class="small-text text-muted">لا توجد بيانات تعليمية</p>
+                                                {% endfor %}
+                                            </div>
+
+                                            <!-- الاهتمامات -->
+                                            <div class="info-section mb-4">
+                                                <h6 class="section-title">الاهتمامات الوظيفية</h6>
+                                                <div class="skills-tags mt-2">
+                                                    {% for interest in evaluation.submission.user.profile.career_interests.all %}
+                                                        <span class="s-tag">{{ interest.name }}</span>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+
+                                            <!-- المشاريع -->
+                                            <div class="info-section mb-4">
+                                                <h6 class="section-title">المشاريع الخارجية</h6>
+                                                {% for project in evaluation.submission.user.profile.external_projects.all %}
+                                                    <div class="project-item mb-2 p-2 bg-light rounded">
+                                                        <p class="mb-0 fw-bold small">{{ project.title }}</p>
+                                                        <a href="{{ project.link }}" target="_blank" class="text-decoration-none x-small">رابط المشروع <i class="fas fa-external-link-alt"></i></a>
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+
+                                            <a href="{% url 'view_candidate_portfolio' evaluation.submission.user.id %}" class="btn btn-full-profile w-100 mt-2">فتح الملف الكامل</a>
+                                        </div>
+                                    </div>
+                                {% endfor %}
 
         {% for evaluation in evaluations %}
             <div class="modal fade" id="modal-{{ evaluation.id }}" tabindex="-1" aria-hidden="true">
@@ -250,7 +303,7 @@
                                     <span class="badge bg-success">الدرجة: {{ evaluation.score }}%</span>
                                 </div>
                                 <p class="fst-italic mb-0" style="color: #4a5568; line-height: 1.6;">
-                                    {{ evaluation.feedback }}
+                                    {{ evaluation.feedback_summary }}
                                 </p>
                             </div>
                         </div>

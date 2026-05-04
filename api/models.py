@@ -1,5 +1,5 @@
-import os
-import uuid
+import os, uuid, PyPDF2
+from io import BytesIO
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.conf import settings
@@ -46,8 +46,7 @@ class Task(models.Model):
     
     title = models.CharField(max_length=150)
     description = models.TextField(null=True, blank=True)
-    deadline = models.DateField(null=True, blank=True) 
-    # time_limit = models.IntegerField(null=True, blank=True, help_text="المدة بالدقائق") 
+    deadline = models.DateTimeField(null=True, blank=True) 
     task_file = models.FileField(upload_to='tasks_files/', null=True, blank=True)
     
     # نوع المهمة
@@ -111,13 +110,13 @@ class Task(models.Model):
     @property
     # حساب "الأيام المتبقية"
     def days_left(self):
-        today = timezone.now().date() 
+        if not self.deadline:
+            return 0
         
-        if self.deadline:
-            delta = self.deadline - today
-            days = delta.days
-            return days if days > 0 else 0
-        return 0
+        today = timezone.now().date() 
+        deadline_date = self.deadline.date() if hasattr(self.deadline, 'date') else self.deadline
+        delta = deadline_date - today
+        return max(0, delta.days)
 
 
 # 3. جدول التسليمات
@@ -163,7 +162,7 @@ class Submission(models.Model):
             ]),
             validate_file_size 
         ],
-        help_text="المسموح: ملفات PDF، ملفات مضغوطة ZIP، صور (JPG, JPEG, PNG)، أو ملفات برمجية بحد أقصى 5MB"
+        help_text="المسموح: ملفات PDF، صور (JPG, JPEG, PNG)، أو ملفات برمجية بحد أقصى 5MB"
     )
 
     # حالات خاصة
@@ -175,74 +174,7 @@ class Submission(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.task.title} ({self.status})"
 
-    # -----------------------------
-    #   دوال حساب المقاييس
-    # -----------------------------
 
-    # 1. الالتزام بالمواعيد
-    def calc_adherence_score(self):
-        if not self.submitted_at or not self.task.deadline:
-            return 0
-        
-        task_deadline = self.task.deadline
-        submission_date = self.submitted_at.date()
-
-        delta = self.task.deadline - self.submitted_at.date()
-
-        if delta.days >= 1:
-            return 10
-        elif delta.days == 0:
-            return 7
-        else:
-            return 0
-
-    # 2. احترافية الانسحاب
-    def calc_withdrawal_score(self):
-        if self.status == 'withdrawn' and self.start_time:
-            total_days = (self.task.deadline - self.start_time.date()).days
-            used_days = (timezone.now().date() - self.start_time.date()).days
-
-            if total_days <= 0:
-                return 0
-
-            ratio = used_days / total_days
-
-            if ratio <= 0.1:
-                return 10
-            elif ratio >= 0.9:
-                return 2
-            else:
-                return 5
-
-        if self.status == 'expired':
-            return 0
-
-        return None
-
-    # 3. سرعة الإنجاز
-    def calc_completion_speed(self):
-        if not self.submitted_at or not self.start_time or not self.task.estimated_time:
-            return None
-        
-        actual_duration = self.submitted_at - self.start_time
-        estimated_duration = self.task.estimated_time
-
-        try:
-            ratio = actual_duration.total_seconds() / estimated_duration.total_seconds()
-            
-            if 0.7 <= ratio <= 1.1:
-                return 10  # التزام ممتاز بالوقت
-            elif ratio < 0.5:
-                return 6   # سرعة مبالغ فيها قد تشير لعدم الدقة
-            else:
-                return 4   # تأخير عن الوقت المقدر
-        except ZeroDivisionError:
-            return 0
-
-    # 4. المثابرة
-    def calc_persistence_index(self):
-        return self.draft_saves_count
-    
 
     # 5. ميثود لجلب البيانات جاهزة للنافذة المنبثقة
     def get_modal_data(self):
@@ -258,55 +190,44 @@ class Submission(models.Model):
 
     
     def get_file_content(self):
-    #"دالة تقرأ الملف البرمجي وترجعه كنص لعرضه في Prism.js"
-        if not self.file_submission:
+        # تحديد الحقل الصحيح (تأكدي من الاسم في المودل عندك)
+        file_field = self.file_submission if hasattr(self, 'file_submission') else self.file_answer
+        
+        if not file_field:
             return ""
 
-        # قائمة بالامتدادات التي نقبل قراءتها كنص وتلوينها
-        text_extensions = ['.py', '.c', '.cpp', '.java', '.html', '.css', '.js', '.sql', '.txt']
-        ext = os.path.splitext(self.file_submission.name)[1].lower()
+        ext = os.path.splitext(file_field.name)[1].lower()
 
-        # إذا كان الملف ليس من الأنواع النصية (مثل PDF أو ZIP)، لا تحاول قراءته
-        if ext not in text_extensions:
-            return "هذا الملف مخصص للتحميل أو العرض كوثيقة، وليس للعرض البرمجي المباشر."
+        # صورة
+        if ext in ['.png', '.jpg', '.jpeg']:
+            return ""
 
-        try:
-            # نفتح الملف للقراءة الثنائية أولاً للتعامل مع أي تشفير
-            with self.file_submission.open('rb') as f:
-                content = f.read()
-                return content.decode('utf-8')
-        except (UnicodeDecodeError, Exception):
-            return "تعذر فك تشفير محتوى الملف. تأكد من حفظه بتنسيق UTF-8."
+        #  PDF
+        if ext == '.pdf':
+            try:
+                pdf_file = file_field.open('rb')
+                pdf_reader = PyPDF2.PdfReader(BytesIO(pdf_file.read()))
+                text_content = ""
+                for page in pdf_reader.pages:
+                    text_content += page.extract_text() or ""
+                pdf_file.close()
+                return text_content if text_content.strip() else "الملف PDF فارغ أو عبارة عن صور فقط."
+            except Exception as e:
+                return f"حدث خطأ أثناء استخراج النص من PDF: {str(e)}"
+
+        
+        # الملفات البرمجية والنصية
+        text_extensions = ['.py', '.c', '.cpp', '.java', '.html', '.css', '.js', '.sql', '.txt', '.php']
+        if ext in text_extensions:
+            try:
+                with file_field.open('rb') as f:
+                    return f.read().decode('utf-8', errors='ignore')
+            except:
+                return "تعذر قراءة الملف النصي."
+
+        return f"نوع الملف ({ext}) غير مدعوم للتحليل النصي التلقائي."
+
     
-
-    # -----------------------------
-    #   دالة تجميع وتخزين المقاييس
-    # -----------------------------
-    def calculate_behavioral_metrics(self):
-        from api.models import Evaluation
-        evaluation, created = Evaluation.objects.get_or_create(submission=self)
-
-        evaluation.adherence_score = self.calc_adherence_score()
-        evaluation.withdrawal_score = self.calc_withdrawal_score()
-        evaluation.completion_speed_ratio = self.calc_completion_speed()
-        evaluation.persistence_index = self.calc_persistence_index()
-
-        # مثال لحساب soft_score
-        scores = [
-            evaluation.adherence_score or 0,
-            evaluation.withdrawal_score or 0,
-        ]
-        evaluation.soft_score = sum(scores)
-
-        evaluation.soft_skills_details = {
-        'adherence': evaluation.adherence_score,
-        'speed': evaluation.completion_speed_ratio,
-        'persistence': evaluation.persistence_index,
-        'withdrawal': evaluation.withdrawal_score
-        }
-
-        evaluation.save()
-
 
 # 4. جدول التقييمات
 class Evaluation(models.Model):
@@ -402,6 +323,7 @@ class GraduateProfile(models.Model):
     work_preference = models.CharField(max_length=20, null=True, blank=True) # Remote, On-site..
     job_type_preference = models.CharField(max_length=20, null=True, blank=True) # Full-time, Internship..
     
+    ai_endorsement = models.TextField(null=True, blank=True)
     
     def is_complete(self):
         return all([

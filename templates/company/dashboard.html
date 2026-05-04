@@ -35,16 +35,6 @@
                     + إنشاء مهمة جديدة
                 </a>
             </div>
-
-            <div class="search-bar-clean">
-                <input type="text" placeholder="البحث عن الكفاءات، المهام، أو المتقدمين...">
-                <button class="search-gray-btn">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                </button>
-            </div>
         </section>
 
         <section class="stats-container">
@@ -63,35 +53,13 @@
                     <span class="s-label">طلبات مكتملة</span>
                     <span class="s-value">{{ completed_tasks|default:"0" }}</span>
                 </div>
-                <div class="stat-box highlight">
+                <div class="stat-box">
                     <span class="s-label">متوسط جودة الأداء</span>
                     <span class="s-value">{{ avg_performance|default:"--" }}</span>
                 </div>
             </div>
         </section>
-
-        <div class="bottom-grid">
-            <section class="data-card">
-                <div class="card-head"><h4>توصيات الذكاء الاصطناعي</h4></div>
-                <div class="card-body">
-                    {% if recommendations %}
-                        <div class="rec-list">
-                            {% for rec in recommendations %}
-                            <div class="rec-item-mini">
-                                <div class="rec-info">
-                                    <strong>{{ rec.first_name }} {{ rec.last_name }}</strong>
-                                    <span class="rec-tag">مطابقة عالية</span>
-                                </div>
-                                <a href="{% url 'candidate_review' %}" class="btn-rec-view">استكشاف</a>
-                            </div>
-                            {% endfor %}
-                        </div>
-                    {% else %}
-                        <p class="empty-msg">لا توجد توصيات متاحة حالياً.</p>
-                    {% endif %}
-                </div>
-            </section>
-            
+           
             <section class="data-card">
                 <div class="card-head"><h4>أحدث العمليات</h4></div>
                 <div class="card-body">
@@ -109,6 +77,5 @@
                     {% endif %}
                 </div>
             </section>
-        </div>
     </main>
 {% endblock %}

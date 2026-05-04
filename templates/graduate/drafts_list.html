@@ -1,0 +1,53 @@
+{% extends 'graduate/base_graduate.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}المسودات الحالية - منصة خبرة{% endblock %}
+
+{% block extra_css %}
+    <!-- ربط ملف الـ CSS الذي سنضعه في المجلد المخصص -->
+    <link rel="stylesheet" href="{% static 'css/graduate/drafts_list.css' %}">
+{% endblock %}
+
+{% block content %}
+{% include 'includes/_messages.html' %}
+
+<div class="drafts-container">
+    <header class="drafts-header">
+        <div class="header-info">
+            <h1 class="page-main-title">المسودات الحالية</h1>
+            <p>لديك <strong>{{ draft_tasks|length }}</strong> مهام قيد العمل. استكملها لتعزيز ملفك المهني.</p>
+        </div>
+    </header>
+
+    <div class="drafts-grid">
+        {% for sub in draft_tasks %}
+        <div class="draft-card-item">
+            <div class="draft-badge">قيد التنفيذ</div>
+            
+            <div class="draft-body">
+                <span class="category-tag">{{ sub.task.get_task_type_display }}</span>
+                <h3 class="task-name">{{ sub.task.title }}</h3>
+                <div class="date-info">
+                    <span class="icon">🕒</span> 
+                    آخر تحديث: {{ sub.updated_at|date:'Y/m/d' }}
+                </div>
+            </div>
+            
+            <div class="draft-footer">
+                <a href="{% url 'task_session' sub.task.id %}" class="action-btn-continue">
+                    متابعة العمل
+                    <span class="btn-arrow">←</span>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state-container">
+            <h2>سجل المسودات فارغ</h2>
+            <p>لا توجد مهام بدأت بها حالياً. يمكنك البدء باستكشاف مهام جديدة الآن.</p>
+            <a href="{% url 'task_list' %}" class="explore-tasks-btn">استكشاف المهام المتاحة</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

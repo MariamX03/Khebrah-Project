@@ -173,10 +173,6 @@
 
         function validateAndConfirm() {
             const text = document.querySelector('textarea[name="answer_text"]').value.trim();
-            if (text === "") {
-                alert("لا يمكنك تسليم مهمة فارغة! اكتب إجابتك أولاً أو احفظها كمسودة.");
-                return false;
-            }
             return confirm('هل أنت متأكد من التسليم النهائي؟ لن تتمكن من التعديل بعد ذلك.');
         }
 

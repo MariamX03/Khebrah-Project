@@ -1,0 +1,221 @@
+{% extends 'company/base_company.html' %} 
+{% load static %} 
+
+{% block title %}
+  ملف إنجاز المرشحة - خبرة
+{% endblock %} 
+
+{% block extra_css %}
+  <!-- نستخدم نفس ملف التنسيق الخاص بالبورتفوليو للحفاظ على الشكل -->
+  <link rel="stylesheet" href="{% static 'css/graduate/portfolio.css' %}" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+  <style>
+    .back-btn-container {
+        padding: 40px 0;
+        text-align: center;
+    }
+    .btn-return {
+        background-color: #64748b;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: bold;
+        transition: 0.3s;
+    }
+    .btn-return:hover {
+        background-color: #475569;
+        color: white;
+    }
+    /* إخفاء أي عناصر غير مرغوب فيها للشركة */
+    .btn-full-report { display: none !important; }
+  </style>
+{% endblock %} 
+
+{% block content %}
+  <main class="results-wrapper">
+    <section class="hero-progress">
+      <div class="hero-header">
+        <h1 class="hero-title">
+          ملف أعمال المرشح: {{ graduate_user.get_full_name }}
+        </h1>
+      </div>
+
+      <!-- شريط الإنجاز العام -->
+      <div class="progress-container">
+        <div class="progress-fill" style="width: {{ progress_percent|default:0 }}%;"></div>
+      </div>
+
+      <div class="progress-stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">رصيد الخبرة المكتسب</span>
+          <strong class="stat-value">{{ experience_days|floatformat:0 }} أيام عمل</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">المشروعات المعتمدة</span>
+          <strong class="stat-value" style="color: #008037">{{ total_completed|default:0 }} مهام</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">معدل الجاهزية المهنية</span>
+          <strong class="stat-value">{{ progress_percent|default:0 }}%</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="core-analytics">
+      <div class="analytics-card">
+        <h3 style="margin-bottom: 25px; font-weight: 700">تحليل الكفاءة السلوكية</h3>
+        <div style="width: 100%; max-width: 350px">
+          <canvas id="skillsRadarChart"></canvas>
+        </div>
+      </div>
+
+      <div class="analytics-card">
+        <h3 style="margin-bottom: 30px; font-weight: 700;">التزكية المهنية الذكية (AI) </h3>
+        <div id="endorsement-container" class="ai-endorsement-box p-3 rounded" style="background: #fdfdfd; border: 1px dashed #2eaa5e;">
+          {% if overall_endorsement %}
+            <p class="mb-0" style="font-style: italic; color: #4a5568; line-height: 1.6;">"{{ overall_endorsement }}"</p>
+          {% else %}
+            <p class="text-muted">لم يتم توليد تزكية بعد.</p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <div class="portfolio-header" style="margin-top: 40px; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">
+        <h2 style="color: #2d3748; font-size: 1.5rem;">معرض الأعمال والمهام المنجزة</h2>
+    </div>
+
+    <div id="completed" class="tab-content-item">
+        <div class="portfolio-grid">
+            {% for sub in completed_tasks %}
+                <div class="task-card-pro" data-bs-toggle="modal" data-bs-target="#modal-{{ sub.id }}">
+                    <div class="card-header-top">
+                        <div style="text-align: right">
+                            <span class="type-tag">{{ sub.task.get_task_type_display }}</span>
+                            <h3 style="margin: 5px 0; font-size: 1.2rem; color: #2d3748">{{ sub.task.title }}</h3>
+                        </div>
+                        <div class="score-pill">{{ sub.evaluation.score }}%</div>
+                    </div>
+
+                    <div style="margin: 10px 0">
+                        {% if sub.evaluation.adherence_score >= 8 %}
+                            <span class="professional-tag">التزام احترافي</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-footer-bottom">
+                        <span style="color: #94a3b8">{{ sub.submitted_at|date:'Y/m/d' }} 🗓️</span>
+                        <span style="color: #008037; font-weight: bold">عرض تفاصيل الحل والتحليل ←</span>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-state-box">
+                    <p>لا توجد أعمال معتمدة لعرضها حالياً.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- زر الرجوع لصفحة المرشحين -->
+    <div class="back-btn-container">
+        <a href="{% url 'candidate_review' %}" class="btn-return">
+            <i class="fas fa-arrow-right ml-2"></i> العودة لصفحة المرشحين
+        </a>
+    </div>
+  </main>
+
+  <!-- Modals (تعديل: إزالة زر التقرير التفصيلي) -->
+  {% for sub in completed_tasks %}
+    <div class="modal fade" id="modal-{{ sub.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 20px;">
+                <div class="modal-header border-0 p-4" style="background: linear-gradient(135deg, #008037 0%, #2eaa5e 100%); color: white;">
+                    <div class="d-flex align-items-center w-100">
+                        <div class="flex-grow-1 text-end">
+                            <h5 class="modal-title fw-bold">{{ sub.task.title }}</h5>
+                            <small class="opacity-75">خريج: {{ graduate_user.get_full_name }}</small>
+                        </div>
+                        <div class="ms-3 text-center bg-white rounded-circle d-flex align-items-center justify-content-center shadow" style="width: 70px; height: 70px;">
+                            <div class="text-success fw-bold">{{ sub.evaluation.score }}%</div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white ms-0 me-2" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body p-4 text-end" dir="rtl">
+                    <!-- ملخص الدرجات التقنية -->
+                    <div class="row g-3 mb-4 text-center">
+                        <div class="col-4">
+                            <div class="p-2 border rounded bg-light">
+                                <small class="text-muted d-block">الالتزام</small>
+                                <strong>{{ sub.evaluation.adherence_score }}/10</strong>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 border rounded bg-light">
+                                <small class="text-muted d-block">السرعة</small>
+                                <strong>{{ sub.evaluation.completion_speed_ratio }}/10</strong>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 border rounded bg-light">
+                                <small class="text-muted d-block">المثابرة</small>
+                                <strong>{{ sub.evaluation.persistence_index|floatformat:0 }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- التقييم التقني -->
+                    <div class="ai-summary-card p-3 rounded mb-4" style="background-color: #f0fdf4; border-right: 5px solid #2eaa5e;">
+                        <h6 class="fw-bold">ملخص تقييم الذكاء الاصطناعي:</h6>
+                        <p class="small text-muted">{{ sub.evaluation.feedback_summary }}</p>
+                    </div>
+
+                    <!-- عرض الكود أو الملف (نفس الكود الأصلي لديكِ) -->
+                    {% if sub.text_answer %}
+                        <h6 class="fw-bold mb-2">الإجابة المكتوبة:</h6>
+                        <div class="p-3 bg-light rounded mb-3">{{ sub.text_answer|linebreaks }}</div>
+                    {% endif %}
+
+                    {% if sub.file_submission %}
+                        <!-- هنا يوضع كود معاينة الملفات والصور (Prism/Images) كما في صفحتك الأصلية -->
+                    {% endif %}
+                </div>
+
+                <div class="modal-footer border-0 p-4 pt-0">
+                    <!-- التعديل المطلوب: تم حذف زر التقرير التفصيلي -->
+                    <button type="button" class="btn btn-outline-secondary w-100 py-2" data-bs-dismiss="modal" style="border-radius: 12px;">إغلاق المعاينة</button>
+                </div>
+            </div>
+        </div>
+    </div>
+  {% endfor %}
+
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <!-- سكربت الرادار -->
+  <script>
+    const radarCtx = document.getElementById('skillsRadarChart').getContext('2d');
+    new Chart(radarCtx, {
+        type: 'radar',
+        data: {
+            labels: ['الالتزام', 'السرعة', 'المثابرة', 'الجودة التقنية'],
+            datasets: [{
+                label: 'الأداء التراكمي',
+                data: {{ radar_data|safe }},
+                backgroundColor: 'rgba(0, 128, 55, 0.08)',
+                borderColor: '#008037',
+                borderWidth: 2.5
+            }]
+        },
+        options: {
+            scales: { r: { suggestedMin: 0, suggestedMax: 10, ticks: { display: false } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+  </script>
+{% endblock %}

@@ -21,7 +21,8 @@ from django.conf import settings
 from rest_framework import viewsets, request
 from .models import User, Task, Submission, Evaluation, GraduateProfile, Skill, Education, ExternalProject, Interest
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
-
+from .ai_services import evaluate_submission_with_gemini, get_ai_overall_endorsement, get_ai_candidate_suggestions
+from .utils import calculate_behavioral_metrics
 from dotenv import load_dotenv
 
 # تحميل المتغيرات من ملف .env
@@ -134,10 +135,10 @@ def dashboard_view(request):
         return redirect('home')
 
     # 1. المهام النشطة
-    active_tasks_count = Task.objects.filter(created_by=request.user, is_deleted=False).count()
+    active_tasks_count = Task.objects.filter(created_by=request.user, is_deleted=False, is_archived=False).count()
     
     # 2. إجمالي المتقدمين
-    applicants_count = Submission.objects.filter(task__created_by=request.user).count()
+    applicants_count = Submission.objects.filter(task__created_by=request.user).values('user').distinct().count()
     
     # 3. طلبات مكتملة (التي تم تقييمها)
     completed_tasks = Evaluation.objects.filter(submission__task__created_by=request.user).count()
@@ -179,6 +180,7 @@ def manage_tasks_view(request):
     
     # 3. نرسل page_obj بدلاً من tasks
     return render(request, 'company/manage_tasks.html', {'tasks': page_obj})
+
 
 @login_required
 def create_task_view(request, task_id=None):
@@ -300,48 +302,90 @@ def delete_task_view(request, task_id):
 def candidate_review_view(request):
     # 1. جلب المدخلات
     search_query = request.GET.get('search', '')
-    status_filter = request.GET.get('status', 'all')  # جعلنا 'الكل' هو الافتراضي هنا
+    status_filter = request.GET.get('status', 'all')
     task_filter = request.GET.get('task', '')
 
-    # 2. القاعدة الأساسية: جلب كل ما يخص الشركة
+    # 2. القاعدة الأساسية
     company_tasks = Task.objects.filter(created_by=request.user)
-    evaluations = Evaluation.objects.select_related('submission__user', 'submission__task').filter(
-        submission__task__created_by=request.user
-    )
+    evaluations = Evaluation.objects.select_related(
+        'submission__user', 
+        'submission__user__profile',  # الموديل الجديد
+        'submission__task'
+    ).prefetch_related(
+        'submission__user__profile__education',          # جلب التعليم
+        'submission__user__profile__external_projects',  # جلب المشاريع
+        'submission__user__profile__career_interests'    # جلب الاهتمامات
+    ).filter(submission__task__created_by=request.user)
 
-    # 3. تطبيق فلتر الحالة (فقط إذا لم يكن المختار هو 'الكل')
+    # 3. تطبيق فلتر الحالة
     if status_filter == 'opened':
-        company_tasks = company_tasks.filter(is_deleted=False)
         evaluations = evaluations.filter(submission__task__is_deleted=False)
     elif status_filter == 'closed':
-        company_tasks = company_tasks.filter(is_deleted=True)
         evaluations = evaluations.filter(submission__task__is_deleted=True)
-    # ملاحظة: إذا كان 'all'، لن يدخل في الشروط أعلاه وسيعرض الجميع
 
-    # 4. فلترة حسب المهمة المحددة من المنسدلة
+    # 4. فلترة حسب المهمة المحددة
     if task_filter:
         evaluations = evaluations.filter(submission__task_id=task_filter)
 
-    # 5. فلترة حسب البحث بالاسم
+    # 5. تحسين البحث (الاسم + المهارات)
     if search_query:
         evaluations = evaluations.filter(
-            Q(submission__user__first_name__icontains=search_query) |
-            Q(submission__user__last_name__icontains=search_query)
-        )
+            Q(submission__user__profile__full_name__icontains=search_query) |
+            Q(submission__user__profile__career_interests__name__icontains=search_query)
+        ).distinct()
 
-    # ترتيب النتائج بالأفضل
-    evaluations = evaluations.order_by('-technical_score')
+    evaluations = evaluations.order_by('submission__task__title', '-technical_score')
 
-    # 6. جلب المقترحات
-    ai_suggestions = User.objects.filter(role='graduate').exclude(
-        submissions__task__created_by=request.user
-    ).distinct()[:3]
-
+    # 7. جلب المقترحات (تأكدي من وجود منطق لاختيار الأفضل مستقبلاً)
+    ai_suggestions = get_ai_candidate_suggestions(evaluations)
     return render(request, 'company/candidate_review.html', {
+        'evaluations': evaluations,
+        'ai_suggestions': ai_suggestions,
         'company_tasks': company_tasks,
         'evaluations': evaluations,
         'ai_suggestions': ai_suggestions,
     })
+
+@login_required
+def company_view_graduate_portfolio(request, graduate_id):
+    # نتحقق أن المستخدم الحالي شركة
+    if request.user.role != 'company':
+        return redirect('home')
+
+    graduate_user = get_object_or_404(User, id=graduate_id, role='graduate')
+    profile = graduate_user.profile 
+    submissions = Submission.objects.filter(user=graduate_user, status='submitted')\
+                                    .select_related('task', 'evaluation')\
+                                    .order_by('-created_at')
+    
+    total_hours = submissions.filter(status='submitted').aggregate(Sum('time_spent'))['time_spent__sum'] or 0
+    experience_days = total_hours / 3600 / 4 # تحويل من ثواني لساعات ثم لأيام عمل (4 ساعات)
+  
+    avg_stats = Evaluation.objects.filter(submission__user=graduate_user).aggregate(
+        avg_adh=Avg('adherence_score'),
+        avg_spd=Avg('completion_speed_ratio'),
+        avg_per=Avg('persistence_index'),
+        avg_tech=Avg('score')
+    )
+
+    radar_data = [
+        float(avg_stats['avg_adh'] or 0),
+        float(avg_stats['avg_spd'] or 0),
+        min(float(avg_stats['avg_per'] or 0), 10), # المثابرة قد تزيد عن 10، لذا نحدها
+        float((avg_stats['avg_tech'] or 0) / 10)   # تحويل النسبة المئوية لمقياس من 10
+    ]
+    overall_endorsement = get_ai_overall_endorsement(graduate_user)
+    # تجهيز بيانات الرادار (بحد أقصى 10 لكل مقياس)
+    context = {
+        'graduate_user': graduate_user,
+        'completed_tasks': submissions, # الشركة ترى المكتمل فقط
+        'progress_percent': min(int((experience_days / 30) * 100), 100),
+        'experience_days': experience_days,
+        'total_completed': submissions.count(),
+        'radar_data': json.dumps(radar_data), 
+        'overall_endorsement': overall_endorsement
+    }
+    return render(request, 'company/candidate_portfolio_view.html', context)
 
 @login_required
 def company_profile(request):
@@ -409,6 +453,7 @@ def task_list_view(request):
     all_tasks = Task.objects.filter(
         is_deleted=False, 
         is_archived=False,
+        deadline__isnull=False,
         deadline__gte=timezone.now().date()
     ).exclude(
         id__in=completed_task_ids
@@ -495,7 +540,7 @@ def task_session_view(request, task_id):
 
             #  حساب المقاييس السلوكية
             try:
-                submission.calculate_behavioral_metrics()
+                calculate_behavioral_metrics(submission)
             except Exception as e:
                 print(f"Error in behavioral metrics: {e}")
 
@@ -525,7 +570,7 @@ def withdraw_task(request, task_id):
         submission.save()
 
         #  حساب المقاييس السلوكية عند الانسحاب
-        submission.calculate_behavioral_metrics()
+        calculate_behavioral_metrics(submission)
 
         # 3. (اختياري) إذا أردتِ تطبيق خصمك الإضافي الخاص (مثلاً 25 نقطة للانسحاب المتأخر)
         # يمكنك تعديل الـ withdrawal_score يدوياً هنا بعد حسبة روان
@@ -538,27 +583,34 @@ def withdraw_task(request, task_id):
         
     return redirect('task_list')
 
+@login_required # لضمان أن الطالب فقط من يرى مسوداته
+def drafts_list_view(request):
+    # جلب المهام التي حالتها "مسودة" للطالب الحالي فقط
+    draft_tasks = Submission.objects.filter(user=request.user, status='draft') 
+    return render(request, 'graduate/drafts_list.html', {'draft_tasks': draft_tasks})
+
 
 @login_required
-def graduate_dashboard_view(request):
+def graduate_portfolio_view(request):
     if request.user.role != 'graduate':
         return redirect('home')
-
+    
+    graduate_user = request.user
+    profile = graduate_user.profile 
+    
     submissions = Submission.objects.filter(user=request.user).select_related('task', 'evaluation').order_by('-created_at')
     
     # حساب أيام الخبرة
     total_hours = submissions.filter(status='submitted').aggregate(Sum('time_spent'))['time_spent__sum'] or 0
     experience_days = total_hours / 3600 / 4 # تحويل من ثواني لساعات ثم لأيام عمل (4 ساعات)
 
-    # حساب المتوسطات للرادار (هنا الربط مع دوال روان)
+    # حساب المتوسطات للرادار
     avg_stats = Evaluation.objects.filter(submission__user=request.user).aggregate(
         avg_adh=Avg('adherence_score'),
         avg_spd=Avg('completion_speed_ratio'),
         avg_per=Avg('persistence_index'),
         avg_tech=Avg('score')
     )
-
-    overall_endorsement = get_ai_overall_endorsement(request.user)
 
     # تجهيز بيانات الرادار (بحد أقصى 10 لكل مقياس)
     radar_data = [
@@ -568,6 +620,8 @@ def graduate_dashboard_view(request):
         float((avg_stats['avg_tech'] or 0) / 10)   # تحويل النسبة المئوية لمقياس من 10
     ]
 
+    overall_endorsement = get_ai_overall_endorsement(graduate_user)
+
     context = {
         'completed_tasks': submissions.filter(status='submitted'),
         'draft_tasks': submissions.filter(status='draft'),
@@ -576,10 +630,10 @@ def graduate_dashboard_view(request):
         'experience_days': experience_days,
         'total_completed': submissions.filter(status='submitted').count(),
         'latest_eval': Evaluation.objects.filter(submission__user=request.user).last(),
-        'radar_data': json.dumps(radar_data), # نحولها لـ JSON ليفهمها الـ JavaScript
-        'overall_endorsement': overall_endorsement,
+        'radar_data': json.dumps(radar_data), 
+        'overall_endorsement': overall_endorsement
     }
-    return render(request, 'graduate/dashboard.html', context)
+    return render(request, 'graduate/portfolio.html', context)
 
 
 # دالة لمعالجة "معدل الانضباط" عند اتخاذ قرار الانسحاب
@@ -607,10 +661,6 @@ def loading_page_view(request, submission_id):
     submission = get_object_or_404(Submission, id=submission_id, user=request.user)
     return render(request, 'graduate/loading.html', {'submission': submission})
 
-@login_required
-def check_analysis_status(request, submission_id):
-    is_ready = Evaluation.objects.filter(submission_id=submission_id).exists()
-    return JsonResponse({'is_ready': is_ready})
 
 @login_required
 def task_result_view(request, submission_id):
@@ -621,197 +671,45 @@ def task_result_view(request, submission_id):
         'evaluation': evaluation
     })
 
-#هل التقييم موجود في قاعدة البيانات أم لا؟
 @login_required
-def check_evaluation_status(request, submission_id):
-    evaluation = Evaluation.objects.filter(submission_id=submission_id).first()
-    is_ready = False
-    if evaluation and evaluation.score > 0 and evaluation.strengths:
-        is_ready = True
-
-    return JsonResponse({'ready': is_ready})
-
-# -----------------------------------------
-# Gemini
-# -----------------------------------------
-class GeminiBusyError(Exception):
-    pass
-
-@retry(
-    stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=1, min=4, max=10),
-    retry=retry_if_exception_type(GeminiBusyError), # يحاول فقط إذا كان السيرفر مشغولاً
-    reraise=True # إذا فشل بعد 3 محاولات، يرمي الخطأ الأخير
-)
-
-def evaluate_submission_with_gemini(submission_id):
-    try:
-        submission = Submission.objects.select_related('task').get(id=submission_id)
-        task_type = submission.task.task_type
-        API_KEY = os.getenv('GEMINI_API_KEY') 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
-        
-        if not API_KEY:
-            print("❌ خطأ: لم يتم العثور على مفتاح API في ملف .env")
-            return None
-        
-        # --- التعديل هنا: جلب المحتوى من النص ومن الملف ---
-        text_content = submission.text_answer or ""
-        file_content = submission.get_file_content() # استدعاء الدالة التي كتبتها في الـ Model
-        
-        # دمج المحتوى ليكون جاهزاً للـ AI
-        # نضع فواصل واضحة ليفهم الـ AI الفرق بين النص المكتوب والكود المرفوع
-        full_student_answer = f"""
-        النص المكتوب من قبل الطالب:
-        {text_content}
-        
-        محتوى الملف المرفق (إن وجد):
-        {file_content}
-        """
-        # -----------------------------------------------
-
-        # تحديد البرومبت بناءً على النوع
-        if task_type == 'code':
-            role = "مبرمج"
-            criteria = "صحة المنطق، كفاءة الكود، ونظافة التنسيق."
-        elif task_type == 'design':
-            role = "مصمم UI/UX خبير"
-            criteria = "تجربة المستخدم، تناسق الألوان، والإبداع."
-        elif task_type == 'text':
-            role = "محرر محتوى محترف"
-            criteria = "قوة الأسلوب، القواعد اللغوية، ووضوح الرسالة."
-        else:
-            # احتياطياً في حال وجد نوع غير معروف
-            role = "خبير تقني"
-            criteria = "الدقة والمهنية في التنفيذ."
-
-        # 2. تجهيز البرومبت بناءً على بيانات الطالب الحقيقية
-        prompt = f"""
-        بصفتك {role}، قيم إجابة الطالب التالية للمهمة '{submission.task.title}':
-        إجابة الطالب: {full_student_answer}
-        
-        معايير التقييم الأساسية: {criteria}
-        
-        أعطني النتيجة بصيغة JSON حصراً تحتوي على:
-        score (رقم من 100), feedback, strengths (قائمة), improvements (قائمة).
-        """
-
-        payload = {
-            "contents": [{
-                "parts": [{"text": prompt}]
-            }]
-        }
-        headers = {'Content-Type': 'application/json'}
-
-        # 3. الاتصال بـ Gemini
-        response = requests.post(url, headers=headers, data=json.dumps(payload), timeout=30)
-        print(response.text)
-
-        if response.status_code == 200:
-            raw_text = response.json()['candidates'][0]['content']['parts'][0]['text']
-            
-            
-            json_match = re.search(r'\{.*\}', raw_text, re.DOTALL)
-            if json_match:
-                result = json.loads(json_match.group())
-            
-                # تحويل القوائم إلى نصوص مفصولة بفاصلة
-                strengths_str = ", ".join(result.get('strengths', []))
-                improvements_str = ", ".join(result.get('improvements', []))
-                ai_score = int(result.get('score', 0))
-
-                evaluation, created = Evaluation.objects.update_or_create(
-                    submission=submission,
-                    defaults={
-                        'score': int(result.get('score', 0)),
-                        'technical_score': ai_score,
-                        'feedback_summary': result.get('feedback', ''),
-                        'strengths': strengths_str,
-                        'improvements': improvements_str,
-                        'ai_raw_response': raw_text
-                    }
-                )
-                return evaluation
-            else:
-                print ("لم يتم العثور على JSON في رد الذكاء الاصطناعي")
-
-        elif response.status_code == 503:
-            # خيار 1: إرجاع رسالة تنبيه للمستخدم لإعادة المحاولة
-            print("Gemini is busy (503). Retrying might help.")
-            raise GeminiBusyError("Gemini is overloaded")
-        else:
-            print(f"Error {response.status_code}: {response.text}")
-            return None
-
-    except Exception as e:
-        print(f"Error in evaluation: {e}")
-        return None
-    
-    finally:
-        print(f"--- انتهت محاولة تقييم المهمة {submission_id} ---")
-
-
-def get_ai_overall_endorsement(user):
-    stats = Evaluation.objects.filter(submission__user=user).aggregate(
-        avg_score=Avg('score'),
-        avg_adh=Avg('adherence_score'),
-        avg_spd=Avg('completion_speed_ratio'),
-        total_tasks=Count('id')
-    )
-
-    if not stats['total_tasks'] or stats['total_tasks'] == 0:
-        return "ابدأ مهامك الأولى لنقوم بتحليل مهارتك وصياغة تزكية مهنية لك."
-
-    # تجهيز البرومبت بناءً على معايير "لوحة التحليلات الجوهرية" 
-    prompt = f"""
-    بناءً على أداء الخريج في {stats['total_tasks']} مهام:
-    - متوسط الدرجة التقنية: {stats['avg_score']}%
-    - مؤشر الالتزام بالمواعيد: {stats['avg_adh']}/10
-    - مؤشر السرعة: {stats['avg_spd']}/10
-    
-    اكتب تزكية مهنية قصيرة وجذابة (AI Endorsement) تصف شخصيته المهنية بناءً على هذه البيانات.
-    اجعل النص ملهماً وموجزاً جداً بصيغة الغائب.
+def check_status_view(request, submission_id):
     """
-
-    try:
-        # استدعاء Gemini (تأكدي من استخدام نفس منطق الاستدعاء السابق لديك)
-        API_KEY = os.getenv('GEMINI_API_KEY')
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
-        payload = {"contents": [{"parts": [{"text": prompt}]}]}
-        headers = {'Content-Type': 'application/json'}
+    يفحص الجاهزية الحقيقية للتقييم.
+    يكون جاهزاً فقط إذا وجد السجل ووجد محتوى من الذكاء الاصطناعي.
+    """
+    # جلب التقييم المرتبط بالتسليم إن وجد
+    evaluation = Evaluation.objects.filter(submission_id=submission_id).first()
+    
+    # الجاهزية = وجود السجل + وجود نص التغذية الراجعة (دليل على انتهاء Gemini)
+    is_ready = False
+    status = 'processing'
+    
+    if evaluation and evaluation.feedback_summary:
+        is_ready = True
+        status = 'completed'
+    elif evaluation and getattr(evaluation, 'status', '') == 'failed':
+        # إذا كنتِ أضفتِ حقل الحالة في المودل كما اقترحنا سابقاً
+        status = 'failed'
         
-        response = requests.post(url, headers=headers, data=json.dumps(payload))
-        
-        if response.status_code == 200:
-            res_json = response.json()
-            # هنا نقوم بتعريف ai_text الذي كان يسبب الخطأ
-            ai_text = res_json['candidates'][0]['content']['parts'][0]['text'].strip()
-            return ai_text
-        else:
-            return "يظهر هذا الخريج التزاماً عالياً وجودة تقنية متميزة في تنفيذ المهام." # رد احتياطي في حال فشل الـ API
-            
-    except Exception as e:
-        print(f"Error: {e}")
-        return "خبير واعد يمتلك مهارات تحليلية وتقنية متوازنة." # رد احتياطي عند حدوث خطأ
-
+    return JsonResponse({
+        'ready': is_ready,       # للتوافق مع الكود القديم
+        'is_ready': is_ready,    # للتوافق مع الكود الجديد
+        'status': status
+    })
 
 @login_required
 def retry_evaluation_view(request, submission_id):
-    # جلب التسليم الخاص بالمستخدم الحالي
     submission = get_object_or_404(Submission, id=submission_id, user=request.user)
     
-    # حذف التقييم القديم (إن وجد) للسماح بإعادة التقييم
     Evaluation.objects.filter(submission=submission).delete()
     
-    # تشغيل التقييم في الخلفية لكي لا تتعطل الصفحة
-    thread = threading.Thread(target=evaluate_submission_with_gemini, args=(submission.id,))
-    thread.start()
-    
-    # رسالة تنبيه للمستخدم
-    messages.info(request, "بدأت عملية إعادة التقييم، يرجى الانتظار قليلاً.")
-    
-    # العودة لصفحة النتائج التي ستقوم الآن بالـ Polling (التحقق المستمر)
-    return redirect('task_result', submission_id=submission.id)
+    task_thread = threading.Thread(
+        target=evaluate_submission_with_gemini, 
+        args=(submission.id,)
+    )
+    task_thread.start()
+
+    return redirect('loading_page', submission_id=submission.id)
 
 
 def landing_page(request):

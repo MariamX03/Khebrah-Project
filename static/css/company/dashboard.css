@@ -63,7 +63,15 @@ body {
 .search-bar-clean input { flex: 1; border: none; outline: none; font-family: 'Cairo'; font-size: 15px; }
 
 /* الإحصائيات - تم تنظيفها من الإشعاعات الزائدة */
-.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+.stats-grid { 
+    display: grid; 
+    grid-template-columns: repeat(4, 1fr); 
+    gap: 20px; 
+    margin-bottom: 30px;
+    margin-top: 30px; 
+}
+
+
 .stat-box { 
     background: white; 
     padding: 30px; 

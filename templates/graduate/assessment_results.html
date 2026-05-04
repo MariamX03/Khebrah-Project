@@ -70,7 +70,7 @@
             <div class="feedback modern">
                 <h3> نقاط تميزك (بناءً على تقييم AI)</h3>
                 <div class="tags">
-                    {% for strength in evaluation.strengths_list %}
+                    {% for strength in evaluation.strengths_list%}
                         <span>{{ strength }}</span>
                     {% endfor %}
                 </div>
@@ -83,18 +83,12 @@
                     {% endfor %}
                 </div>
             </div>
-        {% else %}
-            <div class="feedback modern" style="border: 2px dashed #2eaa5e; text-align: center; padding: 30px;">
-                <div class="spinner-border text-success mb-3" role="status"></div>
-                <h3 style="color: #2eaa5e;">الذكاء الاصطناعي يحلل إجابتك الآن...</h3>
-                <p>قد يستغرق الأمر بضع ثوانٍ بسبب ضغط الطلبات، سيتم تحديث النتائج تلقائياً </p>
-            </div>
         {% endif %}
     </div>
 
     <div class="results-actions">
         <a href="{% url 'retry_evaluation' evaluation.submission.id %}" class="action-btn btn-retry">
-             إعادة طلب التقييم
+            إعادة طلب التقييم
         </a>
 
         <a href="{% url 'task_list' %}" class="action-btn btn-tasks">
@@ -107,43 +101,4 @@
     </div>
 
 </main>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-document.addEventListener("DOMContentLoaded", function() {
-    {% if not evaluation.strengths_list %}
-        const submissionId = "{{ evaluation.submission.id }}";
-        
-        let attempts = 0;
-        const maxAttempts = 18; 
-
-        function checkStatus() {
-            attempts++;
-    
-            if (attempts > maxAttempts) {
-                const container = document.getElementById('evaluation-status-container');
-                container.innerHTML = `
-                    <div class="feedback soft" style="border: 2px solid #e53e3e; text-align: center; padding: 20px;">
-                        <h3 style="color: #e53e3e;">⚠️ عذراً، استغرق التحليل وقتاً أطول من المتوقع</h3>
-                        <p>تم استلام إجابتك بنجاح، ولكن نظام التقييم مشغول حالياً. يمكنك العودة لاحقاً لرؤية النتائج في لوحة التحكم.</p>
-                        <a href="{% url 'task_list' %}" class="btn btn-primary">العودة للمهام</a>
-                    </div>`;
-                return; 
-            }
-
-            fetch(`/check-evaluation/${submissionId}/`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.ready) {
-                        location.reload(); 
-                    } else {
-                        setTimeout(checkStatus, 5000); 
-                    }
-                });
-        }
-        checkStatus();
-    {% endif %}
-});
-</script>
-{% endblock %}
+{% endblock content%}

@@ -28,7 +28,10 @@ urlpatterns = [
     path('tasks/manage/', views.manage_tasks_view, name='manage_tasks'),
     path('candidates/review/', views.candidate_review_view, name='candidate_review'),
     path('company/profile/', views.company_profile, name='company_profile'),
+    path('candidates/portfolio/<int:graduate_id>/', views.company_view_graduate_portfolio, name='view_candidate_portfolio'),
     
+
+
     # لاحظ هنا: مسار واحد للإنشاء والتعديل (إذا وجد ID فهو تعديل، وإذا لم يوجد فهو إنشاء)
     path('tasks/create/', views.create_task_view, name='create_task'),
     path('tasks/edit/<int:task_id>/', views.create_task_view, name='edit_task'),
@@ -42,13 +45,13 @@ urlpatterns = [
     path('task/session/<int:task_id>/', views.task_session_view, name='task_session'),
     path('task/withdraw/<int:task_id>/', views.withdraw_task, name='withdraw_task'),
     path('profile/', views.graduate_profile, name='graduate_profile'),
-    path('graduate/progress/', views.graduate_dashboard_view, name='graduate_progress'),
+    path('drafts/', views.drafts_list_view, name='drafts_list'),
+    path('graduate/progress/', views.graduate_portfolio_view, name='graduate_progress'),
 
     path('task/loading/<int:submission_id>/', views.loading_page_view, name='loading_page'),
-    path('task/check-status/<int:submission_id>/', views.check_analysis_status, name='check_status'),
-    path('task/result/<int:submission_id>/', views.task_result_view, name='task_result'),
+    path('task/check-status/<int:submission_id>/', views.check_status_view, name='check_status'),
+    path('task/result/<int:submission_id>/', views.task_result_view, name='assessment_results'),
 
-    path('check-evaluation/<int:submission_id>/', views.check_evaluation_status, name='check_evaluation_status'),
     path('task/retry/<int:submission_id>/', views.retry_evaluation_view, name='retry_evaluation'),
 ]
 

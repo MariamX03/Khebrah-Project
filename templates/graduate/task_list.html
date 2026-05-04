@@ -12,7 +12,7 @@
 {% block content %}
     <section class="search-filter">
         <form method="GET" action="{% url 'task_list' %}" style="flex: 1; display: flex; gap: 10px;">
-            <input type="text" placeholder="ابحث عن مهمة أو شركة..." class="search-box" name="search" value="{{ query|default:'' }}">
+            <input type="text" id="searchInput" placeholder="ابحث عن مهمة أو شركة..." class="search-box" name="search" value="{{ query|default:'' }}">
             <button type="submit" class="btn-search-icon">🔍</button>
         </form>
         
@@ -25,8 +25,9 @@
     </section>
 
     <main class="task-container">
-        <div class="tasks-grid"> {% for task in page_obj %}
-                <div class="task-card">
+        <div class="tasks-grid"> 
+            {% for task in page_obj %}
+                <div class="task-card" data-difficulty="{{ task.difficulty }}">
                     <div class="task-header">
                         <h3 class="task-title">{{ task.title }}</h3>
                         <span class="difficulty-dot {{ task.difficulty }}"></span>
@@ -38,7 +39,15 @@
                         <span>⏱️ {{ task.estimated_time|default:"2 ساعة" }}</span>
                     </div>
 
-                    <p class="task-duration">⏳ متبقي: {{ task.days_left }} أيام</p>
+                    <!-- تأمين عرض الأيام المتبقية لمنع خطأ fromisoformat -->
+                    <p class="task-duration">
+                        ⏳ 
+                        {% if task.deadline %}
+                            متبقي: {{ task.days_left }} أيام
+                        {% else %}
+                            موعد مرن
+                        {% endif %}
+                    </p>
                     
                     <a href="{% url 'start_task' task.id %}" class="start-btn">ابدأ المهمة</a>
                 </div>
@@ -73,39 +82,16 @@
         const userBtn = document.getElementById('userBtn');
         const userDropdown = document.getElementById('userDropdown');
 
-        // دالة الفلترة الموحدة
-        function applyFilters() {
-            const query = searchInput.value.toLowerCase();
-            const activeBtn = document.querySelector('.diff-btn.active');
-            const difficulty = activeBtn ? activeBtn.getAttribute('data-difficulty') : 'all';
-
-            taskCards.forEach(card => {
-                const title = card.querySelector('.task-title').textContent.toLowerCase();
-                const company = card.querySelector('.company-name').textContent.toLowerCase();
-                const cardDiff = card.getAttribute('data-difficulty');
-
-                const matchesSearch = title.includes(query) || company.includes(query);
-                const matchesDiff = (difficulty === 'all' || cardDiff === difficulty);
-
-                if (matchesSearch && matchesDiff) {
-                    card.style.display = 'flex';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        }
-
         // تصفية حسب الصعوبة
         diffButtons.forEach(btn => {
             btn.addEventListener('click', () => {
                 diffButtons.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                applyFilters();
             });
         });
 
         // البحث بالنص
-        searchInput.addEventListener('input', applyFilters);
+        searchInput.addEventListener('input');
 
         // التحكم بالقائمة المنسدلة
         userBtn.addEventListener('click', (e) => {
@@ -127,6 +113,5 @@
         }, 6000);
     </script>
 {% endblock %}
-</body>
-</html>
+
 

@@ -6,7 +6,8 @@
     <div class="ai-loader">
         <div class="spinner"></div>
     </div>
-    <h2 style="color: #2c3e50; margin-top: 20px;">جاري تحليل إجابتك بواسطة الذكاء الاصطناعي...</h2>
+    <!-- أضفت هنا id="loading-text" لكي يتمكن السكريبت من تغيير النص -->
+    <h2 id="loading-text" style="color: #2c3e50; margin-top: 20px;">جاري تحليل إجابتك بواسطة الذكاء الاصطناعي...</h2>
     <p style="color: #7f8c8d;">نحن نقوم الآن بتقييم مهاراتك التقنية والشخصية بناءً على المعايير المطلوبة.</p>
 </div>
 
@@ -15,7 +16,7 @@
         width: 80px;
         height: 80px;
         border: 10px solid #f3f3f3;
-        border-top: 10px solid #008037; /* لون مشروعك الأساسي */
+        border-top: 10px solid #008037; 
         border-radius: 50%;
         animation: spin 1s linear infinite;
         margin: 0 auto;
@@ -37,28 +38,55 @@
     let msgIndex = 0;
     const textElem = document.getElementById('loading-text');
 
-    // تغيير النص كل 3 ثوانٍ لإبقاء المستخدم متفاعلاً
+    // تغيير النص كل 3 ثوانٍ
     setInterval(() => {
-        msgIndex = (msgIndex + 1) % messages.length;
-        textElem.innerText = messages[msgIndex];
+        if (textElem) {
+            msgIndex = (msgIndex + 1) % messages.length;
+            textElem.innerText = messages[msgIndex];
+        }
     }, 3000);
 
-    // الوظيفة الأساسية: فحص هل انتهى الـ AI من التقييم أم لا
+
+    let checkCount = 0;
+    let isProcessing = false;
+
     function checkStatus() {
-        // تأكد أن الاسم هنا 'check_status' ليطابق الـ urls.py
+        if (isProcessing) 
+            return; 
+        isProcessing = true;
+        checkCount++;
+
         fetch("{% url 'check_status' submission.id %}")
             .then(response => response.json())
             .then(data => {
-                if (data.is_ready) {
-                    // عند اكتمال التقييم، نتوجه لصفحة النتيجة
-                    // تأكد أن الاسم هنا 'task_result' ليطابق الـ urls.py
-                    window.location.href = "{% url 'task_result' submission.id %}";
+                isProcessing = false;
+                console.log("Status check:", data);
+
+                if (data.ready === true || data.is_ready === true) {
+                    console.log("Redirecting to results..."); 
+                    window.location.href = "{% url 'assessment_results' submission.id %}";
+                }
+
+                else if (data.status === 'failed') {
+                console.error("Evaluation failed due to server load.");
+                document.getElementById('loading-text').innerText = "نعتذر، المحرك مزدحم حالياً. سيتم تحديث نتيجتك تلقائياً خلال دقائق.";
+                setTimeout(() => { window.location.href = "{% url 'task_list' %}"; }, 4000);
+                }
+
+                else {
+                    if (checkCount < 18) { 
+                        setTimeout(checkStatus, 5000);
+                    } else {
+                        document.getElementById('loading-text').innerText = "التقييم يستغرق وقتاً، يمكنك التحقق من لوحة التحكم لاحقاً.";
+                    }
                 }
             })
-            .catch(error => console.error('Error fetching status:', error));
+            .catch(error => {
+                isProcessing = false;
+                setTimeout(checkStatus, 10000); // في حال خطأ الشبكة انتظر 10 ثواني
+            });
     }
 
-    // فحص الحالة كل 2 ثانية
-    const statusInterval = setInterval(checkStatus, 2000);
+    setTimeout(checkStatus, 3000);
 </script>
 {% endblock %}
