@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import User, Task, Submission, Evaluation, PortfolioEntry
+from .models import User, Task, Submission, Evaluation
 
 # 1. مترجم بيانات المستخدم
 class UserSerializer(serializers.ModelSerializer):
@@ -26,10 +26,4 @@ class SubmissionSerializer(serializers.ModelSerializer):
 class EvaluationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Evaluation
-        fields = '__all__'
-
-# 5. مترجم بيانات معرض الأعمال
-class PortfolioEntrySerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PortfolioEntry
         fields = '__all__'

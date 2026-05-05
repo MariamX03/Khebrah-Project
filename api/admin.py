@@ -46,11 +46,3 @@ admin.site.register(Skill)
 admin.site.register(Interest)
 admin.site.register(Education)
 admin.site.register(ExternalProject)
-admin.site.register(PortfolioEntry)
-
-
-
-
-
-
-

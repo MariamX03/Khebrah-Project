@@ -266,18 +266,6 @@ class Evaluation(models.Model):
 
     def __str__(self):
         return f"Evaluation for {self.submission.task.title} - {self.score}%"
-    
-# 5. جدول معرض الأعمال
-class PortfolioEntry(models.Model):
-    VISIBILITY_CHOICES = [
-        ('public', 'Public'),
-        ('private', 'Private'),
-    ]
-
-    submission = models.OneToOneField(Submission, on_delete=models.CASCADE, related_name='portfolio_entry')
-    summary = models.TextField(null=True, blank=True)
-    visibility = models.CharField(max_length=10, choices=VISIBILITY_CHOICES, default='public')
-    created_at = models.DateTimeField(auto_now_add=True)
 
 
 # 6. المهارات التقنية (لغات وإطارات عمل)
