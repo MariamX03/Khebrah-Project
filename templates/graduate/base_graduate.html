@@ -41,10 +41,10 @@
                     <div class="dropdown-trigger" onclick="toggleDropdown()">
                         <span class="arrow-icon">▼</span>
                         <div class="user-details">
-                            <span class="u-name">{{ request.user.first_name|default:request.user.username }}</span>
+                            <span class="u-name">{{ request.user.full_name|default:request.user.username }}</span>
                             <span class="u-role">خريج</span>
                         </div>
-                        <div class="u-avatar">{{ request.user.first_name|slice:":1"|upper }}</div>
+                        <div class="u-avatar">{{ request.user.full_name|slice:":1"|upper }}</div>
                     </div>
                     <div class="dropdown-menu" id="userMenu">
                         <div class="menu-items-wrapper">

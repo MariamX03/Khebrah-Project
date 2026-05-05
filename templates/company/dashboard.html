@@ -67,7 +67,7 @@
                         <ul class="activity-list">
                             {% for act in activities %}
                             <li class="activity-item">
-                                تم تقييم <strong>{{ act.submission.user.first_name }}</strong> بنسبة 
+                                تم تقييم <strong>{{ act.submission.user.full_name }}</strong> بنسبة 
                                 <span class="score-small">{{ act.technical_score }}%</span> في {{ act.submission.task.title }}
                             </li>
                             {% endfor %}

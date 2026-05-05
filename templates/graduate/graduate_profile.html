@@ -10,7 +10,7 @@
 {% block content %}
 <section class="profile-hero">
     <div class="container text-center">
-        <h1 class="hero-title">أهلاً بك، {{ request.user.first_name|default:request.user.username }} ✨</h1>
+        <h1 class="hero-title">أهلاً بك، {{ request.user.full_name|default:request.user.username }} ✨</h1>
         <p class="hero-subtitle">اجعل ملفك جاهزاً لتحليل الذكاء الاصطناعي واقتناص الفرص في منصة خبرة</p>
     </div>
 </section>
@@ -27,7 +27,7 @@
                     <input type="text" 
                         class="form-control" 
                         name="full_name" 
-                        value="{{ profile.full_name|default:request.user.full_name|default:'' }}" 
+                        value="{{ request.user.full_name|default:request.user.full_name|default:'' }}" 
                         placeholder="الاسم الكامل كما سيظهر في المنصة">
                     </div>
                     <div class="mb-3">

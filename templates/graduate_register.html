@@ -42,8 +42,7 @@
                     {% csrf_token %}
                     
                     <div class="name-row">
-                        <input type="text" name="first_name" class="input-su" placeholder="{% trans 'الاسم الأول' %}" required />
-                        <input type="text" name="last_name" class="input-su" placeholder="{% trans 'الاسم الأخير' %}" required />
+                        <input type="text" name="full_name" class="input-su" placeholder="{% trans 'الاسم' %}" required />
                     </div>
 
                     <input type="email" name="email" id="emailInput" class="input-su" placeholder="{% trans 'البريد الإلكتروني' %}" required />

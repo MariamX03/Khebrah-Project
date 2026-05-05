@@ -48,11 +48,11 @@
                 <div class="user-control-panel" onclick="toggleUserMenu(event)">
                     <span class="white-drop-arrow">▼</span>
                     <div class="user-meta">
-                        <span class="user-name-label">{{ request.user.first_name|default:"نورة" }}</span>
+                        <span class="user-name-label">{{ request.user.full_name|default:"نورة" }}</span>
                         <span class="user-role-label">مسؤول التوظيف</span>
                     </div>
                     <div class="user-initials-avatar">
-                        {{ request.user.first_name|slice:":1"|upper|default:"N" }}
+                        {{ request.user.full_name|slice:":1"|upper|default:"N" }}
                     </div>
 
                     <div class="custom-dropdown-menu" id="userMenuContent">

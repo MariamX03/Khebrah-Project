@@ -22,16 +22,15 @@ def get_file_path(instance, filename):
     # تخزين الملف في مجلد يحمل تاريخ اليوم (مثلاً: submissions/2026/04/uuid.pdf)
     return os.path.join('submissions', timezone.now().strftime('%Y/%m/%d'), filename)
 
-# 1. جدول المستخدمين المخصص
+
 class User(AbstractUser):
     ROLE_CHOICES = [
         ('graduate', 'Graduate'),
         ('company', 'Company'),
         ('admin', 'Admin'),
     ]
+    # هذا هو الحقل الوحيد والأساسي للاسم الكامل في النظام
     full_name = models.CharField(max_length=200, null=True, blank=True, verbose_name="الاسم الكامل")
-    
-    company_name = models.CharField(max_length=150, null=True, blank=True)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='graduate')
 
     def __str__(self):
@@ -227,8 +226,6 @@ class Submission(models.Model):
 
         return f"نوع الملف ({ext}) غير مدعوم للتحليل النصي التلقائي."
 
-    
-
 # 4. جدول التقييمات
 class Evaluation(models.Model):
     submission = models.OneToOneField(Submission, on_delete=models.CASCADE, related_name='evaluation')
@@ -307,7 +304,6 @@ class GraduateProfile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
     
     # المعلومات الأساسية (Editable Info)
-    full_name = models.CharField(max_length=255, null=True, blank=True)
     bio = models.TextField(null=True, blank=True, help_text="لتحليل Gemini")
     location = models.CharField(max_length=100, null=True, blank=True)
     
@@ -327,7 +323,7 @@ class GraduateProfile(models.Model):
     
     def is_complete(self):
         return all([
-            self.full_name,
+            self.user.full_name,
             self.bio,
             self.skills.exists(),
             self.career_interests.exists(),      
@@ -336,6 +332,19 @@ class GraduateProfile(models.Model):
     
     def __str__(self):
         return f"Profile: {self.user.username}"
+    
+# جدول ملف الشركة
+class CompanyProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='company_profile')
+    description = models.TextField(null=True, blank=True, verbose_name="عن الشركة")
+    website = models.URLField(null=True, blank=True, verbose_name="الموقع الإلكتروني")
+    linkedin_url = models.URLField(null=True, blank=True, verbose_name="رابط LinkedIn")
+    industry = models.CharField(max_length=100, null=True, blank=True, verbose_name="قطاع العمل")
+    location = models.CharField(max_length=100, null=True, blank=True, verbose_name="المقر الرئيسي")
+
+    def __str__(self):
+        return self.user.full_name
+    
 
 # 8. الخلفية الأكاديمية (علاقة 1 إلى متعدد)
 class Education(models.Model):
@@ -350,7 +359,3 @@ class ExternalProject(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField()
     link = models.URLField(null=True, blank=True)
-
-
-    
-

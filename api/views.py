@@ -1,5 +1,5 @@
 import json, requests, re, os
-import google.generativeai as genai
+from google import genai
 import time 
 import threading
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
@@ -19,7 +19,7 @@ from django.http import HttpResponse, JsonResponse
 from django.conf import settings
 
 from rest_framework import viewsets, request
-from .models import User, Task, Submission, Evaluation, GraduateProfile, Skill, Education, ExternalProject, Interest
+from .models import User, Task, Submission, Evaluation, GraduateProfile, CompanyProfile, Skill, Education, ExternalProject, Interest
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
 from .ai_services import evaluate_submission_with_gemini, get_ai_overall_endorsement, get_ai_candidate_suggestions
 from .utils import calculate_behavioral_metrics
@@ -66,19 +66,11 @@ def logout_view(request):
 
 def graduate_register(request):
     if request.method == 'POST':
-        first_name = request.POST.get('first_name')
-        last_name = request.POST.get('last_name')
+        # 1. استقبال البيانات من الفورم
+        full_name = request.POST.get('full_name')
         email = request.POST.get('email').strip().lower()
         password = request.POST.get('password')
         confirm_password = request.POST.get('confirm_password')
-
-        # التحقق من قوة كلمة المرور (قواعد Django الجاهزة)
-        #try:
-        #    validate_password(password)
-        #except ValidationError as e:
-        #    for error in e.messages:
-        #        messages.error(request, error)
-        #    return render(request, 'graduate_register.html')
         
         if password != confirm_password:
             messages.error(request, "كلمات المرور غير متطابقة")
@@ -89,15 +81,24 @@ def graduate_register(request):
             return render(request, 'graduate_register.html')
 
         try:
-            User.objects.create_user(
-                username=email, email=email, password=password,
-                first_name=first_name, last_name=last_name, role='graduate'
+        # 2. إنشاء المستخدم مع الحقل الجديد
+            user = User.objects.create_user(
+                username=email, 
+                email=email, 
+                password=password,
+                full_name=full_name, # الحقل الجديد الذي أضفتيه
+                role='graduate'
             )
+
+            # 3. إنشاء البروفايل تلقائياً فور التسجيل[cite: 1]
+            GraduateProfile.objects.create(user=user)
+
             messages.success(request, "تم إنشاء حسابك بنجاح!")
             return redirect('login')
         except Exception as e:
             messages.error(request, f"حدث خطأ: {e}")
     return render(request, 'graduate_register.html')
+
 
 def company_register(request):
     if request.method == 'POST':
@@ -113,17 +114,26 @@ def company_register(request):
         if User.objects.filter(email=email).exists():
             messages.error(request, "هذا البريد الإلكتروني مسجل مسبقاً")
             return render(request, 'company_register.html')
-
+        
         try:
-            User.objects.create_user(
-                username=email, email=email, password=password,
-                first_name=company_name, role='company'
+            # 1. إنشاء المستخدم مع الحقل الجديد
+            user = User.objects.create_user(
+                username=email, 
+                email=email, 
+                password=password,
+                full_name=company_name, # نضع اسم الشركة كاسم كامل للمستخدم
+                role='company'
             )
+
+            # إنشاء ملف تعريف الشركة وربطه بالمستخدم الجديد
+            CompanyProfile.objects.create(user=user)
+            
             messages.success(request, "تم تسجيل شركتكم بنجاح!")
             return redirect('login')
         except Exception as e:
             messages.error(request, f"حدث خطأ: {e}")
     return render(request, 'company_register.html')
+
 
 # -----------------------------------------
 # 3. وظائف الشركة (الداشبورد وإدارة المهام)
@@ -329,9 +339,15 @@ def candidate_review_view(request):
 
     # 5. تحسين البحث (الاسم + المهارات)
     if search_query:
+        # أ- البحث عن المستخدمين حسب الاسم
+        matching_users = User.objects.filter(full_name__icontains=search_query)
+        # ب- البحث عن المستخدمين الذين لديهم اهتمامات تطابق البحث
+        matching_interests = User.objects.filter(profile__career_interests__name__icontains=search_query)
+
+        # ج- دمج النتائج وفلترة التقييمات
         evaluations = evaluations.filter(
-            Q(submission__user__profile__full_name__icontains=search_query) |
-            Q(submission__user__profile__career_interests__name__icontains=search_query)
+            Q(submission__user__in=matching_users) |
+            Q(submission__user__in=matching_interests)
         ).distinct()
 
     evaluations = evaluations.order_by('submission__task__title', '-technical_score')
@@ -391,16 +407,27 @@ def company_view_graduate_portfolio(request, graduate_id):
 def company_profile(request):
     # 'request.user' هو اليوزر (الشركة) اللي مسجل دخول حالياً
     user = request.user
+    profile, created = CompanyProfile.objects.get_or_create(user=user)
     
     if request.method == 'POST':
-        # 1. استقبال البيانات من الفورم (التبويب الأول)
-        company_name = request.POST.get('company_name')
-        industry = request.POST.get('industry')
-        bio = request.POST.get('bio')
-        
-        # تحديث بيانات اليوزر الأساسية
-        user.first_name = company_name
-        # إذا كان عندك موديل إضافي للشركة (Profile) يتم تحديث الـ bio والـ industry فيه هنا
+
+        # 1. تحديث البيانات الأساسية (اسم الشركة)
+        new_company_name = request.POST.get('company_name')
+        if new_company_name:
+            user.full_name = new_company_name 
+            user.save()
+
+        # 2. تحديث بيانات البروفايل (مخزنة في CompanyProfile)
+        profile.description = request.POST.get('description') 
+        profile.website = request.POST.get('website') 
+        profile.industry = request.POST.get('industry')
+        profile.location = request.POST.get('location')
+        profile.linkedin_url = request.POST.get('linkedin_url') 
+
+        if request.FILES.get('logo'):
+            profile.logo = request.FILES.get('logo')
+            
+        profile.save() # حفظ كائن البروفايل[cite: 13]
         
         # 2. تغيير كلمة المرور (التبويب الثاني)
         old_pass = request.POST.get('old_password')
@@ -423,7 +450,8 @@ def company_profile(request):
 
     # إرسال بيانات اليوزر للهتمل لعرضها في الخانات
     return render(request, 'company/company_profile.html', {
-        'user': user
+        'user': user,
+        'company': profile # نمرر البروفايل باسم company ليتوافق مع Template
     })
 
 
@@ -726,7 +754,7 @@ def graduate_profile(request):
     if request.method == 'POST':
         # 2. استقبال البيانات من الفورم (POST)
         new_name = request.POST.get('full_name')
-        profile.full_name = new_name
+        profile.user.full_name = new_name
         user = request.user
         user.full_name = new_name 
         user.save()

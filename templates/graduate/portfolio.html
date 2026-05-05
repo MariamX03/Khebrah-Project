@@ -14,7 +14,7 @@
     <section class="hero-progress">
       <div class="hero-header">
         <h1 class="hero-title">
-          مرحباً بكِ، {{ request.user.first_name|default:request.user.username }}
+          مرحباً بكِ، {{ request.user.full_name|default:request.user.full_name }}
         </h1>
       </div>
 

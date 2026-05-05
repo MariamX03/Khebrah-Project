@@ -45,7 +45,7 @@
                                 <img src="{% if company.logo %}{{ company.logo.url }}{% else %}{% static 'images/img_ic_outline_maps_home_work.svg' %}{% endif %}" id="logo-img">
                             </div>
                             <div class="identity-text">
-                                <h3 style="margin:0; font-size:18px; color:var(--text-main);">شعار {{ request.user.first_name }} الرسمي</h3>
+                                <h3 style="margin:0; font-size:18px; color:var(--text-main);">شعار {{ request.user.full_name }} الرسمي</h3>
                                 <p style="margin:5px 0 15px; font-size:13px; color:#718096;">يظهر الشعار في كافة المهام المرفوعة والملف العام</p>
                                 <input type="file" name="logo" id="logo-input" hidden>
                                 <button type="button" class="btn-action-outline" onclick="document.getElementById('logo-input').click()">تغيير الشعار</button>
@@ -56,14 +56,14 @@
                             <div class="dual-input-row">
                                 <div class="field-group">
                                     <label>اسم المنشأة الرسمي</label>
-                                    <input type="text" name="company_name" value="{{ request.user.first_name }}" placeholder="أدخل اسم الشركة">
+                                    <input type="text" name="company_name" value="{{ request.user.full_name }}" placeholder="أدخل اسم الشركة">
                                 </div>
                                 <div class="field-group">
                                     <label>قطاع العمل</label>
                                     <select name="industry">
-                                        <option value="tech">تقنية المعلومات والبرمجيات</option>
-                                        <option value="design">التصميم والإبداع الرقمي</option>
-                                        <option value="admin">الإدارة والمحاسبة</option>
+                                        <option value="tech" {% if company.industry == "tech" %}selected{% endif %}>تقنية المعلومات والبرمجيات</option>
+                                        <option value="design" {% if company.industry == "design" %}selected{% endif %}>التصميم والإبداع الرقمي</option>
+                                        <option value="admin" {% if company.industry == "admin" %}selected{% endif %}>الإدارة والمحاسبة</option>
                                     </select>
                                 </div>
                             </div>
@@ -71,17 +71,22 @@
                             <div class="dual-input-row">
                                 <div class="field-group">
                                     <label>الموقع الإلكتروني</label>
-                                    <input type="url" name="website" placeholder="https://www.example.com">
+                                    <input type="url" name="website" value="{{ company.website }}" placeholder="https://www.example.com">
                                 </div>
                                 <div class="field-group">
                                     <label>رابط LinkedIn</label>
-                                    <input type="url" name="linkedin" placeholder="linkedin.com/company/name">
+                                    <input type="url" name="linkedin_url" value="{{ company.linkedin_url }}" placeholder="linkedin.com/company/name">
                                 </div>
                             </div>
 
                             <div class="field-group">
+                                <label>المقر الرئيسي</label>
+                                <input type="text" name="location" value="{{ company.location }}" placeholder="المدينة التي تقع فيها الشركة">
+                            </div>
+
+                            <div class="field-group">
                                 <label>نبذة تعريفية للمنصة</label>
-                                <textarea name="bio" rows="4" placeholder="اكتب نبذة مهنية عن نشاط {{ request.user.first_name }}..."></textarea>
+                                <textarea name="description" rows="4" placeholder="اكتب نبذة مهنية عن نشاط {{ request.user.full_name }}...">{{ company.description }}</textarea>
                             </div>
                         </div>
                     </div>
