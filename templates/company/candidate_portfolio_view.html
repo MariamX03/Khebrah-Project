@@ -37,7 +37,7 @@
     <section class="hero-progress">
       <div class="hero-header">
         <h1 class="hero-title">
-          ملف أعمال المرشح: {{ graduate_user.get_full_name }}
+          ملف أعمال المرشح: {{ graduate_user.full_name }}
         </h1>
       </div>
 
@@ -134,7 +134,7 @@
                     <div class="d-flex align-items-center w-100">
                         <div class="flex-grow-1 text-end">
                             <h5 class="modal-title fw-bold">{{ sub.task.title }}</h5>
-                            <small class="opacity-75">خريج: {{ graduate_user.get_full_name }}</small>
+                            <small class="opacity-75">خريج: {{ graduate_user.full_name }}</small>
                         </div>
                         <div class="ms-3 text-center bg-white rounded-circle d-flex align-items-center justify-content-center shadow" style="width: 70px; height: 70px;">
                             <div class="text-success fw-bold">{{ sub.evaluation.score }}%</div>

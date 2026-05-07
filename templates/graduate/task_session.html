@@ -78,7 +78,7 @@
                 
                 <form action="{% url 'withdraw_task' task.id %}" method="POST">
                     {% csrf_token %}
-                    <textarea name="reason" placeholder="ما هو سبب الانسحاب؟ (اختياري)" class="withdraw-reason" required></textarea>
+                    <textarea name="reason" placeholder="ما هو سبب الانسحاب؟" class="withdraw-reason" required></textarea>
                     <div class="modal-actions">
                         <button type="submit" class="btn-confirm-danger">تأكيد الانسحاب</button>
                         <button type="button" class="btn-cancel" onclick="closeWithdrawModal()">إلغاء</button>
@@ -91,41 +91,40 @@
 
 {% block extra_js %}
     <script>
-        // 1. جلب الحد الأقصى للمهمة (مثلاً 3600 ثانية)
+        // 1. إعداد الثوابت
         {% if task.estimated_time %}
             let totalLimit = {{ task.estimated_time.total_seconds|floatformat:0 }};
         {% else %}
             let totalLimit = 3600; 
         {% endif %}
 
-        // 2. جلب ما استهلكه المستخدم سابقاً من قاعدة البيانات
+        // الوقت الذي تم استهلاكه في الجلسات السابقة (من قاعدة البيانات)
         let alreadySpent = {{ submission.time_spent|default:0 }};
 
-        // 3. الوقت المتبقي الفعلي (الذي سيظهر في الشاشة)
+        // 2. إصلاح مشكلة تصفير العداد:
+        // نجعل العداد المرئي يبدأ دائماً من (الحد الأقصى - كل ما تم صرفه سابقاً)
         let secondsRemaining = totalLimit - alreadySpent;
+        if (secondsRemaining <= 0) secondsRemaining = 0;
 
-        if (secondsRemaining <= 0) {
-            secondsRemaining = 0;
-        }
-
-        let currentSessionSpent = 0; // الثواني التي يقضيها "الآن" في هذه الصفحة
+        // الثواني التي يقضيها المستخدم "الآن" فقط (لإرسالها للـ View)
+        let currentSessionSpent = 0; 
 
         const timerDisplay = document.getElementById('timer');
         const timeInput = document.getElementById('time_spent_input');
 
+        // 3. محرك العداد
         const countdown = setInterval(() => {
-            // التناقص (للوقت المتبقي)
             if (secondsRemaining > 0) {
                 secondsRemaining--;
             }
             
-            // التزايد (للوقت الذي سيُرسل لقاعدة البيانات)
+            // نزيد وقت الجلسة الحالية
             currentSessionSpent++; 
 
-            // تحديث الحقل المخفي ليرسل "فقط" وقت هذه الجلسة
+            // نحدث الحقل المخفي ليرسل الوقت الجديد للـ View
             timeInput.value = currentSessionSpent;
 
-            // تحويل secondsRemaining إلى صيغة HH:MM:SS للعرض
+            // تحديث الشكل المرئي (HH:MM:SS)
             const hrs = Math.floor(secondsRemaining / 3600);
             const mins = Math.floor((secondsRemaining % 3600) / 60);
             const secs = secondsRemaining % 60;
@@ -134,72 +133,64 @@
                 `${hrs.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
 
             if (secondsRemaining < 300) {
-                timerDisplay.style.color = "#d9534f"; // أحمر إذا بقي أقل من 5 دقائق
+                timerDisplay.style.color = "#d9534f"; 
             }
         }, 1000);
 
-        // إظهار/إخفاء فورم الانسحاب
-        function toggleWithdrawForm() {
-            const form = document.getElementById('withdrawForm');
-            form.style.display = form.style.display === 'none' ? 'block' : 'none';
-        }
-
-
+        // 4. منع الخروج إلا بالطرق الـ 3 (تسليم، مسودة، انسحاب)
         let submitting = false;
-            document.getElementById('taskForm').onsubmit = () => { submitting = true; };
-            document.getElementById('withdrawForm').onsubmit = () => { submitting = true; };
-        
-        // لضمان عمل زر الانسحاب
-        const withdrawFormModal = document.querySelector('#withdrawModal form');
-                if(withdrawFormModal) {
-                    withdrawFormModal.onsubmit = () => { submitting = true; };
-                }
-            
-        window.addEventListener('beforeunload', (event) => {
-                if (!submitting) {
-                    event.preventDefault();
-                    event.returnValue = 'تنبيه: سيتم فقدان الوقت المستغرق إذا أغلقت الصفحة قبل التسليم.';
-                }
-            });
 
-        // وظائف الـ Modal
-        function openWithdrawModal() {
-            document.getElementById('withdrawModal').style.display = "block";
-        }
-
-        function closeWithdrawModal() {
-            document.getElementById('withdrawModal').style.display = "none";
-        }
-
-        function validateAndConfirm() {
-            const text = document.querySelector('textarea[name="answer_text"]').value.trim();
-            return confirm('هل أنت متأكد من التسليم النهائي؟ لن تتمكن من التعديل بعد ذلك.');
-        }
-
-        // إغلاق الـ Modal عند الضغط خارجها
-        window.onclick = function(event) {
-            let modal = document.getElementById('withdrawModal');
-            if (event.target == modal) {
-                modal.style.display = "none";
+        // وظيفة تمنع زر التراجع (Back) وتجبره على البقاء
+        history.pushState(null, null, location.href);
+        window.onpopstate = function () {
+            if (!submitting) {
+                alert("تنبيه: يجب حفظ العمل كمسودة أو التسليم قبل الخروج لضمان تسجيل تقدمك.");
+                history.pushState(null, null, location.href);
             }
-        }
-
-        // تحديث متغير الإرسال عند الانسحاب أيضاً لمنع تنبيه المتصفح
-        document.querySelector('#withdrawModal form').onsubmit = function() {
-            submitting = true; 
         };
 
-        document.getElementById('taskForm').onsubmit = () => { 
-            submitting = true; 
-        };
-
-        // تحديد حجم الملف
-        document.querySelector('input[type="file"]').addEventListener('change', function() {
-            if (this.files[0].size > 5 * 1024 * 1024) { // 5MB
-                alert("حجم الملف كبير جداً! يرجى اختيار ملف أقل من 5 ميجابايت.");
-                this.value = ""; // تفريغ الحقل
+        // وظيفة تظهر رسالة تأكيد عند محاولة إغلاق التبويب أو المتصفح
+        window.addEventListener('beforeunload', (event) => {
+            if (!submitting) {
+                event.preventDefault();
+                event.returnValue = 'لن يتم حفظ الوقت المستغرق إلا إذا ضغطت على حفظ كمسودة أو تسليم.';
             }
         });
 
+        // 5. ربط جميع أزرار "الخروج الشرعي" بمتغير submitting
+        
+        // عند ضغط "تسليم" أو "حفظ كمسودة"
+        document.getElementById('taskForm').onsubmit = function() {
+            submitting = true; 
+        };
+
+        // عند ضغط "تأكيد الانسحاب" داخل الـ Modal
+        const withdrawForm = document.querySelector('#withdrawModal form');
+        if(withdrawForm) {
+            withdrawForm.onsubmit = function() {
+                submitting = true; 
+            };
+        }
+
+        // --- بقية الوظائف المساعدة (Modal، الحجم، إلخ) تبقى كما هي في نسختك ---
+        function openWithdrawModal() {
+            document.getElementById('withdrawModal').style.display = "block";
+        }
+        function closeWithdrawModal() {
+            document.getElementById('withdrawModal').style.display = "none";
+        }
+        window.onclick = function(event) {
+            let modal = document.getElementById('withdrawModal');
+            if (event.target == modal) modal.style.display = "none";
+        }
+        function validateAndConfirm() {
+            return confirm('هل أنت متأكد من التسليم النهائي؟ لن تتمكن من التعديل بعد ذلك.');
+        }
+        document.querySelector('input[type="file"]').addEventListener('change', function() {
+            if (this.files[0].size > 5 * 1024 * 1024) {
+                alert("حجم الملف كبير جداً! يرجى اختيار ملف أقل من 5 ميجابايت.");
+                this.value = ""; 
+            }
+        });
     </script>
 {% endblock %}

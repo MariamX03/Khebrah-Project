@@ -42,7 +42,6 @@
 }
     </style>
 {% endblock %}
-
 {% block content %}
     <div class="page-master-layout">
         <main class="main-flex-content">
@@ -93,7 +92,7 @@
                                         <h4 class="name clickable-name" 
                                             data-bs-toggle="offcanvas" 
                                             data-bs-target="#offcanvasCandidate-{{ evaluation.submission.user.id }}">
-                                            {{ evaluation.submission.user.get_full_name }}
+                                            {{ evaluation.submission.user.full_name }}
                                         </h4>
                                         <span class="task-status">تم التسليم بنجاح</span>
                                     </div>
@@ -113,116 +112,118 @@
                                     </div>
                                 </div>
                             {% endfor %}
-                            </div> <!-- إغلاق candidates-grid -->
-                            </div> <!-- إغلاق task-group-section -->
-                        {% empty %}
-                            <p class="text-center py-5">لا يوجد مرشحون حالياً لهذه المهمة.</p>
-                        {% endfor %}
+                        </div> 
+                    </div> 
+                {% empty %}
+                    <div class="no-results py-5 text-center">
+                        <p>لا يوجد مرشحون يطابقون بحثك حالياً.</p>
+                    </div>
+                {% endfor %}
 
 
-                        {% if ai_suggestions %}
+                {% if ai_suggestions %}
+                    <div class="ai-section-wrapper mt-5">
                         <div class="ai-suggestions-divider">
                             <span class="divider-text">اقتراحات الذكاء الاصطناعي الذكية ✨</span>
                         </div>
 
                         <div class="candidates-grid">
                             {% for suggestion in ai_suggestions %}
-                            <div class="candidate-rect-card suggested-card">
-                                <div class="insight-header">
-                                    <!-- كلاس الفئة Label Class يأتي ديناميكياً من الدالة -->
-                                    <span class="insight-label {{ suggestion.class }}">
-                                        {{ suggestion.label }}
-                                    </span>
-                                </div>
-                                
-                                <div class="card-upper mt-2">
-                                    <div class="user-meta">
-                                        <h4 class="name">{{ suggestion.user.get_full_name }} <span class="gold-star">★</span></h4>
-                                        <p class="insight-text">
-                                            "{{ suggestion.insight }}"
-                                        </p>
+                                <div class="candidate-rect-card suggested-card">
+                                    <div class="insight-header">
+                                        <!-- كلاس الفئة Label Class يأتي ديناميكياً من الدالة -->
+                                        <span class="insight-label {{ suggestion.class }}">
+                                            {{ suggestion.label }}
+                                        </span>
+                                    </div>
+                                    
+                                    <div class="card-upper mt-2">
+                                        <div class="user-meta">
+                                            <h4 class="name">{{ suggestion.user.full_name }} <span class="gold-star">★</span></h4>
+                                            <p class="insight-text">
+                                                "{{ suggestion.insight }}"
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-btns">
+                                        <!-- ربط الزر بصفحة البورتفوليو الجديدة التي أنشأناها للشركة -->
+                                        <a href="{% url 'view_candidate_portfolio' suggestion.user.id %}" class="btn-more text-decoration-none text-center d-flex align-items-center justify-content-center">
+                                            الملف الشخصي
+                                        </a>
                                     </div>
                                 </div>
-
-                                <div class="card-btns">
-                                    <!-- ربط الزر بصفحة البورتفوليو الجديدة التي أنشأناها للشركة -->
-                                    <a href="{% url 'view_candidate_portfolio' suggestion.user.id %}" class="btn-more text-decoration-none text-center d-flex align-items-center justify-content-center">
-                                        الملف الشخصي
-                                    </a>
-                                </div>
-                            </div>
                             {% endfor %}
                         </div>
-                        {% endif %}
-                    </section>
-                </main>        
+                    </div>
+                {% endif %}
+            </section>
+        </main>        
                         
                         
-                        <!-- نضع الـ Offcanvases هنا خارج كل الحاويات لضمان ظهورها فوق الهيدر -->
-                            {% for evaluation in evaluations %}
-                                    <div class="offcanvas offcanvas-start candidate-side-panel" tabindex="-1" id="offcanvasCandidate-{{ evaluation.submission.user.id }}" aria-labelledby="offcanvasLabel">
-                                        <div class="offcanvas-header border-bottom">
-                                            <h5 class="offcanvas-title fw-bold">ملف المرشح</h5>
-                                            <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
-                                        </div>
-                                        <div class="offcanvas-body">
-                                            <!-- الاسم والموقع -->
-                                            <div class="profile-main-info text-center mb-4">
-                                                <h4 class="fw-bold mb-1">{{ evaluation.submission.user.profile.full_name }}</h4>
-                                                <p class="text-muted small"><i class="fas fa-map-marker-alt"></i> {{ evaluation.submission.user.profile.location|default:"غير محدد" }}</p>
+        <!-- نضع الـ Offcanvases هنا خارج كل الحاويات لضمان ظهورها فوق الهيدر -->
+        {% for evaluation in all_evaluations %}
+            <div class="offcanvas offcanvas-start candidate-side-panel" tabindex="-1" id="offcanvasCandidate-{{ evaluation.submission.user.id }}" aria-labelledby="offcanvasLabel">
+                <div class="offcanvas-header border-bottom">
+                    <h5 class="offcanvas-title fw-bold">ملف المرشح</h5>
+                    <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
+                </div>
+                <div class="offcanvas-body">
+                    <!-- الاسم والموقع -->
+                    <div class="profile-main-info text-center mb-4">
+                        <h4 class="fw-bold mb-1">{{ evaluation.submission.user.profile.full_name }}</h4>
+                        <p class="text-muted small"><i class="fas fa-map-marker-alt"></i> {{ evaluation.submission.user.profile.location|default:"غير محدد" }}</p>
                                                 
-                                                <div class="social-links d-flex justify-content-center gap-3 mt-2">
-                                                    {% if evaluation.submission.user.profile.linkedin_url %}
-                                                        <a href="{{ evaluation.submission.user.profile.linkedin_url }}" target="_blank" class="text-primary"><i class="fab fa-linkedin fs-4"></i></a>
-                                                    {% endif %}
-                                                    {% if evaluation.submission.user.profile.github_url %}
-                                                        <a href="{{ evaluation.submission.user.profile.github_url }}" target="_blank" class="text-dark"><i class="fab fa-github fs-4"></i></a>
-                                                    {% endif %}
-                                                </div>
-                                            </div>
+                        <div class="social-links d-flex justify-content-center gap-3 mt-2">
+                            {% if evaluation.submission.user.profile.linkedin_url %}
+                                <a href="{{ evaluation.submission.user.profile.linkedin_url }}" target="_blank" class="text-primary"><i class="fab fa-linkedin fs-4"></i></a>
+                            {% endif %}
+                            {% if evaluation.submission.user.profile.github_url %}
+                                <a href="{{ evaluation.submission.user.profile.github_url }}" target="_blank" class="text-dark"><i class="fab fa-github fs-4"></i></a>
+                            {% endif %}
+                        </div>
+                    </div>
 
-                                            <hr>
+                    <hr>
 
-                                            <!-- التعليم -->
-                                            <div class="info-section mb-4">
-                                                <h6 class="section-title">الخلفية الأكاديمية</h6>
-                                                {% for edu in evaluation.submission.user.profile.education.all %}
-                                                    <div class="edu-item mb-2 pb-2 border-bottom-dashed">
-                                                        <p class="mb-0 fw-bold small">{{ edu.university }}</p>
-                                                        <p class="small-text text-muted mb-0">{{ edu.specialization }} ({{ edu.graduation_year }})</p>
-                                                    </div>
-                                                {% empty %}
-                                                    <p class="small-text text-muted">لا توجد بيانات تعليمية</p>
-                                                {% endfor %}
-                                            </div>
+                    <!-- التعليم -->
+                    <div class="info-section mb-4">
+                        <h6 class="section-title">الخلفية الأكاديمية</h6>
+                        {% for edu in evaluation.submission.user.profile.education.all %}
+                            <div class="edu-item mb-2 pb-2 border-bottom-dashed">
+                                <p class="mb-0 fw-bold small">{{ edu.university }}</p>
+                                <p class="small-text text-muted mb-0">{{ edu.specialization }} ({{ edu.graduation_year }})</p>
+                            </div>
+                        {% empty %}
+                            <p class="small-text text-muted">لا توجد بيانات تعليمية</p>
+                        {% endfor %}
+                    </div>
 
-                                            <!-- الاهتمامات -->
-                                            <div class="info-section mb-4">
-                                                <h6 class="section-title">الاهتمامات الوظيفية</h6>
-                                                <div class="skills-tags mt-2">
-                                                    {% for interest in evaluation.submission.user.profile.career_interests.all %}
-                                                        <span class="s-tag">{{ interest.name }}</span>
-                                                    {% endfor %}
-                                                </div>
-                                            </div>
+                    <!-- الاهتمامات -->
+                    <div class="info-section mb-4">
+                        <h6 class="section-title">الاهتمامات الوظيفية</h6>
+                        <div class="skills-tags mt-2">
+                            {% for interest in evaluation.submission.user.profile.career_interests.all %}
+                                <span class="s-tag">{{ interest.name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
 
-                                            <!-- المشاريع -->
-                                            <div class="info-section mb-4">
-                                                <h6 class="section-title">المشاريع الخارجية</h6>
-                                                {% for project in evaluation.submission.user.profile.external_projects.all %}
-                                                    <div class="project-item mb-2 p-2 bg-light rounded">
-                                                        <p class="mb-0 fw-bold small">{{ project.title }}</p>
-                                                        <a href="{{ project.link }}" target="_blank" class="text-decoration-none x-small">رابط المشروع <i class="fas fa-external-link-alt"></i></a>
-                                                    </div>
-                                                {% endfor %}
-                                            </div>
-
-                                            <a href="{% url 'view_candidate_portfolio' evaluation.submission.user.id %}" class="btn btn-full-profile w-100 mt-2">فتح الملف الكامل</a>
-                                        </div>
-                                    </div>
-                                {% endfor %}
-
-        {% for evaluation in evaluations %}
+                    <!-- المشاريع -->
+                    <div class="info-section mb-4">
+                        <h6 class="section-title">المشاريع الخارجية</h6>
+                        {% for project in evaluation.submission.user.profile.external_projects.all %}
+                            <div class="project-item mb-2 p-2 bg-light rounded">
+                                <p class="mb-0 fw-bold small">{{ project.title }}</p>
+                                <a href="{{ project.link }}" target="_blank" class="text-decoration-none x-small">رابط المشروع <i class="fas fa-external-link-alt"></i></a>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <a href="{% url 'view_candidate_portfolio' evaluation.submission.user.id %}" class="btn btn-full-profile w-100 mt-2">فتح الملف الكامل</a>
+                </div>
+            </div>
+                    
+                
             <div class="modal fade" id="modal-{{ evaluation.id }}" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-lg">
                     <div class="modal-content">
@@ -245,10 +246,7 @@
                             {% if evaluation.submission.file_submission %}
                                 <div class="mb-4">
                                     <h6 class="fw-bold mb-2 text-dark">ملف الحل المرفق 📁 :</h6>
-
-
                                     {% with ext=evaluation.submission.file_submission.name|lower %}
-    
                                         {% if ".png" in ext or ".jpg" in ext or ".jpeg" in ext %}
                                             <div class="text-center p-3 rounded border bg-white shadow-sm">
                                                 <img src="{{ evaluation.submission.file_submission.url }}" 
@@ -283,7 +281,7 @@
                                                         <span style="width:10px; height:10px; background:#27c93f; border-radius:50%"></span>
                                                     </div>
                                                 </div>
-                                                
+                                                   
                                                 <div style="max-height: 450px; overflow-y: auto; background: #1e1e1e;">
                                                     <pre class="mb-0 line-numbers"><code class="language-{% if '.py' in ext %}python{% elif '.c' in ext %}c{% elif '.java' in ext %}java{% elif '.sql' in ext %}sql{% else %}clike{% endif %}">{{ evaluation.submission.get_file_content }}</code></pre>
                                                 </div>
@@ -329,3 +327,4 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
 {% endblock %}
+

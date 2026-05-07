@@ -67,10 +67,10 @@
                     window.location.href = "{% url 'assessment_results' submission.id %}";
                 }
 
-                else if (data.status === 'failed') {
+                else if (data.status === 'failed'&& checkCount > 5) {
                 console.error("Evaluation failed due to server load.");
-                document.getElementById('loading-text').innerText = "نعتذر، المحرك مزدحم حالياً. سيتم تحديث نتيجتك تلقائياً خلال دقائق.";
-                setTimeout(() => { window.location.href = "{% url 'task_list' %}"; }, 4000);
+                document.getElementById('loading-text').innerText = "نعتذر، المحرك مزدحم حالياً. حاول لاحقاً.";
+                setTimeout(() => { window.location.href = "{% url 'task_list' %}?error=gemini_busy"; }, 3000);
                 }
 
                 else {
@@ -87,6 +87,6 @@
             });
     }
 
-    setTimeout(checkStatus, 3000);
+    setTimeout(checkStatus, 5000);
 </script>
 {% endblock %}

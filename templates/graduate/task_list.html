@@ -32,7 +32,7 @@
                         <h3 class="task-title">{{ task.title }}</h3>
                         <span class="difficulty-dot {{ task.difficulty }}"></span>
                     </div>
-                    <p class="company-name">🏢 {{ task.created_by.user.full_name }}</p>
+                    <p class="company-name">🏢 {{ task.created_by.full_name }}</p>
                     
                     <div class="task-meta-info">
                         <span>📂 {{ task.get_task_type_display }}</span>

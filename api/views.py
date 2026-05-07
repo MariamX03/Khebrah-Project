@@ -1,5 +1,4 @@
 import json, requests, re, os
-from google import genai
 import time 
 import threading
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
@@ -311,15 +310,14 @@ def delete_task_view(request, task_id):
 @login_required
 def candidate_review_view(request):
     # 1. جلب المدخلات
-    search_query = request.GET.get('search', '')
+    search_query = request.GET.get('search', '').strip()
     status_filter = request.GET.get('status', 'all')
     task_filter = request.GET.get('task', '')
 
     # 2. القاعدة الأساسية
-    company_tasks = Task.objects.filter(created_by=request.user)
-    evaluations = Evaluation.objects.select_related(
+    base_query = Evaluation.objects.select_related(
         'submission__user', 
-        'submission__user__profile',  # الموديل الجديد
+        'submission__user__profile', 
         'submission__task'
     ).prefetch_related(
         'submission__user__profile__education',          # جلب التعليم
@@ -327,6 +325,10 @@ def candidate_review_view(request):
         'submission__user__profile__career_interests'    # جلب الاهتمامات
     ).filter(submission__task__created_by=request.user)
 
+    ai_suggestions = get_ai_candidate_suggestions(base_query)
+
+    evaluations = base_query
+    
     # 3. تطبيق فلتر الحالة
     if status_filter == 'opened':
         evaluations = evaluations.filter(submission__task__is_deleted=False)
@@ -339,27 +341,19 @@ def candidate_review_view(request):
 
     # 5. تحسين البحث (الاسم + المهارات)
     if search_query:
-        # أ- البحث عن المستخدمين حسب الاسم
-        matching_users = User.objects.filter(full_name__icontains=search_query)
-        # ب- البحث عن المستخدمين الذين لديهم اهتمامات تطابق البحث
-        matching_interests = User.objects.filter(profile__career_interests__name__icontains=search_query)
-
-        # ج- دمج النتائج وفلترة التقييمات
         evaluations = evaluations.filter(
-            Q(submission__user__in=matching_users) |
-            Q(submission__user__in=matching_interests)
+            Q(submission__user__full_name__icontains=search_query) |
+            Q(submission__user__profile__career_interests__name__icontains=search_query)
         ).distinct()
 
     evaluations = evaluations.order_by('submission__task__title', '-technical_score')
+    company_tasks = Task.objects.filter(created_by=request.user)
 
-    # 7. جلب المقترحات (تأكدي من وجود منطق لاختيار الأفضل مستقبلاً)
-    ai_suggestions = get_ai_candidate_suggestions(evaluations)
     return render(request, 'company/candidate_review.html', {
         'evaluations': evaluations,
+        'all_evaluations': evaluations,
         'ai_suggestions': ai_suggestions,
         'company_tasks': company_tasks,
-        'evaluations': evaluations,
-        'ai_suggestions': ai_suggestions,
     })
 
 @login_required
@@ -387,8 +381,8 @@ def company_view_graduate_portfolio(request, graduate_id):
     radar_data = [
         float(avg_stats['avg_adh'] or 0),
         float(avg_stats['avg_spd'] or 0),
-        min(float(avg_stats['avg_per'] or 0), 10), # المثابرة قد تزيد عن 10، لذا نحدها
-        float((avg_stats['avg_tech'] or 0) / 10)   # تحويل النسبة المئوية لمقياس من 10
+        min(float(avg_stats['avg_per'] or 0), 10), 
+        float((avg_stats['avg_tech'] or 0) / 10)   
     ]
     overall_endorsement = get_ai_overall_endorsement(graduate_user)
     # تجهيز بيانات الرادار (بحد أقصى 10 لكل مقياس)
@@ -474,7 +468,7 @@ def task_list_view(request):
     # 2. جلب معرفات المهام المكتملة أو المنسحب منها لاستبعادها
     completed_task_ids = Submission.objects.filter(
         user=request.user,
-        status__in=['submitted', 'withdrawn', 'expired']
+        status__in=['submitted', 'withdrawn', 'draft', 'expired']
     ).values_list('task_id', flat=True)
 
     # 3. جلب المهام الأساسية (غير المحذوفة، غير المؤرشفة، والتي لم تنتهِ صلاحيتها)
@@ -494,7 +488,7 @@ def task_list_view(request):
     # 5. تطبيق فلترة البحث النصي (إذا وُجد)
     if query:
         all_tasks = all_tasks.filter(
-            Q(title__icontains=query) | Q(created_by__first_name__icontains=query)
+            Q(title__icontains=query) | Q(created_by__full_name__icontains=query)
         )
 
     # 6. تطبيق فلترة الصعوبة (إذا وُجدت)
@@ -505,6 +499,9 @@ def task_list_view(request):
     paginator = Paginator(all_tasks, 6) 
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
+
+    if request.GET.get('error') == 'gemini_busy':
+        messages.warning(request, "المحرك مزدحم حالياً، فضلاً حاول إعادة تقييم المهمة في وقت لاحق.")
 
     return render(request, 'graduate/task_list.html', {
         'page_obj': page_obj, 
@@ -528,8 +525,9 @@ def task_session_view(request, task_id):
             submission.file_submission = new_file
 
         try:
-            current_session_seconds = int(request.POST.get('time_spent', 0))
-            submission.time_spent += current_session_seconds
+            total_spent_seconds = int(request.POST.get('time_spent', 0))
+            if total_spent_seconds > submission.time_spent:
+                submission.time_spent = total_spent_seconds
         except: 
             pass
 
@@ -707,7 +705,8 @@ def check_status_view(request, submission_id):
     """
     # جلب التقييم المرتبط بالتسليم إن وجد
     evaluation = Evaluation.objects.filter(submission_id=submission_id).first()
-    
+    submission = get_object_or_404(Submission, id=submission_id, user=request.user)
+
     # الجاهزية = وجود السجل + وجود نص التغذية الراجعة (دليل على انتهاء Gemini)
     is_ready = False
     status = 'processing'
@@ -715,10 +714,12 @@ def check_status_view(request, submission_id):
     if evaluation and evaluation.feedback_summary:
         is_ready = True
         status = 'completed'
-    elif evaluation and getattr(evaluation, 'status', '') == 'failed':
-        # إذا كنتِ أضفتِ حقل الحالة في المودل كما اقترحنا سابقاً
+    
+    time_elapsed = (timezone.now() - submission.created_at).total_seconds()
+    if not is_ready and time_elapsed > 120:
         status = 'failed'
-        
+        print(f"⚠️ التقييم للمهمة {submission_id} تجاوز الوقت المسموح - اعلان فشل.")
+
     return JsonResponse({
         'ready': is_ready,       # للتوافق مع الكود القديم
         'is_ready': is_ready,    # للتوافق مع الكود الجديد

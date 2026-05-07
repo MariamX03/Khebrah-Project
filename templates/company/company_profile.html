@@ -27,7 +27,6 @@
             <h1 class="page-title">إعدادات المنشأة</h1>
             <p class="page-subtitle">تخصيص الهوية الرسمية، إدارة الأمان، وتوثيق سجلات المنشأة</p>
         </div>
-
         <div class="tabs-container">
             <div class="tabs-nav">
                 <button class="tab-btn active" onclick="openTab(event, 'info')">بيانات المنشأة</button>
@@ -41,14 +40,11 @@
                 <div class="master-profile-card">
                     <div id="info" class="tab-content active" style="display: block;">
                         <div class="logo-identity-section">
-                            <div class="logo-frame">
-                                <img src="{% if company.logo %}{{ company.logo.url }}{% else %}{% static 'images/img_ic_outline_maps_home_work.svg' %}{% endif %}" id="logo-img">
+                            <div class="user-initials-avatar">
+                                {{ request.user.full_name|slice:":1"|upper|default:"N" }}
                             </div>
                             <div class="identity-text">
-                                <h3 style="margin:0; font-size:18px; color:var(--text-main);">شعار {{ request.user.full_name }} الرسمي</h3>
-                                <p style="margin:5px 0 15px; font-size:13px; color:#718096;">يظهر الشعار في كافة المهام المرفوعة والملف العام</p>
-                                <input type="file" name="logo" id="logo-input" hidden>
-                                <button type="button" class="btn-action-outline" onclick="document.getElementById('logo-input').click()">تغيير الشعار</button>
+                                <h1 style=" font-size:24px;font-weight: 800;"> {{ request.user.full_name }}</h1>
                             </div>
                         </div>
 
@@ -83,11 +79,6 @@
                                 <label>المقر الرئيسي</label>
                                 <input type="text" name="location" value="{{ company.location }}" placeholder="المدينة التي تقع فيها الشركة">
                             </div>
-
-                            <div class="field-group">
-                                <label>نبذة تعريفية للمنصة</label>
-                                <textarea name="description" rows="4" placeholder="اكتب نبذة مهنية عن نشاط {{ request.user.full_name }}...">{{ company.description }}</textarea>
-                            </div>
                         </div>
                     </div>
 
@@ -118,7 +109,7 @@
                         {% endif %}
                         <div class="dropzone-area" onclick="document.getElementById('doc-input').click()">
                             <span>انقر هنا لتحميل السجل التجاري (PDF)</span>
-                            <input type="file" name="verification_doc" id="doc-input" hidden>
+                            <input type="file" name="verification_doc" id="doc-input" accept=".pdf" hidden>
                         </div>
                     </div>
 

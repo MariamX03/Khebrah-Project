@@ -127,6 +127,7 @@ class Submission(models.Model):
         ('submitted', 'Submitted'),
         ('expired', 'Expired'),
         ('withdrawn', 'Withdrawn'),
+        ('failed', 'Failed'),
     ]
 
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
