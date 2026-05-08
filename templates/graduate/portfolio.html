@@ -61,9 +61,9 @@
       </div>
     </section>
 
-    <!-- عنوان القسم الجديد ليحل محل التبويبات -->
-    <div class="portfolio-header" style="margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">
-        <h2 style="color: #2d3748; font-size: 1.5rem;">معرض الأعمال المعتمدة</h2>
+    <div class="portfolio-tabs">
+        <button class="tab-link active" onclick="openTab(event, 'completed')">معرض الأعمال المعتمدة</button>
+        <button class="tab-link" onclick="openTab(event, 'withdrawn')">المهام المنسحب منها</button>
     </div>
 
     <div id="completed" class="tab-content-item">
@@ -78,14 +78,9 @@
                         <div class="score-pill">{{ sub.evaluation.score }}%</div>
                     </div>
 
-                    <div style="margin: 10px 0">
-                        {% if sub.evaluation.adherence_score >= 8 %}
-                            <span class="professional-tag">التزام احترافي</span>
-                        {% endif %}
-                    </div>
-
                     <div class="card-footer-bottom">
                         <span style="color: #94a3b8">{{ sub.submitted_at|date:'Y/m/d' }} 🗓️</span>
+                        <br>
                         <span style="color: #008037; font-weight: bold">عرض التحليل المتقدم ←</span>
                     </div>
                 </div>
@@ -96,8 +91,61 @@
             {% endfor %}
         </div>
     </div>
+
+    <div id="withdrawn" class="tab-content-item section-hidden">
+        <div class="portfolio-grid">
+            {% for sub in withdrawn_tasks %}
+                <div class="task-card-pro task-card-withdrawn" data-bs-toggle="modal" data-bs-target="#withdrawn-modal-{{ sub.id }}">
+                    <div class="card-header-top">
+                        <div style="text-align: right">
+                            <span class="type-tag">{{ sub.task.get_task_type_display }}</span>
+                            <h3 style="margin: 5px 0; font-size: 1.2rem; color: #2d3748">{{ sub.task.title }}</h3>
+                        </div>
+                        </div>
+                    <div class="card-footer-bottom">
+                        <span style="color: #94a3b8">انسحاب: {{ sub.created_at|date:'Y/m/d' }} 🗓️</span>
+                        <br>
+                        <span style="color: #4a5568; font-weight: bold">عرض سبب الانسحاب ←</span>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-state-box w-100"><p>لا توجد مهام منسحب منها.</p></div>
+            {% endfor %}
+        </div>
+    </div>
   </main>
-{% endblock %} {% block extra_js %}
+
+  {% for sub in withdrawn_tasks %}
+  <div class="modal fade" id="withdrawn-modal-{{ sub.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="modal-header border-0 p-4" style="background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%); color: white;">
+                <h5 class="modal-title fw-bold">تفاصيل الانسحاب: {{ sub.task.title }}</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 text-end" dir="rtl">
+                <h6 class="fw-bold text-secondary mb-2">وصف المهمة:</h6>
+                <p class="text-muted mb-4">{{ sub.task.description }}</p>
+
+                <div class="withdrawn-reason-box mb-4">
+                    <h6 class="fw-bold text-warning mb-2">السبب المذكور للانسحاب:</h6>
+                    <p class="mb-0">{{ sub.withdrawal_reason|default:"لم يتم ذكر سبب." }}</p>
+                </div>
+
+                <div class="ai-summary-card p-3 rounded-4" style="background-color: #f7fafc; border-right: 5px solid #4a5568;">
+                    <h6 class="fw-bold mb-2">تحليل الذكاء الاصطناعي للانسحاب:</h6>
+                    <p class="mb-0" style="font-style: italic; color: #2d3748;">
+                        {{ sub.evaluation.feedback_summary|default:"جاري تحليل أسباب الانسحاب مهنياً..." }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+  </div>
+  {% endfor %}
+{% endblock %} 
+
+{% block extra_js %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
@@ -108,59 +156,75 @@
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
-  // إعداد الرادار
-  const radarCtx = document.getElementById('skillsRadarChart').getContext('2d');
-  new Chart(radarCtx, {
-      type: 'radar',
-      data: {
-          labels: ['الالتزام', 'السرعة', 'المثابرة', 'الجودة التقنية'],
-          datasets: [{
-              label: 'مؤشر الكفاءة السلوكية',
-              data: {{ radar_data|safe }},
-              backgroundColor: 'rgba(0, 128, 55, 0.08)',
-              borderColor: '#008037',
-              borderWidth: 2.5,
-              pointBackgroundColor: '#008037'
-          }]
-      },
-      options: {
-          scales: { r: { suggestedMin: 0, suggestedMax: 10, ticks: { display: false }, grid: { color: '#edf2f7' } } },
-          plugins: { legend: { display: false } }
-      }
-  });
 
-  function openTab(evt, tabName) {
-      let i, contents, links;
-      contents = document.getElementsByClassName("tab-content-item");
-      for (i = 0; i < contents.length; i++) contents[i].classList.add("section-hidden");
-      links = document.getElementsByClassName("tab-link");
-      for (i = 0; i < links.length; i++) links[i].classList.remove("active");
-      document.getElementById(tabName).classList.remove("section-hidden");
-      evt.currentTarget.classList.add("active");
-  }
-  // أضيفي هذا السطر هنا أيضاً لضمان العمل في حال لم يلقطه ملف الـ Base
-  document.addEventListener('shown.bs.modal', function () {
-      Prism.highlightAll();
-  });
+    // دالة تبديل التبويبات
+    function openTab(evt, tabName) {
+        let i, contents, links;
+        contents = document.getElementsByClassName("tab-content-item");
+        for (i = 0; i < contents.length; i++) {
+            contents[i].classList.add("section-hidden");
+        }
+        links = document.getElementsByClassName("tab-link");
+        for (i = 0; i < links.length; i++) {
+            links[i].classList.remove("active");
+        }
+        document.getElementById(tabName).classList.remove("section-hidden");
+        evt.currentTarget.classList.add("active");
+    }
 
-  function checkEndorsement() {
-    // افترضنا أنك ستنشئ Endpoint في views.py يعيد التزكية الحالية
-    fetch('/api/get-latest-endorsement/') 
-        .then(response => response.json())
-        .then(data => {
-            if (data.is_generated) {
-                const container = document.getElementById('endorsement-container');
-                container.innerHTML = `<p class="mb-0" style="font-style: italic; color: #4a5568; line-height: 1.6;">"${data.text}"</p>`;
-            } else {
-                setTimeout(checkEndorsement, 10000); // افحص كل 10 ثواني
-            }
-        });
-}
+    // إعداد الرادار
+    const radarCtx = document.getElementById('skillsRadarChart').getContext('2d');
+    new Chart(radarCtx, {
+        type: 'radar',
+        data: {
+            labels: ['الالتزام', 'السرعة', 'المثابرة', 'الجودة التقنية'],
+            datasets: [{
+                label: 'مؤشر الكفاءة السلوكية',
+                data: {{ radar_data|safe }},
+                backgroundColor: 'rgba(0, 128, 55, 0.08)',
+                borderColor: '#008037',
+                borderWidth: 2.5,
+                pointBackgroundColor: '#008037'
+            }]
+        },
+        options: {
+            scales: { r: { suggestedMin: 0, suggestedMax: 10, ticks: { display: false }, grid: { color: '#edf2f7' } } },
+            plugins: { legend: { display: false } }
+        }
+    });
 
-// ابدأ الفحص إذا كان النص الحالي هو نص الانتظار
-if (document.getElementById('endorsement-loading')) {
-    checkEndorsement();
-}
+    function openTab(evt, tabName) {
+        let i, contents, links;
+        contents = document.getElementsByClassName("tab-content-item");
+        for (i = 0; i < contents.length; i++) contents[i].classList.add("section-hidden");
+        links = document.getElementsByClassName("tab-link");
+        for (i = 0; i < links.length; i++) links[i].classList.remove("active");
+        document.getElementById(tabName).classList.remove("section-hidden");
+        evt.currentTarget.classList.add("active");
+    }
+    // أضيفي هذا السطر هنا أيضاً لضمان العمل في حال لم يلقطه ملف الـ Base
+    document.addEventListener('shown.bs.modal', function () {
+        Prism.highlightAll();
+    });
+
+    function checkEndorsement() {
+        // افترضنا أنك ستنشئ Endpoint في views.py يعيد التزكية الحالية
+        fetch('/api/get-latest-endorsement/') 
+            .then(response => response.json())
+            .then(data => {
+                if (data.is_generated) {
+                    const container = document.getElementById('endorsement-container');
+                    container.innerHTML = `<p class="mb-0" style="font-style: italic; color: #4a5568; line-height: 1.6;">"${data.text}"</p>`;
+                } else {
+                    setTimeout(checkEndorsement, 10000); // افحص كل 10 ثواني
+                }
+            });
+    }
+
+    // ابدأ الفحص إذا كان النص الحالي هو نص الانتظار
+    if (document.getElementById('endorsement-loading')) {
+        checkEndorsement();
+    }
 </script>
 
   {% for sub in completed_tasks %}

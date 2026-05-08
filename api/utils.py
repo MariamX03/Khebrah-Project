@@ -1,7 +1,7 @@
 import math
 from django.utils import timezone
 from datetime import timedelta
-from .models import Evaluation
+from .models import Evaluation, Submission
 
 # -----------------------------
 #   دوال حساب المقاييس
@@ -41,7 +41,10 @@ def calc_professional_withdrawal_score(submission, user_profile):
         usage_ratio = time_until_withdrawal / total_time
         base_score = 10 * (1 - usage_ratio)
 
-        withdrawal_count = user_profile.withdrawal_history_count # متغير افتراضي
+        withdrawal_count = Submission.objects.filter(
+            user=user_profile.user, 
+            status='withdrawn'
+        ).count()
         penalty_factor = max(0.5, 1 - (withdrawal_count * 0.1)) 
         
         final_score = base_score * penalty_factor

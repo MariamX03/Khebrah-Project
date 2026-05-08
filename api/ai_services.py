@@ -8,7 +8,7 @@ from django.conf import settings
 from django.db.models import Avg, Count
 from .models import Submission, Evaluation  
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
-from .utils import calculate_behavioral_metrics
+from .utils import calculate_behavioral_metrics, calc_professional_withdrawal_score
 
 class GeminiBusyError(Exception):
     pass
@@ -26,6 +26,7 @@ def evaluate_submission_with_gemini(submission_id):
     try:
         print(f"🚀 البدء في تقييم المهمة {submission_id}...")
         submission = Submission.objects.select_related('task').get(id=submission_id)
+        task = submission.task
         task_type = submission.task.task_type
         API_KEY = os.getenv('GEMINI_API_KEY') 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
@@ -64,6 +65,13 @@ def evaluate_submission_with_gemini(submission_id):
             else:
                 file_content = f"(تم إرفاق ملف بنوع {ext} لا يمكن قراءته نصياً)"
 
+        company_file_content = "لا يوجد ملف مرجعي لهذه المهمة."
+        if task.task_file:
+            try:
+                company_file_content = task.task_file.read().decode('utf-8')
+            except:
+                company_file_content = f"(موجود ملف مرفق من الشركة بنوع {os.path.splitext(task.task_file.name)[1]})"
+
         # تحديد البرومبت بناءً على النوع
         if task_type == 'code':
             role = "مبرمج"
@@ -81,9 +89,12 @@ def evaluate_submission_with_gemini(submission_id):
 
       
         prompt = f"""
-                بصفتك مقيماً تقنياً صارماً في دور {role}، مهمتك هي تقييم مدى مطابقة تسليم الخريج للمهمة: '{submission.task.title}'.
-                
-                وصف المهمة الأصلي (المرجع): {submission.task.description}
+                بصفتك مقيماً تقنياً صارماً في دور {role}، مهمتك هي تقييم مدى مطابقة تسليم الخريج للمهمة:.
+                المهمة: {task.title}
+                وصف المهمة: {task.description}
+                [الملف المرجعي من الشركة]:
+                {company_file_content}
+
                 معايير التقييم الأساسية: {criteria}
 
                 البيانات المقدمة من الخريج:
@@ -166,6 +177,105 @@ def evaluate_submission_with_gemini(submission_id):
     finally:
         print(f"--- انتهت محاولة تقييم المهمة {submission_id} ---")
 
+
+
+def analyze_withdrawal_with_ai(submission_id):
+    try:
+        submission = Submission.objects.filter(id=submission_id).select_related('task', 'user').first()
+        
+        if not submission:
+            print(f"❌ لم يتم العثور على التسليم رقم {submission_id}")
+            return None
+        
+        if not submission.user:
+            print("هذا التسليم غير مرتبط بمستخدم!")
+            return None
+        
+        # التأكد أن الحالة انسحاب فعلاً
+        if submission.status != 'withdrawn':
+            return None
+        
+        user_profile = getattr(submission.user, 'profile', None)
+        
+        if not user_profile:
+            print("❌ لم يتم العثور على ملف الخريج (profile) المرتبط بالمستخدم")
+            return None
+
+        task_title = submission.task.title
+        task_desc = submission.task.description
+        reason = submission.withdrawal_reason or "لم يتم ذكر سبب محدد."
+        
+
+        user_profile = getattr(submission.user, 'graduate_profile', None) 
+        if not user_profile:
+             # محاولة أخرى إذا كان اسم الحقل profile فقط
+             user_profile = getattr(submission.user, 'profile', None)
+
+        withdrawal_score = calc_professional_withdrawal_score(submission, user_profile)
+
+        API_KEY = os.getenv('GEMINI_API_KEY')
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
+
+        # 2. بناء البرومبت (التعليمات)
+        prompt = f"""
+        بصفتك مستشاراً مهنياً، قم بتحليل سبب انسحاب خريج من مهمة لكتابة ملخص احترافي يظهر في بورتفوليو الخريج.
+        
+        بيانات المهمة:
+        - عنوان المهمة: {task_title}
+        - وصف المهمة: {task_desc}
+        
+        بيانات الانسحاب:
+        - سبب الانسحاب الذي كتبه الخريج: "{reason}"
+        - درجة احترافية الانسحاب (من 10): {withdrawal_score}
+
+        المطلوب:
+        صياغة "تعليق ختامي" (Feedback) بأسلوب مهني ولبق باللغة العربية.
+        1. إذا كان السبب منطقياً (ضيق وقت، صعوبة تقنية واضحة، ظروف طارئة)، اجعل التعليق يركز على "الشفافية والقدرة على تقدير الموقف".
+        2. إذا كانت درجة الاحترافية عالية، أشر إلى أن الانسحاب المبكر يعكس مسؤولية تجاه وقت الشركة.
+
+        ملاحظة: اجعل الرد قصير (جملتين إلى ثلاث جمل كحد أقصى).
+
+        التعليمات الإخراجية (JSON فقط):
+        {{
+          "ai_withdrawal_feedback": "نص التغذية الراجعة هنا"
+        }}
+        """
+
+        payload = {
+            "contents": [{
+                "parts": [{"text": prompt}]
+            }]
+        }
+
+        response = requests.post(url, json=payload, timeout=20)
+        
+        if response.status_code == 200:
+            raw_text = response.json()['candidates'][0]['content']['parts'][0]['text']
+            json_match = re.search(r'\{.*\}', raw_text, re.DOTALL)
+            
+            if json_match:
+                result = json.loads(json_match.group())
+                ai_feedback = result.get('ai_withdrawal_feedback', '')
+
+                # 3. حفظ التحليل في قاعدة البيانات
+                # يفضل أن يكون لديك حقل في جدول Evaluation أو Submission لحفظ هذا النص
+                from .models import Evaluation
+                eval_obj, _ = Evaluation.objects.update_or_create(
+                    submission=submission,
+                    defaults={
+                        'feedback_summary': ai_feedback,
+                        'technical_score': withdrawal_score, # حفظ درجة الانسحاب هنا
+                        'score': withdrawal_score * 10 # تحويلها لنسبة مئوية إذا أردتِ
+                    }
+                )
+                print(f"✅ تم تحليل الانسحاب للمهمة {submission_id}")
+                return ai_feedback
+
+        return None
+
+    except Exception as e:
+        print(f"🚨 خطأ في تحليل الانسحاب: {str(e)}")
+        return None
 
 def get_ai_overall_endorsement(user):
     stats = Evaluation.objects.filter(submission__user=user).aggregate(

@@ -20,7 +20,7 @@ from django.conf import settings
 from rest_framework import viewsets, request
 from .models import User, Task, Submission, Evaluation, GraduateProfile, CompanyProfile, Skill, Education, ExternalProject, Interest
 from .serializers import UserSerializer, TaskSerializer, SubmissionSerializer
-from .ai_services import evaluate_submission_with_gemini, get_ai_overall_endorsement, get_ai_candidate_suggestions
+from .ai_services import evaluate_submission_with_gemini, get_ai_overall_endorsement, get_ai_candidate_suggestions, analyze_withdrawal_with_ai
 from .utils import calculate_behavioral_metrics
 from dotenv import load_dotenv
 
@@ -598,14 +598,12 @@ def withdraw_task(request, task_id):
         #  حساب المقاييس السلوكية عند الانسحاب
         calculate_behavioral_metrics(submission)
 
-        # 3. (اختياري) إذا أردتِ تطبيق خصمك الإضافي الخاص (مثلاً 25 نقطة للانسحاب المتأخر)
-        # يمكنك تعديل الـ withdrawal_score يدوياً هنا بعد حسبة روان
-        evaluation = submission.evaluation
-        # هنا دمجنا عملك: لو روان أعطت درجة منخفضة، نؤكد ذلك بخصم إضافي لو كان الوقت متأخراً
-        if evaluation.withdrawal_score <= 5: 
-             process_withdrawal_logic(submission, 'late')
+        try:
+            analyze_withdrawal_with_ai(submission.id)
+        except Exception as e:
+            print(f"⚠️ فشل تحليل الذكاء الاصطناعي للانسحاب: {e}")
 
-        messages.info(request, "تم تسجيل انسحابك من المهمة بنجاح.")
+        messages.info(request,"تم تسجيل انسحابك بنجاح، وتجد تحليل الانسحاب في ملفك الشخصي.")
         
     return redirect('task_list')
 
@@ -626,17 +624,24 @@ def graduate_portfolio_view(request):
     
     submissions = Submission.objects.filter(user=request.user).select_related('task', 'evaluation').order_by('-created_at')
     
+    completed_tasks = submissions.filter(status='submitted')
+    # تأكدي أن المنسحبة تجلب التقييم (الذي وضعنا فيه تحليل الذكاء الاصطناعي للانسحاب)
+    withdrawn_tasks = submissions.filter(status='withdrawn')
+
     # حساب أيام الخبرة
-    total_hours = submissions.filter(status='submitted').aggregate(Sum('time_spent'))['time_spent__sum'] or 0
+    total_hours = completed_tasks.aggregate(Sum('time_spent'))['time_spent__sum'] or 0
     experience_days = total_hours / 3600 / 4 # تحويل من ثواني لساعات ثم لأيام عمل (4 ساعات)
 
     # حساب المتوسطات للرادار
-    avg_stats = Evaluation.objects.filter(submission__user=request.user).aggregate(
-        avg_adh=Avg('adherence_score'),
-        avg_spd=Avg('completion_speed_ratio'),
-        avg_per=Avg('persistence_index'),
-        avg_tech=Avg('score')
-    )
+    avg_stats = Evaluation.objects.filter(
+            submission__user=graduate_user, 
+            submission__status='submitted' # لكي لا تؤثر درجات الانسحاب المنخفضة على رادار الكفاءة
+        ).aggregate(
+            avg_adh=Avg('adherence_score'),
+            avg_spd=Avg('completion_speed_ratio'),
+            avg_per=Avg('persistence_index'),
+            avg_tech=Avg('score')
+        )
 
     # تجهيز بيانات الرادار (بحد أقصى 10 لكل مقياس)
     radar_data = [
@@ -650,6 +655,7 @@ def graduate_portfolio_view(request):
 
     context = {
         'completed_tasks': submissions.filter(status='submitted'),
+        'withdrawn_tasks': withdrawn_tasks,
         'draft_tasks': submissions.filter(status='draft'),
         'withdrawn_tasks': submissions.filter(status='withdrawn'),
         'progress_percent': min(int((experience_days / 30) * 100), 100),
