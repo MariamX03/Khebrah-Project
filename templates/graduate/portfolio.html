@@ -202,13 +202,11 @@
         document.getElementById(tabName).classList.remove("section-hidden");
         evt.currentTarget.classList.add("active");
     }
-    // أضيفي هذا السطر هنا أيضاً لضمان العمل في حال لم يلقطه ملف الـ Base
     document.addEventListener('shown.bs.modal', function () {
         Prism.highlightAll();
     });
 
     function checkEndorsement() {
-        // افترضنا أنك ستنشئ Endpoint في views.py يعيد التزكية الحالية
         fetch('/api/get-latest-endorsement/') 
             .then(response => response.json())
             .then(data => {
@@ -216,12 +214,11 @@
                     const container = document.getElementById('endorsement-container');
                     container.innerHTML = `<p class="mb-0" style="font-style: italic; color: #4a5568; line-height: 1.6;">"${data.text}"</p>`;
                 } else {
-                    setTimeout(checkEndorsement, 10000); // افحص كل 10 ثواني
+                    setTimeout(checkEndorsement, 10000); 
                 }
             });
     }
 
-    // ابدأ الفحص إذا كان النص الحالي هو نص الانتظار
     if (document.getElementById('endorsement-loading')) {
         checkEndorsement();
     }
@@ -375,11 +372,9 @@
 
   <script>
   document.addEventListener("DOMContentLoaded", function () {
-    // نراقب جميع أزرار فتح المودال
     var modals = document.querySelectorAll(".modal");
     modals.forEach(function (modal) {
       modal.addEventListener("shown.bs.modal", function () {
-        // نبحث عن كود البرمجة داخل المودال الذي فُتح فقط
         var codeBlock = modal.querySelector("pre code");
         if (codeBlock) {
           console.log("تلوين الكود في المودال...");

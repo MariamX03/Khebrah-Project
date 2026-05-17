@@ -7,7 +7,6 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="{% static 'css/company/candidate_review.css' %}">
     <style>
-        /* الحفاظ على تنسيقات المسافات الخاصة بكِ لضمان دقة الـ 96px */
         .header-inner-content { 
             max-width: 1450px !important; 
             margin: 0 auto !important; 
@@ -17,26 +16,18 @@
             padding: 0 96px !important;
         }
         .main-system-header { padding: 0 !important; }
-        
-        /* إضافة هامش علوي بسيط لكي لا يلتصق المحتوى بالهيدر */
         .page-master-layout { margin-top: 30px; }
 
-        /* 1. رفع طبقة القائمة الجانبية (Offcanvas) */
 .offcanvas.candidate-side-panel {
-    z-index: 99999 !important; /* قيمة ضخمة لتتخطى أي هيدر */
+    z-index: 99999 !important; 
 }
 
-/* 2. رفع طبقة النافذة المنبثقة (Modal - عرض الحل) */
 .modal {
     z-index: 99999 !important;
 }
-
-/* 3. رفع طبقة الخلفية الشفافة (Backdrop) التي تظهر خلفهم */
 .offcanvas-backdrop, .modal-backdrop {
     z-index: 99998 !important;
 }
-
-/* 4. معالجة الهيدر إذا كان يغطي الجزء العلوي من القائمة */
 .offcanvas-header {
     padding-top: 20px;
 }
@@ -131,7 +122,6 @@
                             {% for suggestion in ai_suggestions %}
                                 <div class="candidate-rect-card suggested-card">
                                     <div class="insight-header">
-                                        <!-- كلاس الفئة Label Class يأتي ديناميكياً من الدالة -->
                                         <span class="insight-label {{ suggestion.class }}">
                                             {{ suggestion.label }}
                                         </span>
@@ -147,7 +137,6 @@
                                     </div>
 
                                     <div class="card-btns">
-                                        <!-- ربط الزر بصفحة البورتفوليو الجديدة التي أنشأناها للشركة -->
                                         <a href="{% url 'view_candidate_portfolio' suggestion.user.id %}" class="btn-more text-decoration-none text-center d-flex align-items-center justify-content-center">
                                             الملف الشخصي
                                         </a>
@@ -161,7 +150,6 @@
         </main>        
                         
                         
-        <!-- نضع الـ Offcanvases هنا خارج كل الحاويات لضمان ظهورها فوق الهيدر -->
         {% for evaluation in all_evaluations %}
             <div class="offcanvas offcanvas-start candidate-side-panel" tabindex="-1" id="offcanvasCandidate-{{ evaluation.submission.user.id }}" aria-labelledby="offcanvasLabel">
                 <div class="offcanvas-header border-bottom">
@@ -311,7 +299,6 @@
         {% endfor %}
 
 <script>
-    // هذا الكود يراقب فتح أي مودال ويقوم بتلوين الكود داخله فوراً
     document.addEventListener('shown.bs.modal', function (event) {
         Prism.highlightAll();
     });

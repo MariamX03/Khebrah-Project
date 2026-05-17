@@ -6,7 +6,6 @@
 {% endblock %} 
 
 {% block extra_css %}
-  <!-- نستخدم نفس ملف التنسيق الخاص بالبورتفوليو للحفاظ على الشكل -->
   <link rel="stylesheet" href="{% static 'css/graduate/portfolio.css' %}" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
   <style>
@@ -27,7 +26,6 @@
         background-color: #475569;
         color: white;
     }
-    /* إخفاء أي عناصر غير مرغوب فيها للشركة */
     .btn-full-report { display: none !important; }
   </style>
 {% endblock %} 
@@ -125,7 +123,6 @@
     </div>
   </main>
 
-  <!-- Modals (تعديل: إزالة زر التقرير التفصيلي) -->
   {% for sub in completed_tasks %}
     <div class="modal fade" id="modal-{{ sub.id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -172,19 +169,17 @@
                         <p class="small text-muted">{{ sub.evaluation.feedback_summary }}</p>
                     </div>
 
-                    <!-- عرض الكود أو الملف (نفس الكود الأصلي لديكِ) -->
+                    <!-- عرض الكود أو الملف -->
                     {% if sub.text_answer %}
                         <h6 class="fw-bold mb-2">الإجابة المكتوبة:</h6>
                         <div class="p-3 bg-light rounded mb-3">{{ sub.text_answer|linebreaks }}</div>
                     {% endif %}
 
                     {% if sub.file_submission %}
-                        <!-- هنا يوضع كود معاينة الملفات والصور (Prism/Images) كما في صفحتك الأصلية -->
                     {% endif %}
                 </div>
 
                 <div class="modal-footer border-0 p-4 pt-0">
-                    <!-- التعديل المطلوب: تم حذف زر التقرير التفصيلي -->
                     <button type="button" class="btn btn-outline-secondary w-100 py-2" data-bs-dismiss="modal" style="border-radius: 12px;">إغلاق المعاينة</button>
                 </div>
             </div>
@@ -197,7 +192,7 @@
 {% block extra_js %}
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
-  <!-- سكربت الرادار -->
+  <!--  الرادار -->
   <script>
     const radarCtx = document.getElementById('skillsRadarChart').getContext('2d');
     new Chart(radarCtx, {

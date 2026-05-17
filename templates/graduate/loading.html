@@ -6,7 +6,6 @@
     <div class="ai-loader">
         <div class="spinner"></div>
     </div>
-    <!-- أضفت هنا id="loading-text" لكي يتمكن السكريبت من تغيير النص -->
     <h2 id="loading-text" style="color: #2c3e50; margin-top: 20px;">جاري تحليل إجابتك بواسطة الذكاء الاصطناعي...</h2>
     <p style="color: #7f8c8d;">نحن نقوم الآن بتقييم مهاراتك التقنية والشخصية بناءً على المعايير المطلوبة.</p>
 </div>
@@ -38,7 +37,6 @@
     let msgIndex = 0;
     const textElem = document.getElementById('loading-text');
 
-    // تغيير النص كل 3 ثوانٍ
     setInterval(() => {
         if (textElem) {
             msgIndex = (msgIndex + 1) % messages.length;
@@ -83,7 +81,7 @@
             })
             .catch(error => {
                 isProcessing = false;
-                setTimeout(checkStatus, 10000); // في حال خطأ الشبكة انتظر 10 ثواني
+                setTimeout(checkStatus, 10000);
             });
     }
 

@@ -91,40 +91,31 @@
 
 {% block extra_js %}
     <script>
-        // 1. إعداد الثوابت
         {% if task.estimated_time %}
             let totalLimit = {{ task.estimated_time.total_seconds|floatformat:0 }};
         {% else %}
             let totalLimit = 3600; 
         {% endif %}
 
-        // الوقت الذي تم استهلاكه في الجلسات السابقة (من قاعدة البيانات)
         let alreadySpent = {{ submission.time_spent|default:0 }};
 
-        // 2. إصلاح مشكلة تصفير العداد:
-        // نجعل العداد المرئي يبدأ دائماً من (الحد الأقصى - كل ما تم صرفه سابقاً)
         let secondsRemaining = totalLimit - alreadySpent;
         if (secondsRemaining <= 0) secondsRemaining = 0;
 
-        // الثواني التي يقضيها المستخدم "الآن" فقط (لإرسالها للـ View)
         let currentSessionSpent = 0; 
 
         const timerDisplay = document.getElementById('timer');
         const timeInput = document.getElementById('time_spent_input');
 
-        // 3. محرك العداد
         const countdown = setInterval(() => {
             if (secondsRemaining > 0) {
                 secondsRemaining--;
             }
             
-            // نزيد وقت الجلسة الحالية
             currentSessionSpent++; 
 
-            // نحدث الحقل المخفي ليرسل الوقت الجديد للـ View
             timeInput.value = currentSessionSpent;
 
-            // تحديث الشكل المرئي (HH:MM:SS)
             const hrs = Math.floor(secondsRemaining / 3600);
             const mins = Math.floor((secondsRemaining % 3600) / 60);
             const secs = secondsRemaining % 60;
@@ -137,10 +128,8 @@
             }
         }, 1000);
 
-        // 4. منع الخروج إلا بالطرق الـ 3 (تسليم، مسودة، انسحاب)
         let submitting = false;
 
-        // وظيفة تمنع زر التراجع (Back) وتجبره على البقاء
         history.pushState(null, null, location.href);
         window.onpopstate = function () {
             if (!submitting) {
@@ -149,7 +138,6 @@
             }
         };
 
-        // وظيفة تظهر رسالة تأكيد عند محاولة إغلاق التبويب أو المتصفح
         window.addEventListener('beforeunload', (event) => {
             if (!submitting) {
                 event.preventDefault();
@@ -157,14 +145,11 @@
             }
         });
 
-        // 5. ربط جميع أزرار "الخروج الشرعي" بمتغير submitting
         
-        // عند ضغط "تسليم" أو "حفظ كمسودة"
         document.getElementById('taskForm').onsubmit = function() {
             submitting = true; 
         };
 
-        // عند ضغط "تأكيد الانسحاب" داخل الـ Modal
         const withdrawForm = document.querySelector('#withdrawModal form');
         if(withdrawForm) {
             withdrawForm.onsubmit = function() {
@@ -172,7 +157,6 @@
             };
         }
 
-        // --- بقية الوظائف المساعدة (Modal، الحجم، إلخ) تبقى كما هي في نسختك ---
         function openWithdrawModal() {
             document.getElementById('withdrawModal').style.display = "block";
         }

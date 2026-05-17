@@ -1,8 +1,6 @@
-/* الألوان والأساسيات */
 body { background-color: #F7FFF7 !important; font-family: 'Cairo', sans-serif; margin: 0; }
 
-/* الحاوية الكبرى - التوسيط الحقيقي */
-.full-page-container { 
+ .full-page-container { 
     padding: 40px 0; 
     display: flex; 
     justify-content: center; 
@@ -11,7 +9,7 @@ body { background-color: #F7FFF7 !important; font-family: 'Cairo', sans-serif; m
     min-height: 100vh;
 }
 
-/* بطاقة النموذج */
+
 .form-card-shadow { 
     width: 90%; 
     max-width: 850px; 
@@ -22,13 +20,11 @@ body { background-color: #F7FFF7 !important; font-family: 'Cairo', sans-serif; m
     margin: 0 auto;
 }
 
-/* العنوان */
 .form-header-right { text-align: right; margin-bottom: 40px; border-bottom: 1px solid #f0f0f0; padding-bottom: 20px; }
 .main-title-simple { font-size: 26px; font-weight: 800; color: #000; margin: 0; }
 
-/* المسافات بين الأسطر (الخانات المنفردة) */
 .form-group-custom { 
-    margin-bottom: 35px; /* مسافة كافية بين كل سطر سطر */
+    margin-bottom: 35px;  
     text-align: right; 
 }
 
@@ -47,20 +43,20 @@ body { background-color: #F7FFF7 !important; font-family: 'Cairo', sans-serif; m
     outline: none;
 }
 
-/* الصف المزدوج - ضبط المسافات الأفقية والرأسية */
+
 .dual-row-equal { 
     display: grid; 
     grid-template-columns: 1fr 1fr; 
-    gap: 35px; /* مسافة أفقية بين الخانتين */
+    gap: 35px; 
     width: 100%; 
-    margin-bottom: 35px; /* مسافة رأسية بين الأسطر المزدوجة */
+    margin-bottom: 35px; 
     direction: rtl;
 }
 
-/* منطقة الرفع - مدمجة (Compact) ومتساوية */
+
 .minimal-upload-zone-long { 
     width: 100%; 
-    padding: 18px; /* تقليص الحجم كما في image_7 */
+    padding: 18px; 
     border: 2px dashed #d1d5db; 
     border-radius: 15px; 
     background-color: #fafafa; 
@@ -72,11 +68,11 @@ body { background-color: #F7FFF7 !important; font-family: 'Cairo', sans-serif; m
     justify-content: center;
     gap: 15px;
     box-sizing: border-box;
-    min-height: 70px; /* ارتفاع صغير وأنيق */
+    min-height: 70px; 
 }
 .minimal-upload-zone-long:hover { border-color: #008037; background-color: #f9fdfa; }
 
-/* الأزرار */
+
 .submit-button-official { 
     width: 100%; 
     background-color: #008037; 

@@ -1,27 +1,23 @@
-/* static/css/company/manage_tasks.css */
-
 :root {
     --primary-green: #008037;
     --hover-green: #00662c;
     --bg-light: #f8fbf8;
-    --border-color: #eef2ee; /* لون حدود هادئ جداً */
+    --border-color: #eef2ee; 
     --text-main: #2d3748;
     --text-muted: #718096;
 }
 
-/* الحاوية الرئيسية */
 .manage-tasks-wrapper {
     padding: 40px 60px;
     max-width: 1250px;
     margin: 0 auto;
 }
 
-/* الجزء العلوي - فصل المسافة بين الرأس والجدول */
 .page-header-flex {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 50px; /* مسافة كافية لراحة العين */
+    margin-bottom: 50px; 
 }
 
 .page-title {
@@ -31,7 +27,6 @@
     margin: 0;
 }
 
-/* زر "إضافة مهمة جديدة" - أبيض ويتحول للأخضر */
 .btn-white-action {
     background: white;
     color: var(--primary-green);
@@ -54,12 +49,11 @@
     box-shadow: 0 5px 15px rgba(0, 128, 55, 0.15);
 }
 
-/* أزرار الفلترة - مأخوذة من جمالية 172 */
 .filter-pills {
     display: flex;
     gap: 12px;
     margin-bottom: 25px;
-    justify-content: flex-end; /* لتبدو أكثر تنظيماً بجانب الجدول */
+    justify-content: flex-end; 
 }
 
 .pill {
@@ -87,7 +81,6 @@
     box-shadow: 0 4px 12px rgba(0, 128, 55, 0.15);
 }
 
-/* الجدول - تصميم 172 الأنيق */
 .tasks-table-container {
     background: white;
     border-radius: 25px;
@@ -125,7 +118,6 @@
     color: var(--text-main);
 }
 
-/* حالات المهمة */
 .status-tag {
     padding: 6px 14px;
     border-radius: 8px;
@@ -137,14 +129,13 @@
 .status-tag.expired { background: #fff5f5; color: #e53e3e; }
 .status-tag.waiting { background: #f1f5f9; color: #475569; }
 
-/* الإجراءات */
 .action-icon-btn {
     text-decoration: none;
     font-size: 18px;
     margin: 0 8px;
     display: inline-block;
     transition: 0.2s;
-    filter: grayscale(0.3); /* لتبدو هادئة وتتضح عند المرور */
+    filter: grayscale(0.3); 
 }
 
 .action-icon-btn:hover {

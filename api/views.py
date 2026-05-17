@@ -24,11 +24,7 @@ from .ai_services import evaluate_submission_with_gemini, get_ai_overall_endorse
 from .utils import calculate_behavioral_metrics
 from dotenv import load_dotenv
 
-# تحميل المتغيرات من ملف .env
 load_dotenv()
-
-# -----------------------------------------
-# -----------------------------------------
 
 @login_required
 def home_view(request):
@@ -65,7 +61,6 @@ def logout_view(request):
 
 def graduate_register(request):
     if request.method == 'POST':
-        # 1. استقبال البيانات من الفورم
         full_name = request.POST.get('full_name')
         email = request.POST.get('email').strip().lower()
         password = request.POST.get('password')
@@ -80,16 +75,14 @@ def graduate_register(request):
             return render(request, 'graduate_register.html')
 
         try:
-        # 2. إنشاء المستخدم مع الحقل الجديد
             user = User.objects.create_user(
                 username=email, 
                 email=email, 
                 password=password,
-                full_name=full_name, # الحقل الجديد الذي أضفتيه
+                full_name=full_name, 
                 role='graduate'
             )
 
-            # 3. إنشاء البروفايل تلقائياً فور التسجيل[cite: 1]
             GraduateProfile.objects.create(user=user)
 
             messages.success(request, "تم إنشاء حسابك بنجاح!")
@@ -115,16 +108,14 @@ def company_register(request):
             return render(request, 'company_register.html')
         
         try:
-            # 1. إنشاء المستخدم مع الحقل الجديد
             user = User.objects.create_user(
                 username=email, 
                 email=email, 
                 password=password,
-                full_name=company_name, # نضع اسم الشركة كاسم كامل للمستخدم
+                full_name=company_name, 
                 role='company'
             )
 
-            # إنشاء ملف تعريف الشركة وربطه بالمستخدم الجديد
             CompanyProfile.objects.create(user=user)
             
             messages.success(request, "تم تسجيل شركتكم بنجاح!")
@@ -135,7 +126,7 @@ def company_register(request):
 
 
 # -----------------------------------------
-# 3. وظائف الشركة (الداشبورد وإدارة المهام)
+# 3. وظائف الشركة
 # -----------------------------------------
 
 @login_required
@@ -152,16 +143,15 @@ def dashboard_view(request):
     # 3. طلبات مكتملة (التي تم تقييمها)
     completed_tasks = Evaluation.objects.filter(submission__task__created_by=request.user).count()
     
-    # 4. متوسط جودة الأداء (حساب متوسط الدرجات التقنية)
+    # 4. متوسط جودة الأداء
     avg_perf = Evaluation.objects.filter(submission__task__created_by=request.user).aggregate(Avg('technical_score'))['technical_score__avg']
     avg_performance = f"{int(avg_perf)}%" if avg_perf else "--"
 
-    # 5. توصيات الذكاء الاصطناعي (أعلى 3 خريجين لم يتقدموا لمهام هذه الشركة)
     recommendations = User.objects.filter(role='graduate').exclude(
         submissions__task__created_by=request.user
     ).distinct()[:3]
 
-    # 6. أحدث العمليات (آخر 5 تقييمات تمت)
+    # 6. أحدث العمليات
     activities = Evaluation.objects.filter(submission__task__created_by=request.user).select_related('submission__user', 'submission__task').order_by('-id')[:5]
 
     context = {
@@ -179,15 +169,12 @@ def manage_tasks_view(request):
     if request.user.role != 'company': 
         return redirect('home')
     
-    # 1. جلب المهام
     tasks_list = Task.objects.filter(created_by=request.user, is_deleted=False).order_by('-created_at')
     
-    # 2. إعداد الترقيم (5 مهام لكل صفحة)
     paginator = Paginator(tasks_list, 10) 
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     
-    # 3. نرسل page_obj بدلاً من tasks
     return render(request, 'company/manage_tasks.html', {'tasks': page_obj})
 
 
@@ -210,15 +197,12 @@ def create_task_view(request, task_id=None):
         formatted_duration = None
         if estimated_time_raw:
             try:
-                # نفترض أن المستخدم أدخل القيمة بصيغة ساعات:دقائق
                 hours, minutes = map(int, estimated_time_raw.split(':'))
                 formatted_duration = timedelta(hours=hours, minutes=minutes)
             except (ValueError, TypeError):
-                # في حال أدخل المستخدم صيغة خاطئة، نضع قيمة افتراضية أو نرسل خطأ
                 messages.error(request, "صيغة الوقت المقدر غير صحيحة. يرجى استخدام HH:MM")
                 return render(request, 'company/create_task.html', {'task': task})
 
-        # منع اختيار تاريخ قديم
         if deadline:
             from datetime import date
             try:
@@ -266,18 +250,15 @@ def start_task(request, task_id):
     
     task = get_object_or_404(Task, id=task_id)
     
-    # الحصول على التسليم أو إنشاؤه (لضمان عدم التكرار بسبب unique_together)
     submission, created = Submission.objects.get_or_create(
         user=request.user,
         task=task
     )
     
-    # إذا كانت المهمة قد سلمت أو سحبت، نمنعه من الدخول مرة أخرى
     if submission.status in ['submitted', 'withdrawn', 'expired']:
         messages.warning(request, "لا يمكنك بدء هذه المهمة لأنك قمت بتسليمها أو الانسحاب منها مسبقاً.")
         return redirect('task_list')
 
-    # إذا كانت المهمة لم تبدأ بعد، نسجل وقت البداية
     if created or submission.status == 'not_started':
         submission.status = 'in_progress'
         submission.start_time = timezone.now()
@@ -309,37 +290,35 @@ def delete_task_view(request, task_id):
 
 @login_required
 def candidate_review_view(request):
-    # 1. جلب المدخلات
     search_query = request.GET.get('search', '').strip()
     status_filter = request.GET.get('status', 'all')
     task_filter = request.GET.get('task', '')
 
-    # 2. القاعدة الأساسية
     base_query = Evaluation.objects.select_related(
         'submission__user', 
         'submission__user__profile', 
         'submission__task'
     ).prefetch_related(
-        'submission__user__profile__education',          # جلب التعليم
-        'submission__user__profile__external_projects',  # جلب المشاريع
-        'submission__user__profile__career_interests'    # جلب الاهتمامات
+        'submission__user__profile__education',          
+        'submission__user__profile__external_projects',  
+        'submission__user__profile__career_interests'    
     ).filter(submission__task__created_by=request.user)
 
     ai_suggestions = get_ai_candidate_suggestions(base_query)
 
     evaluations = base_query
     
-    # 3. تطبيق فلتر الحالة
+    #  تطبيق فلتر الحالة
     if status_filter == 'opened':
         evaluations = evaluations.filter(submission__task__is_deleted=False)
     elif status_filter == 'closed':
         evaluations = evaluations.filter(submission__task__is_deleted=True)
 
-    # 4. فلترة حسب المهمة المحددة
+    #  فلترة حسب المهمة المحددة
     if task_filter:
         evaluations = evaluations.filter(submission__task_id=task_filter)
 
-    # 5. تحسين البحث (الاسم + المهارات)
+    # 5.  البحث (الاسم)
     if search_query:
         evaluations = evaluations.filter(
             Q(submission__user__full_name__icontains=search_query) |
@@ -358,7 +337,6 @@ def candidate_review_view(request):
 
 @login_required
 def company_view_graduate_portfolio(request, graduate_id):
-    # نتحقق أن المستخدم الحالي شركة
     if request.user.role != 'company':
         return redirect('home')
 
@@ -369,7 +347,7 @@ def company_view_graduate_portfolio(request, graduate_id):
                                     .order_by('-created_at')
     
     total_hours = submissions.filter(status='submitted').aggregate(Sum('time_spent'))['time_spent__sum'] or 0
-    experience_days = total_hours / 3600 / 4 # تحويل من ثواني لساعات ثم لأيام عمل (4 ساعات)
+    experience_days = total_hours / 3600 / 4 
   
     avg_stats = Evaluation.objects.filter(submission__user=graduate_user).aggregate(
         avg_adh=Avg('adherence_score'),
@@ -385,10 +363,9 @@ def company_view_graduate_portfolio(request, graduate_id):
         float((avg_stats['avg_tech'] or 0) / 10)   
     ]
     overall_endorsement = get_ai_overall_endorsement(graduate_user)
-    # تجهيز بيانات الرادار (بحد أقصى 10 لكل مقياس)
     context = {
         'graduate_user': graduate_user,
-        'completed_tasks': submissions, # الشركة ترى المكتمل فقط
+        'completed_tasks': submissions, 
         'progress_percent': min(int((experience_days / 30) * 100), 100),
         'experience_days': experience_days,
         'total_completed': submissions.count(),
@@ -399,19 +376,16 @@ def company_view_graduate_portfolio(request, graduate_id):
 
 @login_required
 def company_profile(request):
-    # 'request.user' هو اليوزر (الشركة) اللي مسجل دخول حالياً
     user = request.user
     profile, created = CompanyProfile.objects.get_or_create(user=user)
     
     if request.method == 'POST':
 
-        # 1. تحديث البيانات الأساسية (اسم الشركة)
         new_company_name = request.POST.get('company_name')
         if new_company_name:
             user.full_name = new_company_name 
             user.save()
 
-        # 2. تحديث بيانات البروفايل (مخزنة في CompanyProfile)
         profile.description = request.POST.get('description') 
         profile.website = request.POST.get('website') 
         profile.industry = request.POST.get('industry')
@@ -421,9 +395,8 @@ def company_profile(request):
         if request.FILES.get('logo'):
             profile.logo = request.FILES.get('logo')
             
-        profile.save() # حفظ كائن البروفايل[cite: 13]
+        profile.save() 
         
-        # 2. تغيير كلمة المرور (التبويب الثاني)
         old_pass = request.POST.get('old_password')
         new_pass = request.POST.get('new_password')
         
@@ -431,21 +404,18 @@ def company_profile(request):
             if user.check_password(old_pass):
                 user.set_password(new_pass)
                 user.save()
-                # تحديث الجلسة لكي لا يخرج المستخدم بعد تغيير الباسورد
                 update_session_auth_hash(request, user)
                 messages.success(request, "تم تحديث كلمة المرور بنجاح!")
             else:
                 messages.error(request, "كلمة المرور القديمة غير صحيحة.")
         
-        # حفظ كل التغييرات
         user.save()
         messages.success(request, "تم حفظ بيانات المنشأة بنجاح!")
         return redirect('company_profile')
 
-    # إرسال بيانات اليوزر للهتمل لعرضها في الخانات
     return render(request, 'company/company_profile.html', {
         'user': user,
-        'company': profile # نمرر البروفايل باسم company ليتوافق مع Template
+        'company': profile 
     })
 
 
@@ -455,7 +425,6 @@ def company_profile(request):
 
 @login_required
 def task_list_view(request):
-    # 1. التأكد من صلاحية المستخدم
     if request.user.role != 'graduate':
         return redirect('home')
     
@@ -465,13 +434,13 @@ def task_list_view(request):
         messages.warning(request, "يجب إكمال ملفك الشخصي أولاً للوصول للمهام!")
         return redirect('graduate_profile')
 
-    # 2. جلب معرفات المهام المكتملة أو المنسحب منها لاستبعادها
+    # جلب معرفات المهام المكتملة أو المنسحب منها لاستبعادها
     completed_task_ids = Submission.objects.filter(
         user=request.user,
         status__in=['submitted', 'withdrawn', 'draft', 'expired']
     ).values_list('task_id', flat=True)
 
-    # 3. جلب المهام الأساسية (غير المحذوفة، غير المؤرشفة، والتي لم تنتهِ صلاحيتها)
+    #  جلب المهام الأساسية (غير المحذوفة، غير المؤرشفة، والتي لم تنتهِ صلاحيتها)
     all_tasks = Task.objects.filter(
         is_deleted=False, 
         is_archived=False,
@@ -481,22 +450,18 @@ def task_list_view(request):
         id__in=completed_task_ids
     ).order_by('-created_at')
 
-    # 4. الحصول على قيم الفلترة والبحث من الرابط
     query = request.GET.get('search', '')
     difficulty = request.GET.get('difficulty', 'all')
 
-    # 5. تطبيق فلترة البحث النصي (إذا وُجد)
     if query:
         all_tasks = all_tasks.filter(
             Q(title__icontains=query) | Q(created_by__full_name__icontains=query)
         )
 
-    # 6. تطبيق فلترة الصعوبة (إذا وُجدت)
     if difficulty and difficulty != 'all':
         all_tasks = all_tasks.filter(difficulty=difficulty)
 
-    # 7. الترقيم (Paginator)
-    paginator = Paginator(all_tasks, 6) 
+    paginator = Paginator(all_tasks, 8) 
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
@@ -518,7 +483,6 @@ def task_session_view(request, task_id):
     if request.method == 'POST':
         action = request.POST.get('action') 
         
-        # 1. استقبال البيانات وتجهيزها (دون حفظ)
         submission.text_answer = request.POST.get('answer_text')
         new_file = request.FILES.get('submission_file')
         if new_file:
@@ -531,19 +495,16 @@ def task_session_view(request, task_id):
         except: 
             pass
 
-        # 2. التحقق من صحة البيانات (القيود التي وضعناها في الـ Model)
         try:
-            # هذا السطر سيفحص حجم وصيغة الملف المرفوع
+            # فحص حجم وصيغة الملف المرفوع
             submission.full_clean() 
         except ValidationError as e:
-            # تحويل أخطاء الـ Model إلى رسائل تظهر للمستخدم
             for field, errors in e.message_dict.items():
                 for error in errors:
                     messages.error(request, error)
             return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
 
 
-        # 3. معالجة الحفظ بناءً على نوع الزر
         if action == 'save_and_exit':
             submission.status = 'draft'
             submission.is_draft = True
@@ -552,9 +513,7 @@ def task_session_view(request, task_id):
             messages.success(request, "تم حفظ عملك كمسودة، يمكنك العودة في أي وقت.")
             return redirect('task_list') 
 
-        # التسليم النهائي
         elif action == 'submit_final':
-            # التأكد من وجود ملف أو نص عند التسليم النهائي
             if not submission.text_answer and not submission.file_submission:
                 messages.error(request, "لا يمكنك تسليم مهمة فارغة!")
                 return render(request, 'graduate/task_session.html', {'task': task, 'submission': submission})
@@ -607,9 +566,8 @@ def withdraw_task(request, task_id):
         
     return redirect('task_list')
 
-@login_required # لضمان أن الطالب فقط من يرى مسوداته
+@login_required 
 def drafts_list_view(request):
-    # جلب المهام التي حالتها "مسودة" للطالب الحالي فقط
     draft_tasks = Submission.objects.filter(user=request.user, status='draft') 
     return render(request, 'graduate/drafts_list.html', {'draft_tasks': draft_tasks})
 
@@ -625,17 +583,16 @@ def graduate_portfolio_view(request):
     submissions = Submission.objects.filter(user=request.user).select_related('task', 'evaluation').order_by('-created_at')
     
     completed_tasks = submissions.filter(status='submitted')
-    # تأكدي أن المنسحبة تجلب التقييم (الذي وضعنا فيه تحليل الذكاء الاصطناعي للانسحاب)
     withdrawn_tasks = submissions.filter(status='withdrawn')
 
     # حساب أيام الخبرة
     total_hours = completed_tasks.aggregate(Sum('time_spent'))['time_spent__sum'] or 0
-    experience_days = total_hours / 3600 / 4 # تحويل من ثواني لساعات ثم لأيام عمل (4 ساعات)
+    experience_days = total_hours / 3600 / 4
 
     # حساب المتوسطات للرادار
     avg_stats = Evaluation.objects.filter(
             submission__user=graduate_user, 
-            submission__status='submitted' # لكي لا تؤثر درجات الانسحاب المنخفضة على رادار الكفاءة
+            submission__status='submitted' 
         ).aggregate(
             avg_adh=Avg('adherence_score'),
             avg_spd=Avg('completion_speed_ratio'),
@@ -643,12 +600,12 @@ def graduate_portfolio_view(request):
             avg_tech=Avg('score')
         )
 
-    # تجهيز بيانات الرادار (بحد أقصى 10 لكل مقياس)
+    # تجهيز بيانات الرادار 
     radar_data = [
         float(avg_stats['avg_adh'] or 0),
         float(avg_stats['avg_spd'] or 0),
-        min(float(avg_stats['avg_per'] or 0), 10), # المثابرة قد تزيد عن 10، لذا نحدها
-        float((avg_stats['avg_tech'] or 0) / 10)   # تحويل النسبة المئوية لمقياس من 10
+        min(float(avg_stats['avg_per'] or 0), 10), 
+        float((avg_stats['avg_tech'] or 0) / 10)   
     ]
 
     overall_endorsement = get_ai_overall_endorsement(graduate_user)
@@ -682,12 +639,11 @@ def process_withdrawal_logic(submission, stage):
     
     penalty = penalties.get(stage, 5)
     
-    # تحديث مؤشر الاحترافية في التقييم المرتبط بالانسحاب
     if hasattr(submission, 'evaluation'):
         submission.evaluation.withdrawal_score -= penalty
         submission.evaluation.save()
 
-# --- الدوال لصفحة الانتظار ---
+
 @login_required
 def loading_page_view(request, submission_id):
     submission = get_object_or_404(Submission, id=submission_id, user=request.user)
@@ -709,11 +665,9 @@ def check_status_view(request, submission_id):
     يفحص الجاهزية الحقيقية للتقييم.
     يكون جاهزاً فقط إذا وجد السجل ووجد محتوى من الذكاء الاصطناعي.
     """
-    # جلب التقييم المرتبط بالتسليم إن وجد
     evaluation = Evaluation.objects.filter(submission_id=submission_id).first()
     submission = get_object_or_404(Submission, id=submission_id, user=request.user)
 
-    # الجاهزية = وجود السجل + وجود نص التغذية الراجعة (دليل على انتهاء Gemini)
     is_ready = False
     status = 'processing'
     
@@ -727,8 +681,8 @@ def check_status_view(request, submission_id):
         print(f"⚠️ التقييم للمهمة {submission_id} تجاوز الوقت المسموح - اعلان فشل.")
 
     return JsonResponse({
-        'ready': is_ready,       # للتوافق مع الكود القديم
-        'is_ready': is_ready,    # للتوافق مع الكود الجديد
+        'ready': is_ready,      
+        'is_ready': is_ready,   
         'status': status
     })
 
@@ -755,11 +709,9 @@ def account_selection(request):
 
 @login_required
 def graduate_profile(request):
-    # 1. جلب البروفايل أو إنشاؤه إذا كان المستخدم يدخل لأول مرة
     profile, created = GraduateProfile.objects.get_or_create(user=request.user)
     
     if request.method == 'POST':
-        # 2. استقبال البيانات من الفورم (POST)
         new_name = request.POST.get('full_name')
         profile.user.full_name = new_name
         user = request.user
@@ -771,15 +723,13 @@ def graduate_profile(request):
         profile.linkedin_url = request.POST.get('linkedin')
         profile.github_url = request.POST.get('github')
         
-        # استقبال خيارات الدوام (JSON)
         profile.work_preference = request.POST.get('work_type')
         profile.job_type_preference = request.POST.get('job_type')
         profile.save()
-        # 3. معالجة المهارات (Skills) 
-        # ملاحظة: إذا كنتِ تستخدمين نظام الوسوم بالـ JavaScript، سنستقبل المهارات كقائمة
+        
         skill_names = request.POST.getlist('skills[]') 
         if skill_names:
-            # مسح المهارات القديمة وإضافة الجديدة (أو تحديثها)
+            
             profile.skills.clear()
             for name in skill_names:
                 skill_obj, _ = Skill.objects.get_or_create(name=name)
@@ -798,15 +748,14 @@ def graduate_profile(request):
         specializations = request.POST.getlist('specialization[]')
         years = request.POST.getlist('grad_year[]')
 
-        # نحذف القديم عشان ما تتكرر البيانات كل ما ضغط "حفظ"
         profile.education.all().delete()
         for i in range(len(universities)):
-                if universities[i].strip(): # نتحقق إن الحقل مو فاضي
+                if universities[i].strip(): 
                     Education.objects.create(
                         profile=profile,
                         university=universities[i],
                         specialization=specializations[i],
-                        graduation_year=years[i] if years[i] else 2024 # قيمة افتراضية لو فضى
+                        graduation_year=years[i] if years[i] else 2024 
                     )
 
         p_titles = request.POST.getlist('project_title[]')
@@ -827,7 +776,6 @@ def graduate_profile(request):
         messages.success(request, "تم تحديث ملفك الشخصي بنجاح!")
         return redirect('graduate_profile')
     
-    # 4. تجهيز البيانات للعرض في التمبلت
     context = {
         'profile': profile,
         'all_skills': Skill.objects.all(), 

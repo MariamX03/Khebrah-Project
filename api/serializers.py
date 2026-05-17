@@ -5,16 +5,16 @@ from .models import User, Task, Submission, Evaluation
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id', 'full_name', 'email', 'role'] # استبدلنا company_name بـ full_name
+        fields = ['id', 'full_name', 'email', 'role']
 
 # 2. مترجم بيانات المهام
-class TaskSerializer(serializers.ModelSerializer):
-    # لجعل اسم المنشئ يظهر بدلاً من رقمه فقط (اختياري)
-    created_by_name = serializers.ReadOnlyField(source='created_by.full_name') # استبدال first_name بـ full_name
+class TaskSerializer(serializers.ModelSerializer):\
+    created_by_name = serializers.ReadOnlyField(source='created_by.full_name') 
 
-    class Meta:
+    
+class Meta:
         model = Task
-        fields = '__all__' # تعني إظهار كافة الحقول الموجودة في المودل
+        fields = '__all__'
 
 # 3. مترجم بيانات التسليمات
 class SubmissionSerializer(serializers.ModelSerializer):

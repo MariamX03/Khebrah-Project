@@ -5,18 +5,16 @@
   --white: #ffffff;
 }
 
-/* الإعدادات العامة */
 .layout {
   width: 100%;
-  min-height: 100vh; /* استخدام min-height بدلاً من height ثابت لتجنب قص المحتوى */
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-light);
 }
 
-/* القسم العلوي الأخضر */
 .top-green {
-  height: 45vh; /* نسبة مرنة من طول الشاشة */
+  height: 45vh;
   background: linear-gradient(298deg, var(--primary-green) 100%, var(--accent-green) 0%);
   display: flex;
   flex-direction: column;
@@ -27,13 +25,13 @@
 }
 
 .logo-image {
-  width: 8rem; /* استخدام rem بدلاً من px */
+  width: 8rem; 
   height: auto;
   margin-bottom: 1.5rem;
 }
 
 .main-heading {
-  font-size: 2rem; /* تصغير الخط للجوال */
+  font-size: 2rem;
   font-weight: 800;
   line-height: 1.2;
   text-align: center;
@@ -41,7 +39,6 @@
   max-width: 90%;
 }
 
-/* القسم السفلي الأبيض مع الانحناء */
 .bottom-white {
   flex: 1;
   display: flex;
@@ -52,11 +49,10 @@
   position: relative;
 }
 
-/* تأثير المنحنى - جعلته يتناسب مع عرض الشاشة */
 .bottom-white::after {
   content: "";
   position: absolute;
-  top: -4rem; /* استخدام rem ليكون متناسقاً */
+  top: -4rem; 
   left: 50%;
   transform: translateX(-50%);
   width: 150%;
@@ -66,29 +62,27 @@
   z-index: 0;
 }
 
-/* حاوية الكروت - عمودية في الجوال */
 .selection-cards-row {
   display: flex;
   flex-direction: column; 
   justify-content: center;
   align-items: center;
   gap: 2rem;
-  margin-top: -2rem; /* لرفع الكروت قليلاً فوق المنحنى */
+  margin-top: -2rem; 
   padding-bottom: 2.5rem;
   z-index: 1;
   width: 100%;
 }
 
-/* زر الاختيار (الكارت) */
 .selection-button {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   align-items: center;
-  width: 85%; /* يأخذ معظم عرض الشاشة في الجوال */
+  width: 85%; 
   max-width: 18rem;
   min-height: 15rem;
-  border-radius: 2rem; /* تقليل الانحناء الحاد */
+  border-radius: 2rem; 
   padding: 1.5rem;
   background-color: var(--white);
   border: none;
@@ -115,7 +109,6 @@
   color: var(--accent-green);
 }
 
-/* قسم رابط تسجيل الدخول */
 .login-link-section {
   display: flex;
   gap: 0.5rem;
@@ -134,14 +127,13 @@
   text-decoration: none;
 }
 
-/* --- التحسين للشاشات الكبيرة (Desktop) --- */
-@media (min-width: 64rem) { /* 1024px فما فوق */
+@media (min-width: 64rem) { 
   .main-heading {
     font-size: 3.5rem;
   }
 
   .selection-cards-row {
-    flex-direction: row; /* العودة للوضع الأفقي */
+    flex-direction: row; 
     gap: 5rem;
   }
 

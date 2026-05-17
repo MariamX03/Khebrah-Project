@@ -5,7 +5,6 @@
   --link-hover: #006b2f;
 }
 
-/* الإعدادات الأساسية للجوال */
 .index-body {
   background: linear-gradient(298deg, var(--accent-green) 0%, var(--primary-green) 100%);
   margin: 0;
@@ -17,19 +16,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem; /* 20px */
+  padding: 1.25rem; 
 }
 
 .index-content {
   text-align: center;
   line-height: 1.6;
   width: 100%;
-  max-width: 40rem; /* 640px */
+  max-width: 40rem; 
 }
 
-/* العناوين والوصف بوحدات rem */
 .index-title {
-  font-size: 2rem; /* 32px */
+  font-size: 2rem;
   font-weight: 600;
   color: var(--white);
   margin-bottom: 1rem;
@@ -37,21 +35,20 @@
 }
 
 .index-description {
-  font-size: 1.125rem; /* 18px */
+  font-size: 1.125rem; 
   color: var(--white);
   margin-bottom: 2rem;
   opacity: 0.9;
   line-height: 1.5;
 }
 
-/* روابط التنقل - عمودية للجوال لسهولة الضغط */
 .index-links {
   margin-top: 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   width: 100%;
-  max-width: 20rem; /* 320px */
+  max-width: 20rem; 
   margin-left: auto;
   margin-right: auto;
 }
@@ -74,13 +71,11 @@
   box-shadow: 0 6px 12px rgba(0,0,0,0.15);
 }
 
-/* --- التحسين للشاشات الكبيرة (Desktop) --- */
-@media (min-width: 48rem) { /* 768px */
+@media (min-width: 48rem) {
   .index-title {
-    font-size: 2.5rem; /* تكبير العنوان في الشاشات الكبيرة */
+    font-size: 2.5rem; 
   }
 
-  /* يمكن جعل الروابط بجانب بعضها في الشاشات الكبيرة إذا رغبت */
   .index-links {
     flex-direction: row; 
     max-width: none;

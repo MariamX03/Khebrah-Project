@@ -9,17 +9,16 @@ from django.core.validators import FileExtensionValidator
 from django.core.exceptions import ValidationError
 
 
-# دالة مخصصة للتحقق من حجم الملف (الحد الأقصى 5 ميجابايت)
+# دالة للتحقق من حجم الملف (الحد الأقصى 5 ميجابايت)
 def validate_file_size(value):
     filesize = value.size
-    if filesize > 5 * 1024 * 1024:  # 5MB
+    if filesize > 5 * 1024 * 1024:  
         raise ValidationError("حجم الملف كبير جداً! الحد الأقصى المسموح به هو 5 ميجابايت.")
     
 # دالة لتوليد مسار واسم فريد للملف
 def get_file_path(instance, filename):
-    ext = filename.split('.')[-1] # جلب الامتداد (pdf أو zip)
-    filename = f"{uuid.uuid4()}.{ext}" # تغيير الاسم إلى UUID عشوائي
-    # تخزين الملف في مجلد يحمل تاريخ اليوم (مثلاً: submissions/2026/04/uuid.pdf)
+    ext = filename.split('.')[-1] 
+    filename = f"{uuid.uuid4()}.{ext}" 
     return os.path.join('submissions', timezone.now().strftime('%Y/%m/%d'), filename)
 
 
@@ -29,7 +28,6 @@ class User(AbstractUser):
         ('company', 'Company'),
         ('admin', 'Admin'),
     ]
-    # هذا هو الحقل الوحيد والأساسي للاسم الكامل في النظام
     full_name = models.CharField(max_length=200, null=True, blank=True, verbose_name="الاسم الكامل")
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='graduate')
 
@@ -94,7 +92,7 @@ class Task(models.Model):
     def smart_status(self):
         today = timezone.now().date()
         
-        # ترتيب الأولوية: الأرشفة أولاً، ثم الموعد النهائي، ثم الحالة اليدوية
+        # ترتيب الأولوية: الأرشفة أولاً ثم الموعد النهائي ثم الحالة اليدوية
         if self.is_archived:
             return {'label': 'مؤرشفة', 'class': 'archived'}
         
@@ -107,7 +105,7 @@ class Task(models.Model):
         return {'label': 'مغلقة', 'class': 'closed'}
     
     @property
-    # حساب "الأيام المتبقية"
+    # الأيام المتبقية
     def days_left(self):
         if not self.deadline:
             return 0
@@ -123,7 +121,7 @@ class Submission(models.Model):
     STATUS_CHOICES = [
         ('not_started', 'Not Started'),
         ('in_progress', 'In Progress'),
-        ('draft', 'Draft'),          # حالة المسودة
+        ('draft', 'Draft'),         
         ('submitted', 'Submitted'),
         ('expired', 'Expired'),
         ('withdrawn', 'Withdrawn'),
@@ -133,24 +131,18 @@ class Submission(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='submissions')
     
-    # حالة المهمة
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
     
-    # المسودة
     is_draft = models.BooleanField(default=False, help_text="هل هذا العمل حالياً مسودة؟")
     draft_saves_count = models.PositiveIntegerField(default=0, help_text="عدد مرات الضغط على حفظ كمسودة")
 
-    # تتبع الوقت
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     start_time = models.DateTimeField(null=True, blank=True) # يُسجل عند الضغط على "ابدأ"
     submitted_at = models.DateTimeField(null=True, blank=True) # يُسجل عند الرفع الفعلي فقط
     time_spent = models.IntegerField(default=0, help_text="الوقت الفعلي المستغرق بالثواني")
     
-
-    # مخرجات التسليم
     text_answer = models.TextField(null=True, blank=True)
     
-    # إضافة الـ Validators
     file_submission = models.FileField(
         upload_to=get_file_path, 
         null=True, 
@@ -165,7 +157,6 @@ class Submission(models.Model):
         help_text="المسموح: ملفات PDF، صور (JPG, JPEG, PNG)، أو ملفات برمجية بحد أقصى 5MB"
     )
 
-    # حالات خاصة
     withdrawal_reason = models.TextField(null=True, blank=True)
 
     class Meta:
@@ -176,7 +167,7 @@ class Submission(models.Model):
 
 
 
-    # 5. ميثود لجلب البيانات جاهزة للنافذة المنبثقة
+    # 5. دالة للنافذة المنبثقة
     def get_modal_data(self):
         return {
             'title': self.task.title,
@@ -190,7 +181,6 @@ class Submission(models.Model):
 
     
     def get_file_content(self):
-        # تحديد الحقل الصحيح (تأكدي من الاسم في المودل عندك)
         file_field = self.file_submission if hasattr(self, 'file_submission') else self.file_answer
         
         if not file_field:
@@ -231,25 +221,24 @@ class Submission(models.Model):
 class Evaluation(models.Model):
     submission = models.OneToOneField(Submission, on_delete=models.CASCADE, related_name='evaluation')
     
-    # الدرجات (Score)
-    score = models.IntegerField(default=0) # الدرجة الكلية التي تظهر في الدائرة
+    # (Score)
+    score = models.IntegerField(default=0) 
     technical_score = models.IntegerField(default=0)
     soft_score = models.IntegerField(default=0)
     
-    # المقاييس السلوكية الجديدة
+    # المقاييس السلوكية 
     adherence_score = models.FloatField(null=True, blank=True)
     withdrawal_score = models.FloatField(null=True, blank=True)
     completion_speed_ratio = models.FloatField(null=True, blank=True)
     persistence_index = models.FloatField(null=True, blank=True)
 
-    # التغذية الراجعة (Feedback) - متوافقة مع الـ Tags في HTML
-    feedback_summary = models.TextField(null=True, blank=True) # الرسالة التحفيزية (أداء رائع!)
-    strengths = models.TextField(null=True, blank=True) # يتم تخزينها كنص مفصول بفاصلة: "تنظيم، سرعة، دقة"
-    improvements = models.TextField(null=True, blank=True) # فرص التطوير: "الأداء، التعليقات"
+    feedback_summary = models.TextField(null=True, blank=True) 
+    strengths = models.TextField(null=True, blank=True) 
+    improvements = models.TextField(null=True, blank=True) 
     
-    # بيانات إضافية للـ AI والـ Portfolio
+   
     soft_skills_details = models.JSONField(null=True, blank=True)
-    ai_raw_response = models.TextField(null=True, blank=True) # لتخزين رد الـ AI كاملاً للرجوع له عند الخطأ
+    ai_raw_response = models.TextField(null=True, blank=True) 
     
     evaluated_at = models.DateTimeField(auto_now_add=True)
 
@@ -272,8 +261,8 @@ class Evaluation(models.Model):
 # 6. المهارات التقنية (لغات وإطارات عمل)
 class Skill(models.Model):
     CATEGORY_CHOICES = [
-        ('lang', 'Programming Language'),  # ستظهر بالأزرق
-        ('frame', 'Framework/Tech'),       # ستظهر بالأخضر
+        ('lang', 'Programming Language'), 
+        ('frame', 'Framework/Tech'),       
     ]
     name = models.CharField(max_length=50, unique=True)
     category = models.CharField(max_length=10, choices=CATEGORY_CHOICES)
@@ -288,20 +277,17 @@ class Interest(models.Model):
     def __str__(self):
         return self.name
     
-# 7. ملف الخريج (التوسعة الأساسية للمعلومات)
+# 7. ملف الخريج
 class GraduateProfile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
     
-    # المعلومات الأساسية (Editable Info)
     bio = models.TextField(null=True, blank=True, help_text="لتحليل Gemini")
     location = models.CharField(max_length=100, null=True, blank=True)
     
-    # روابط التواصل
     linkedin_url = models.URLField(null=True, blank=True)
     github_url = models.URLField(null=True, blank=True)
     website_url = models.URLField(null=True, blank=True)
 
-    # المهارات واللغات
     skills = models.ManyToManyField(Skill, blank=True)
     career_interests = models.ManyToManyField(Interest, blank=True)
     
@@ -322,7 +308,7 @@ class GraduateProfile(models.Model):
     def __str__(self):
         return f"Profile: {self.user.username}"
     
-# جدول ملف الشركة
+# 8. ملف الشركة
 class CompanyProfile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='company_profile')
     description = models.TextField(null=True, blank=True, verbose_name="عن الشركة")
@@ -335,14 +321,14 @@ class CompanyProfile(models.Model):
         return self.user.full_name
     
 
-# 8. الخلفية الأكاديمية (علاقة 1 إلى متعدد)
+# 9. الخلفية الأكاديمية
 class Education(models.Model):
     profile = models.ForeignKey(GraduateProfile, on_delete=models.CASCADE, related_name='education')
     university = models.CharField(max_length=200)
     specialization = models.CharField(max_length=200)
     graduation_year = models.IntegerField()
 
-# 9. المشاريع الخارجية والشهادات
+# 10. المشاريع الخارجية والشهادات
 class ExternalProject(models.Model):
     profile = models.ForeignKey(GraduateProfile, on_delete=models.CASCADE, related_name='external_projects')
     title = models.CharField(max_length=200)

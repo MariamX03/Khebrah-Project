@@ -1,14 +1,11 @@
-/* --- ضمان مساحة كافية تحت الهيدر في كل الصفحات --- */
 html {
-    scroll-padding-top: 100px; /* للروابط الداخلية */
+    scroll-padding-top: 100px; 
 }
 
 body {
-    padding-top: 110px !important; /* زيادة المسافة لمنع أي التصاق نهائياً */
+    padding-top: 110px !important; 
     margin: 0;
 }
-
-/* --- التعديل المعتمد لضبط المسافات --- */
 
 .main-system-header {
     background-color: #008037;
@@ -19,31 +16,26 @@ body {
     z-index: 9999;
     display: flex;
     align-items: center;
-    /* حذفنا الـ padding من هنا لكي لا يدفع الحاوية الداخلية */
     box-shadow: 0 5px 20px rgba(0,0,0,0.15);
     border-radius: 0 0 30px 30px;
 }
 
 .header-inner-content {
-    /* هذا هو "القفص" الذي سيجعل الهيدر نسخة من الداشبورد */
-    max-width: 1450px; /* نفس عرض محتوى الداشبورد */
+    max-width: 1450px; 
     width: 100%;
-    margin: 0 auto;    /* التوسط التلقائي */
-    padding: 0 60px;   /* هوامش داخلية لضمان عدم الالتصاق التام بالحواف */
+    margin: 0 auto;   
+    padding: 0 60px;   
     display: flex;
     justify-content: space-between;
     align-items: center;
 }
 
-/* --- بقية الأكواد (اليمين واليسار) تبقى كما هي تماماً دون تغيير --- */
 
-/* ضبط استقامة اليمين */
 .header-group-right { display: flex; align-items: center; }
 .khebrah-logo { height: 48px; width: auto; }
 .header-divider { width: 1px; height: 35px; background: rgba(255,255,255,0.2); margin: 0 25px; }
 .system-date { color: white; font-weight: 600; font-size: 14px; margin-left: 25px; white-space: nowrap; }
 
-/* الروابط */
 .nav-links-container { display: flex; gap: 8px; align-items: center; height: 85px; }
 .nav-link {
     color: rgba(255, 255, 255, 0.7);
@@ -61,7 +53,6 @@ body {
     background-color: #81e0aa; border-radius: 10px 10px 0 0;
 }
 
-/* ضبط استقامة اليسار (اللغة + الجرس + البروفايل) */
 .header-group-left { display: flex; align-items: center; gap: 25px; }
 
 .header-tools { 
@@ -90,7 +81,6 @@ body {
     border-radius: 50%; border: 2px solid #008037;
 }
 
-/* البروفايل */
 .user-control-panel { 
     display: flex; align-items: center; gap: 15px; 
     cursor: pointer; position: relative; padding: 5px;
@@ -106,7 +96,6 @@ body {
     font-weight: 800; font-size: 16px;
 }
 
-/* المنيو المنسدلة */
 .custom-dropdown-menu {
     position: absolute; top: 120%; left: 0;
     background: white; border-radius: 15px; width: 200px;

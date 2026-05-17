@@ -13,13 +13,12 @@ class CustomRenderer(JSONRenderer):
                 'error': None
             }
         else:
-            # في حال وجود خطأ
             formatted_render = {
                 'success': False,
                 'status': response.status_code,
                 'message': 'An error occurred',
                 'data': None,
-                'error': data # تفاصيل الخطأ تظهر هنا
+                'error': data 
             }
             
         return super(CustomRenderer, self).render(formatted_render, accepted_media_type, renderer_context)

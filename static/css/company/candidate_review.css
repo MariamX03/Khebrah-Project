@@ -1,5 +1,3 @@
-/* candidate_review.css - النسخة النهائية المعتمدة */
-
 :root {
     --primary-green: #008037;
     --deep-green: #004d21;
@@ -11,7 +9,7 @@
 
 body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cairo', sans-serif; }
 
-/* 1. السيطرة على العرض والهوامش */
+
 .page-master-layout {
     max-width: 1450px; 
     margin: 0 auto; 
@@ -21,7 +19,7 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 
 .main-flex-content { display: flex; gap: 40px; align-items: flex-start; }
 
-/* السايدبار */
+
 .sidebar-filters {
     width: 320px; min-width: 320px; background: white; 
     border-radius: 25px; border: 1px solid var(--border-soft); padding: 30px; 
@@ -32,7 +30,7 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 .filter-unit label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 8px; color: #718096; }
 .f-input, .f-select { width: 100%; padding: 12px; border: 1.5px solid #edf2f7; border-radius: 12px; font-family: 'Cairo'; font-size: 14px; outline: none; }
 
-/* 2. منطقة المربعات */
+
 .results-area { flex: 1; }
 .section-main-title { font-size: 26px; font-weight: 800; margin-bottom: 30px; color: var(--text-dark); }
 
@@ -49,14 +47,14 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
     padding: 30px; 
     display: flex; 
     flex-direction: column; 
-    align-items: center; /* لتوسيط العناصر أفقياً */
-    justify-content: space-between; /* لتوزيع المسافات بالتساوي عمودياً */
+    align-items: center; 
+    justify-content: space-between; 
     min-height: 300px;
     transition: transform 0.3s ease;
 }
 
 .candidate-rect-card:hover {
-    transform: translateY(-5px); /* تأثير بسيط عند التمرير */
+    transform: translateY(-5px);
 }
 .card-upper-section {
     margin-bottom: 15px;
@@ -70,10 +68,10 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 }
 .task-status {
     font-size: 12px;
-    color: #10b981; /* لون أخضر هادئ لحالة التسليم */
+    color: #10b981;
 }
 
-/* 3. الدوائر والحالات اللونية */
+
 .score-section {
     flex-grow: 1;
     display: flex;
@@ -82,7 +80,7 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 }
 
 .score-circle {
-    width: 80px; /* كبّرنا الحجم قليلاً لتناسب التصميم العمودي */
+    width: 80px;  
     height: 80px; 
     border-radius: 50%; 
     border: 5px solid #f0f4f1;
@@ -98,16 +96,16 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 .gray-glow { border-color: #cbd5e0 !important; }
 .crown { position: absolute; top: -28px; font-style: normal; font-size: 20px; }
 
-/* 4. التاجات والملخص */
+ 
 .ai-tags { display: flex; gap: 8px; margin-bottom: 18px; }
 .tag { background: #f0fdf4; color: var(--primary-green); padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 800; }
 .tag-suggest { background: #fffdf2; color: #b7791f; padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 800; }
 
 .ai-feedback { font-size: 15px; color: #4a5568; line-height: 1.8; font-weight: 600; text-align: justify; margin-bottom: 20px; }
 
-/* 5. الأزرار (70% و 30%) */
+
 .card-btns-section {
-    width: 100%; /* لجعله يأخذ عرض البطاقة */
+    width: 100%; 
     margin-top: 20px;
 }
 .card-btns { display: flex; gap: 12px; margin-top: 20px; }
@@ -119,7 +117,7 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 .btn-interview:hover { transform: scale(1.02); background: var(--deep-green); }
 
 .btn-more { 
-    width: 100%; /* الزر يأخذ عرض البطاقة لسهولة النقر */
+    width: 100%;  
     padding: 10px;
     background: #f8fafc; 
     border: 1px solid #e2e8f0; 
@@ -137,11 +135,11 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
     border-color: var(--primary-green);
 }
 
-/* 6. تعديلات الذكاء الاصطناعي (الفاصل المتصل والغامق والنجمة) */
+ 
 .ai-suggestions-divider { 
     margin: 40px 0 35px; 
-    border-top: 2px solid var(--deep-green) !important; /* خط متصل وغامق */
-    position: relative; text-align: center;
+    border-top: 2px solid var(--deep-green) !important; 
+    position: relative; text-align:center;
 }
 .divider-text { 
     position: absolute; top: -13px; left: 50%; transform: translateX(-50%); 
@@ -152,19 +150,19 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 
 
 .custom-img-btn {
-    background-color: #ffffff; /* لون خبرة الأخضر */
+    background-color: #ffffff;  
     color: #008037;
     border: none;
     transition: all 0.3s ease;
 }
 
 .custom-img-btn:hover {
-    background-color: #005a26; /* لون أغمق عند مرور الماوس */
+    background-color: #005a26;  
     color: #ffffff;
-    transform: scale(1.05); /* تكبير بسيط جداً */
+    transform: scale(1.05);  
 }
 
-/* تنسيقات تجميع المهام */
+
 .task-group-title {
     font-size: 20px;
     font-weight: 800;
@@ -178,7 +176,7 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
     border-radius: 0 10px 10px 0;
 }
 
-/* اللوحة الجانبية Side Panel */
+
 .candidate-side-panel {
     width: 400px !important;
     border-radius: 25px 0 0 25px;
@@ -224,7 +222,7 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
     font-weight: 700;
 }
 
-/* بطاقات الذكاء الاصطناعي Insight Cards */
+
 .insight-label {
     font-size: 11px;
     font-weight: 800;
@@ -293,17 +291,17 @@ body { margin: 0; padding: 0; background-color: var(--bg-ice); font-family: 'Cai
 .x-small { font-size: 11px; }
 
 .offcanvas-body {
-    overflow-y: auto !important; /* تفعيل التمرير العمودي */
-    height: 100vh;    /* التأكد من استغلال كامل طول الشاشة */
-    padding-bottom: 50px; /* مسافة إضافية في الأسفل لضمان ظهور آخر الأزرار */
+    overflow-y: auto !important; 
+    height: 100vh;     
+    padding-bottom: 50px;  
 }
 
-/* اجعل الـ Offcanvas فوق كل شيء */
+
 .offcanvas.candidate-side-panel {
-    z-index: 1060 !important; /* قيمة أعلى من الهيدر الافتراضي */
+    z-index: 1060 !important;  
 }
 
-/* تأكدي من أن الطبقة الشفافة (Backdrop) تظهر فوق الهيدر أيضاً */
+
 .offcanvas-backdrop {
     z-index: 9998 !important;
 }

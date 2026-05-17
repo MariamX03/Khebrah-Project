@@ -7,7 +7,6 @@
   --accent-light: #e8f5e9;
 }
 
-/* 1. التنسيقات الأساسية */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -22,7 +21,6 @@ body {
   direction: rtl; 
 }
 
-/* 2. الهيدر  */
 .header {
   display: flex;
   justify-content: space-between;
@@ -50,7 +48,6 @@ body {
 
 .nav-item:hover { color: var(--accent-light); transform: translateY(-2px); }
 
-/* أزرار الدخول والتسجيل */
 .btn-landing {
   padding: 0.6rem 1.5rem;
   border-radius: 50px;
@@ -65,7 +62,6 @@ body {
 .btn-landing.signup { background: white; color: var(--primary-green); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
 .btn-landing.signup:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
 
-/* 3. Hero Section */
 .hero-section {
   background: linear-gradient(135deg, var(--primary-green) 0%, var(--secondary-green) 100%);
   color: white;
@@ -95,7 +91,6 @@ body {
   max-width: 600px;
 }
 
-/* 4. قسم "كيف تعمل" */
 .how-it-works { padding: 5rem 0; background: var(--bg-light); }
 .section-title { text-align: center; color: var(--primary-green); font-size: 2.5rem; margin-bottom: 1rem; }
 .section-subtitle { text-align: center; color: var(--text-gray); margin-bottom: 3rem; }
@@ -130,7 +125,6 @@ body {
 
 .step-icon { width: 40px; }
 
-/* 5. Benefits */
 .benefit-row {
   display: flex;
   align-items: center;
@@ -142,7 +136,6 @@ body {
 .benefit-title { color: var(--primary-green); font-size: 1.8rem; margin-bottom: 1rem; }
 .benefit-description { color: var(--text-gray); font-size: 1.1rem; }
 
-/* 6. Responsive */
 @media (max-width: 992px) {
   .hero-content, .benefit-row { flex-direction: column; text-align: center; }
   .hero-title { font-size: 2.5rem; }

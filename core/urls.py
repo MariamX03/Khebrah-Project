@@ -7,7 +7,7 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('admin/', admin.site.urls),
 
-    # روابط الـ API (الموجودة في الملف الفرعي)
+    # روابط الـ API 
     path('api/v1/', include('api.urls')),
 
     # اللغة
@@ -32,7 +32,6 @@ urlpatterns = [
     
 
 
-    # لاحظ هنا: مسار واحد للإنشاء والتعديل (إذا وجد ID فهو تعديل، وإذا لم يوجد فهو إنشاء)
     path('tasks/create/', views.create_task_view, name='create_task'),
     path('tasks/edit/<int:task_id>/', views.create_task_view, name='edit_task'),
     

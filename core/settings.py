@@ -133,35 +133,32 @@ CORS_ALLOW_ALL_ORIGINS = True
 
 REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': [
-        'api.renderers.CustomRenderer', # المسار للملف اللي أنشأناه
-        'rest_framework.renderers.BrowsableAPIRenderer', # عشان تقدرين تشوفين الواجهة في المتصفح
+        'api.renderers.CustomRenderer', 
+        'rest_framework.renderers.BrowsableAPIRenderer',
     ],
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.SessionAuthentication', # دعم الجلسات
+        'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.BasicAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticated', # حماية الـ APIs بشكل افتراضي
+        'rest_framework.permissions.IsAuthenticated', 
     ],
 }
 
 AUTH_USER_MODEL = 'api.User'
 
-# إعدادات ملفات الوسائط (المرفوعات)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-# إعدادات أمان الجلسات والكوكيز
-SESSION_COOKIE_HTTPONLY = True  # يمنع الوصول للكوكيز عبر جافاسكريبت (حماية من XSS)
+SESSION_COOKIE_HTTPONLY = True  
 SESSION_COOKIE_SECURE = False   
 CSRF_COOKIE_HTTPONLY = True
 
 LOGIN_URL = 'login'
-SESSION_EXPIRE_AT_BROWSER_CLOSE = True # الجلسة تنتهي بمجرد إغلاق المتصفح
-SESSION_COOKIE_AGE = 3600  # يخرج المستخدم بعد ساعة
-SESSION_SAVE_EVERY_REQUEST = True # لتجديد الوقت مع كل حركة يقوم بها في الموقع
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True 
+SESSION_COOKIE_AGE = 3600  
+SESSION_SAVE_EVERY_REQUEST = True 
 
 OPENAI_API_KEY = 'your-api-key-here'
 
-# السماح للمتصفح بعرض المحتوى داخل إطارات من نفس الموقع
 X_FRAME_OPTIONS = 'SAMEORIGIN'

@@ -61,8 +61,7 @@
             <div class="form-group-custom">
                 <label class="label-official">ملفات توضيحية (اختياري)</label>
                 <div class="minimal-upload-zone-long" onclick="document.getElementById('tFile').click()">
-                    <!-- التعديل في سطر الـ input -->
-<input type="file" name="task_file" id="tFile" style="display:none;" accept=".pdf" onchange="updateFileName()">
+                    <input type="file" name="task_file" id="tFile" style="display:none;" accept=".pdf" onchange="updateFileName()">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a0aec0" stroke-width="2">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                         <polyline points="17 8 12 3 7 8"></polyline>
@@ -98,7 +97,7 @@
     fileInput.addEventListener('change', function() {
         if (this.files && this.files.length > 0) {
             uploadText.innerText = "تم اختيار: " + this.files[0].name;
-            uploadText.style.color = "#008037"; // تغيير اللون للأخضر عند النجاح
+            uploadText.style.color = "#008037";
         }
     });
 
@@ -115,13 +114,12 @@
 
         if (fileExtension !== 'pdf') {
             alert("عذراً، نظام 'خبرة' يقبل ملفات PDF فقط في هذا الحقل.");
-            fileInput.value = ""; // تفريغ الحقل
+            fileInput.value = ""; 
             displayDiv.style.display = 'none';
             textElem.innerText = "اسحب الملفات هنا أو اضغط للتصفح";
             return;
         }
 
-        // إذا كان الملف PDF، أكمل الإجراءات العادية
         textElem.innerText = "تم اختيار ملف PDF بنجاح";
         fileNameSpan.innerText = fileName;
         displayDiv.style.display = 'block';

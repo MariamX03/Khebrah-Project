@@ -16,8 +16,8 @@ class GeminiBusyError(Exception):
 @retry(
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=4, max=10),
-    retry=retry_if_exception_type(GeminiBusyError), # يحاول فقط إذا كان السيرفر مشغولاً
-    reraise=True # إذا فشل بعد 3 محاولات، يرمي الخطأ الأخير
+    retry=retry_if_exception_type(GeminiBusyError), 
+    reraise=True 
 )
 
 
@@ -35,7 +35,6 @@ def evaluate_submission_with_gemini(submission_id):
             print("❌ خطأ: لم يتم العثور على مفتاح API في ملف .env")
             return None
         
-        # --- التعديل هنا: جلب المحتوى من النص ومن الملف ---
         text_content = submission.text_answer or ""
         file_content = ""
         print(f"DEBUG: محتوى الملف المرسل للذكاء الاصطناعي هو: {file_content[:100]}...")
@@ -60,7 +59,6 @@ def evaluate_submission_with_gemini(submission_id):
                 })
                 file_content = "(تم إرفاق صورة تصميم)"
             elif ext == '.pdf' or ext in ['.py', '.txt', '.html', '.css', '.js']:
-                # استدعاء الدالة التي طورناها سابقاً لتقرأ الـ PDF والأكواد
                 file_content = submission.get_file_content()
             else:
                 file_content = f"(تم إرفاق ملف بنوع {ext} لا يمكن قراءته نصياً)"
@@ -83,7 +81,6 @@ def evaluate_submission_with_gemini(submission_id):
             role = "محرر محتوى محترف"
             criteria = "قوة الأسلوب، القواعد اللغوية، ووضوح الرسالة."
         else:
-            # احتياطياً في حال وجد نوع غير معروف
             role = "خبير تقني"
             criteria = "الدقة والمهنية في التنفيذ."
 
@@ -121,7 +118,7 @@ def evaluate_submission_with_gemini(submission_id):
                 "improvements": ["..."]
                 }}
                 """
-        # 3. بناء الـ Parts (هنا السر في دعم الصور والنص معاً)
+        
         parts.insert(0, {"text": prompt})
 
         payload = {"contents": [{"parts": parts}]}
@@ -135,7 +132,6 @@ def evaluate_submission_with_gemini(submission_id):
             if json_match:
                 result = json.loads(json_match.group())
             
-                # تحويل القوائم إلى نصوص مفصولة بفاصلة
                 strengths_str = ", ".join(result.get('strengths', []))
                 improvements_str = ", ".join(result.get('improvements', []))
                 ai_score = int(result.get('score', 0))
@@ -160,7 +156,7 @@ def evaluate_submission_with_gemini(submission_id):
                 print ("لم يتم العثور على JSON في رد الذكاء الاصطناعي")
 
         elif response.status_code == 503:
-            submission.status = 'failed' # تأكدي من وجود هذا الحقل في الموديل
+            submission.status = 'failed' 
             submission.save()  
             print("Gemini is busy (503). Retrying might help.")
             raise GeminiBusyError("Gemini is overloaded")
@@ -191,7 +187,6 @@ def analyze_withdrawal_with_ai(submission_id):
             print("هذا التسليم غير مرتبط بمستخدم!")
             return None
         
-        # التأكد أن الحالة انسحاب فعلاً
         if submission.status != 'withdrawn':
             return None
         
@@ -208,7 +203,6 @@ def analyze_withdrawal_with_ai(submission_id):
 
         user_profile = getattr(submission.user, 'graduate_profile', None) 
         if not user_profile:
-             # محاولة أخرى إذا كان اسم الحقل profile فقط
              user_profile = getattr(submission.user, 'profile', None)
 
         withdrawal_score = calc_professional_withdrawal_score(submission, user_profile)
@@ -216,7 +210,6 @@ def analyze_withdrawal_with_ai(submission_id):
         API_KEY = os.getenv('GEMINI_API_KEY')
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
 
-        # 2. بناء البرومبت (التعليمات)
         prompt = f"""
         بصفتك مستشاراً مهنياً، قم بتحليل سبب انسحاب خريج من مهمة لكتابة ملخص احترافي يظهر في بورتفوليو الخريج.
         
@@ -257,15 +250,13 @@ def analyze_withdrawal_with_ai(submission_id):
                 result = json.loads(json_match.group())
                 ai_feedback = result.get('ai_withdrawal_feedback', '')
 
-                # 3. حفظ التحليل في قاعدة البيانات
-                # يفضل أن يكون لديك حقل في جدول Evaluation أو Submission لحفظ هذا النص
                 from .models import Evaluation
                 eval_obj, _ = Evaluation.objects.update_or_create(
                     submission=submission,
                     defaults={
                         'feedback_summary': ai_feedback,
-                        'technical_score': withdrawal_score, # حفظ درجة الانسحاب هنا
-                        'score': withdrawal_score * 10 # تحويلها لنسبة مئوية إذا أردتِ
+                        'technical_score': withdrawal_score, 
+                        'score': withdrawal_score * 10 
                     }
                 )
                 print(f"✅ تم تحليل الانسحاب للمهمة {submission_id}")
@@ -288,7 +279,6 @@ def get_ai_overall_endorsement(user):
     if not stats['total_tasks'] or stats['total_tasks'] == 0:
         return "ابدأ مهامك الأولى لنقوم بتحليل مهارتك وصياغة تزكية مهنية لك."
 
-    # تجهيز البرومبت بناءً على معايير "لوحة التحليلات الجوهرية" 
     prompt = f"""
     أنت خبير تقييم مهني. بناءً على أداء الخريج في {stats['total_tasks']} مهام عملية، إليك البيانات:
     - متوسط الدرجة التقنية: {stats['avg_score']}%
@@ -305,7 +295,6 @@ def get_ai_overall_endorsement(user):
     """
 
     try:
-        # استدعاء Gemini (تأكدي من استخدام نفس منطق الاستدعاء السابق لديك)
         API_KEY = os.getenv('GEMINI_API_KEY')
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
         payload = {"contents": [{"parts": [{"text": prompt}]}]}
@@ -315,15 +304,14 @@ def get_ai_overall_endorsement(user):
         
         if response.status_code == 200:
             res_json = response.json()
-            # هنا نقوم بتعريف ai_text الذي كان يسبب الخطأ
             ai_text = res_json['candidates'][0]['content']['parts'][0]['text'].strip()
             return ai_text
         else:
-            return "يظهر هذا الخريج التزاماً عالياً وجودة تقنية متميزة في تنفيذ المهام." # رد احتياطي في حال فشل الـ API
+            return "يظهر هذا الخريج التزاماً عالياً وجودة تقنية متميزة في تنفيذ المهام."
             
     except Exception as e:
         print(f"Error: {e}")
-        return "خبير واعد يمتلك مهارات تحليلية وتقنية متوازنة." # رد احتياطي عند حدوث خطأ
+        return "خبير واعد يمتلك مهارات تحليلية وتقنية متوازنة." 
 
 def get_ai_candidate_suggestions(evaluations):
     """
@@ -334,7 +322,7 @@ def get_ai_candidate_suggestions(evaluations):
     if not evaluations:
         return suggestions
 
-    # 1. الأكثر مهارة (أعلى درجة تقنية)
+    # 1. الأكثر مهارة 
     top_tech = evaluations.order_by('-technical_score').first()
     if top_tech:
         suggestions.append({
@@ -344,8 +332,7 @@ def get_ai_candidate_suggestions(evaluations):
             'insight': "بناءً على دقة الكود في المهمة الحالية، يعتبر هذا المرشح الأقوى تقنياً."
         })
 
-    # 2. الأكثر التزاماً (أعلى درجة التزام وسرعة)
-    # نفترض وجود حقل adherence_score أو حساب السرعة
+    # 2. الأكثر التزاماً
     most_reliable = evaluations.exclude(id=top_tech.id if top_tech else None).order_by('-adherence_score', 'completion_speed_ratio').first()
     if most_reliable:
         suggestions.append({
@@ -355,8 +342,7 @@ def get_ai_candidate_suggestions(evaluations):
             'insight': "سلم المهمة بكفاءة عالية، مع سجل التزام مميز في معايير التسليم."
         })
 
-    # 3. الجوهرة الخفية (درجة متوسطة لكن تميز في أسلوب الحل)
-    # نبحث عن شخص درجته بين 70-85 لكن لديه وصف إيجابي للابتكار
+    # 3. الجوهرة الخفية
     hidden_gem = evaluations.exclude(id__in=[s['user'].id for s in suggestions if 'user' in s]).filter(technical_score__gte=70).first()
     if hidden_gem:
         suggestions.append({

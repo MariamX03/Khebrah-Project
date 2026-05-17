@@ -39,7 +39,6 @@
                         <span>⏱️ {{ task.estimated_time|default:"2 ساعة" }}</span>
                     </div>
 
-                    <!-- تأمين عرض الأيام المتبقية لمنع خطأ fromisoformat -->
                     <p class="task-duration">
                         ⏳ 
                         {% if task.deadline %}
@@ -103,7 +102,7 @@
             userDropdown.classList.remove('show');
         });
 
-        // إخفاء الرسائل تلقائياً بعد 6 ثوانٍ
+        // إخفاء الرسائل تلقائياً
         setTimeout(() => {
             const msgs = document.querySelector('.messages-global-container');
             if (msgs) {

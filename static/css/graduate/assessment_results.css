@@ -3,7 +3,7 @@
     height: calc(100vh - 60px);
     display: flex;
     flex-direction: column;
-    justify-content: space-evenly; /* يوزع العناصر داخل الشاشة */
+    justify-content: space-evenly; 
     max-width: 900px;
     margin: auto;
     padding: 10px 20px;
@@ -71,7 +71,7 @@
 
 .answer-preview {
     display: none;
-    background: #272822; /* لون داكن للأكواد */
+    background: #272822; 
     color: #f8f8f2;
     padding: 15px;
     border-radius: 8px;
@@ -137,3 +137,4 @@
 .btn-tasks { background-color: #f8f9fa; color: #2eaa5e; border: 1px solid #2eaa5e; }
 .btn-dashboard { background-color: #2eaa5e; color: #fff; }
 .action-btn:hover { transform: translateY(-2px); opacity: 0.9; }
+

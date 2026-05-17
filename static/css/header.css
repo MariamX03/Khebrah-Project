@@ -56,7 +56,7 @@
 }
 
 .lang-select option {
-    color: #333; /* لضمان قراءة الخيارات داخل القائمة */
+    color: #333; 
 }
 
 .lang-select:hover {
@@ -68,7 +68,6 @@
 .nav-item { color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 600; padding-bottom: 5px; font-size: 15px; }
 .nav-item.active { color: white; border-bottom: 3px solid var(--accent-green); }
 
-/* القائمة المنسدلة */
 .user-dropdown-container { position: relative; }
 .dropdown-trigger { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .u-name { font-weight: 700; font-size: 14px; display: block; }
@@ -86,7 +85,6 @@
 .menu-item:last-child { border-bottom: none; }
 .menu-item:hover { background: var(--soft-green-bg); color: var(--primary-green); }
 
-/* تمييز زر تسجيل الخروج */
 .logout-link {
     color: var(--danger-red) !important;
     font-weight: 700;

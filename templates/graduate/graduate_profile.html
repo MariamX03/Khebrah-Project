@@ -10,7 +10,7 @@
 {% block content %}
 <section class="profile-hero">
     <div class="container text-center">
-        <h1 class="hero-title">أهلاً بك، {{ request.user.full_name|default:request.user.username }} ✨</h1>
+        <h1 class="hero-title">أهلاً بك، {{ request.user.full_name|default:request.user.username }} </h1>
         <p class="hero-subtitle">اجعل ملفك جاهزاً لتحليل الذكاء الاصطناعي واقتناص الفرص في منصة خبرة</p>
     </div>
 </section>
@@ -45,7 +45,7 @@
                 
                 <div class="profile-card shadow-sm border-green">
                     <h4 class="section-title color-green"><i class="fas fa-pen-nib"></i> النبذة والاهتمامات</h4>
-                    <label class="form-label text-muted">النبذة الشخصية (مهمة لتحليل Gemini)</label>
+                    <label class="form-label text-muted">النبذة الشخصية (مهمة لتحليل AI)</label>
                     <textarea class="form-control mb-4" name="bio" rows="4" placeholder="تحدث عن خبراتك المهنية وشغفك التقني...">{{ profile.bio|default:'' }}</textarea>
                     
                     <div class="row">
@@ -210,18 +210,15 @@
 {% block extra_js %}
 <script>
 document.addEventListener('click', function(e) {
-    // 1. عند الضغط على زر رمادي (إضافة مهارة)
     const addBtn = e.target.closest('.tag-btn-gray');
     if (addBtn) {
         const { name, type, cat } = addBtn.dataset;
         
-        // تحديد الحاوية (مهارات أو اهتمامات)
         const containerId = (type === 'skill') ? 'selected-skills' : 'selected-interests';
         const targetContainer = document.getElementById(containerId);
 
         if (targetContainer) {
-            // تحديد اللون بناءً على النوع والكاتيجوري
-            let colorClass = 'tag-yellow'; // افتراضي للاهتمامات
+            let colorClass = 'tag-yellow'; 
             if (type === 'skill') {
                 colorClass = (cat === 'lang') ? 'tag-blue' : 'tag-green';
             }
@@ -239,28 +236,25 @@ document.addEventListener('click', function(e) {
                 </span>`;
             
             targetContainer.insertAdjacentHTML('beforeend', newTag);
-            addBtn.style.display = 'none'; // إخفاء الزر من الأسفل
+            addBtn.style.display = 'none';
         }
     }
 
-    // 2. عند الضغط على الوسم الملون (إزالة مهارة)
     const activeTag = e.target.closest('.tag.active');
     if (activeTag) {
         const name = activeTag.getAttribute('data-name');
         const type = activeTag.getAttribute('data-type');
         
-        // البحث عن الزر الرمادي الأصلي لإعادة إظهاره
         const btnToRestore = document.querySelector(`.tag-btn-gray[data-name="${name}"][data-type="${type}"]`);
 
         if (btnToRestore) {
             btnToRestore.style.display = 'inline-block';
         }
         
-        activeTag.remove(); // حذف الوسم الملون من الأعلى
+        activeTag.remove(); 
     }
 });
 
-// 4. منطق إضافة مؤهل تعليمي جديد
 const addEduBtn = document.getElementById('add-education');
 if (addEduBtn) {
     addEduBtn.addEventListener('click', function() {
@@ -287,7 +281,6 @@ if (addEduBtn) {
     });
 }
 
-// 5. منطق إضافة مشروع أو شهادة جديدة (إضافي لضمان عمل القسم الآخر)
 const addProjectBtn = document.getElementById('add-project');
 if (addProjectBtn) {
     addProjectBtn.addEventListener('click', function() {
@@ -305,11 +298,8 @@ if (addProjectBtn) {
     });
 }
 
-// 6. منطق حذف العناصر (للتعليم والمشاريع)
-// نستخدم Delegation لكي يعمل الحذف على العناصر المضافة حديثاً
 document.addEventListener('click', function(e) {
     if (e.target.classList.contains('remove-btn')) {
-        // إذا كان الزر داخل تعليم، يحذف السطر. إذا كان داخل مشروع، يحذف الصندوق.
         const item = e.target.closest('.education-item') || e.target.closest('.project-item');
         if (item) {
             item.remove();
